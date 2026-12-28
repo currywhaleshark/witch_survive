@@ -1,52 +1,20 @@
 'use strict';
 const witches={
  gear:{
-   sheet:'hero',title:'기계장치',style:'산탄포로 길을 열고 포탑으로 엄호해요.',glow:'#40768c',
-   art:'yujinart.webp',
-   weapons:{
-     main:['산탄포',2,4,n=>'한 번에 산탄 '+(1+n*2+(game.spec==='wide'?2:0))+'발을 쏩니다.'],
-     second:['자동포탑',4,3,n=>n===1?'발밑에 6초마다 포탑을 세웁니다.':'포탑이 한 번에 '+n+'발씩 쏩니다.'],
-     third:['다연장 포격',8,3,n=>'몹이 몰린 곳에 포탄 '+(n+2)+'발을 떨어뜨립니다.'],
-     haste:['재장전 기구 개선',13,3,()=> '산탄포 발사 간격을 16% 줄입니다.'],
-     power:['탄도 계산',12,2,()=> '산탄이 적 한 마리를 더 관통합니다.']
-   },
-   paths:[['확산 산탄','산탄 2발을 더 쏘고 넓게 밀어냅니다.',2],['집중 산탄','산탄을 좁게 모아 한 발당 피해를 1 늘립니다.',3]]
+   sheet:'hero',title:'기계장치',style:'산탄포로 앞을 넓게 쓸어 길을 열어요.',glow:'#40768c',
+   art:'yujinart.webp'
  },
  glass:{
    sheet:'jieun',title:'유리',style:'적 사이를 튕기는 유리 조각으로 싸워요.',glow:'#665b94',
-   art:'jieunart.webp',
-   weapons:{
-     main:['유리 조각',0,4,n=>n+1+'개의 유리 조각이 적을 맞히고 튕깁니다.'],
-     second:['유리 폭풍',1,3,n=>'몸 주위를 도는 유리날 '+(n+2)+'개로 접근한 적을 벱니다.'],
-     third:['등대 렌즈',2,3,n=>'회전 광선이 주변을 훑으며 '+(n+2)+' 피해를 줍니다.'],
-     haste:['초점 거리',3,3,()=> '유리 조각 발사 간격이 16% 줄어듭니다.'],
-     power:['유리날',4,2,()=> '유리 조각의 피해가 1 늘어납니다.']
-   },
-   paths:[['연쇄 파편','두 번 더 튕기며 밀집한 적을 쓸어냅니다.',0],['집광 파편','큰 적에게 조각을 모아 첫 타격 피해를 2 늘립니다.',5]]
+   art:'jieunart.webp'
  },
  thread:{
    sheet:'minji',title:'재봉',style:'던진 가위가 돌아오며 한 번 더 베어요.',glow:'#914d69',
-   art:'minjiart.webp',
-   weapons:{
-     main:['부메랑 가위',6,4,n=>'가위 '+n+'개가 적을 관통한 뒤 손으로 돌아옵니다.'],
-     second:['큰가위 베기',7,3,n=>'가까운 적을 반경 '+(72+n*15)+' 안에서 크게 베고 밀쳐냅니다.'],
-     third:['재봉틀 박음질',8,3,n=>'가장 가까운 적에게 바늘 '+(3+n*2)+'발을 연사합니다.'],
-     haste:['날랜 손',9,3,()=> '가위를 던지는 간격이 16% 줄어듭니다.'],
-     power:['가위 갈기',10,2,()=> '왕복하는 가위의 피해가 1 늘어납니다.']
-   },
-   paths:[['넓은 재단','가위 한 개를 더 던지고 넓게 펼칩니다.',6],['겹쳐 베기','가위를 한곳에 모으고 돌아올 때 피해가 2 늘어납니다.',11]]
+   art:'minjiart.webp'
  },
  spore:{
    sheet:'sujin',title:'약초',style:'가시 씨앗으로 몹 사이에 연쇄 폭발을 일으켜요.',glow:'#42785b',
-   art:'sujinart.webp',
-   weapons:{
-     main:['가시 씨앗 튕기기',12,4,n=>'씨앗 '+(n+1)+'발을 쏩니다. 씨눈 3개가 모이면 폭발합니다.'],
-     second:['가시 올가미',13,3,n=>'적 무리를 '+(1.5+.5*n)+'초 동안 가시로 묶고 독을 묻힙니다.'],
-     third:['극약 플라스크',14,3,n=>'적이 몰린 곳에 극약을 뿌려 '+(4+n*2)+' 피해를 주고 씨눈을 심습니다.'],
-     haste:['공중 발아',15,3,()=> '씨앗 발사 간격이 16% 줄어듭니다.'],
-     power:['민감한 포자',16,2,()=> '씨앗과 씨눈 폭발의 피해가 늘어납니다.']
-   },
-   paths:[['번지는 씨눈','가시가 퍼지는 범위가 넓어지고 독이 번집니다.',15],['깊은 뿌리','씨앗을 좁게 모아 직격 피해를 1 늘립니다.',17]]
+   art:'sujinart.webp'
  }
 };
 let selected='gear';
@@ -56,7 +24,7 @@ function initRoster(){
    figure.id='figure-'+id;figure.alt=friends[id].name;
    $('art').append(figure);
    const b=document.createElement('button');b.id='pick-'+id;b.append(badge(id),friends[id].name);
-   b.onclick=()=>selectWitch(id);$('roster').append(b);
+   b.onclick=()=>{selectWitch(id);soundtrack.greet(id)};$('roster').append(b);
  }
  selectWitch(selected);
 }
@@ -72,49 +40,101 @@ function selectWitch(id){
  $('className').textContent=w.title+'의 마녀 · '+name;
  $('playStyle').textContent=w.style;
  $('playerName').textContent=name;$('playerFace').replaceChildren(badge(id));
- $('start').textContent=name+(id==='thread'?'로':'으로')+' 당직 시작';
+ $('start').innerHTML='<small>0'+(profile.campaign.route+1)+'　'+districts[profile.campaign.route].name+'</small>출동 준비';
 }
 function witchState(){
- return {hero:selected,kit:witches[selected],upgrade:{main:1,second:0,third:0,haste:0,power:0,speed:0,reach:0},
-   specialShots:[],pulse:0,cast:0,sweep:0,streak:0,volley:0,needleWait:0};
+ return {hero:selected,kit:witches[selected],...loadout(selected),clocks:{},zones:[],mines:[],arcs:[],flasks:[],
+   firearm:selected==='gear'?{bearing:0,range:160,spin:0,speed:0}:null,
+   specialShots:[],sweep:0,streak:0,volley:0,needleWait:0,stormRadius:0,slashRadius:0};
 }
-function projectile(type,a){
- const g=game;
- g.specialShots.push({type,x:g.x,y:g.y,dx:Math.cos(a),dy:Math.sin(a),time:0,hits:[],returning:false});
+function weaponStats(id,n){
+ switch(id){
+   case 'gear':return [n+2,2+Math.floor((n-1)/3)];
+   case 'glass':case 'spore':return [2+Math.floor(n/2),2+Math.floor((n-1)/2)];
+   case 'thread':return [1+Math.floor(n/2),3+Math.floor((n-1)/2)];
+   case 'turret':return [Math.ceil(n/2),1+(n-1)*.25];
+   case 'artillery':return [3+Math.floor(n/2),4+n];
+   case 'needle':return [4+n,2+Math.floor(n/3)];
+   case 'coil':return [2+n,3+n];
+   case 'storm':return [61+4*n,1+n*.75];
+   case 'lens':return [208+n*7,2+n];
+   case 'shear':return [79+7*n,3+n*1.5];
+   case 'snare':return [71+4*n,2+n];
+   case 'flask':return [71+4*n,4+n*2];
+   case 'mine':return [63+6*n,10+3*n];
+ }
+}
+function weaponUpgradeText(id,n){
+ const [size,power]=weaponStats(id,n);
+ const label=id==='coil'?size+'회 감전':id==='lens'?'광선 길이 '+size:
+   size>20?'반경 '+size:size+'발';
+ return label+'　·　기본 피해 '+power;
+}
+function strongest(range){
+ let best=null;
+ for(const m of game.mobs)if(m.hp>0&&distance(game,m)<=range&&(!best||m.max>best.max))best=m;
+ return best;
+}
+// Both the projected model and the pellet fan start at this muzzle. Keep
+// the gun to the right of the aim line, retreating for point-blank shots.
+function trackFirearm(g,target,dt,firing=false){
+ const p=g.firearm,rapid=g.evolved.gear==='haste';
+ if(target&&(firing||g.shot<=0)){
+   const delta=angle(g,target)-p.bearing;
+   const follow=firing?1:Math.min(1,dt*16);
+   p.bearing+=Math.atan2(Math.sin(delta),Math.cos(delta))*follow;
+   p.range+=(distance(g,target)-p.range)*follow;
+ }
+ const dx=Math.cos(p.bearing),dy=Math.sin(p.bearing);
+ const right=Math.max(0,dx);
+ const forward=Math.min((rapid?37:30)+20*right*right,p.range*.52);
+ const side=(rapid?33:28)-5*right;
+ p.x=g.x+dx*forward-dy*side;
+ p.y=g.y+dy*forward+dx*side;
+ p.aim=p.bearing-Math.atan2(side,p.range-forward);
+ p.lift=26+Math.max(0,p.y-g.y)*.22+(market?.reduceMotion?0:Math.sin(g.t*4)*1.7);
+ if(rapid){
+   p.speed=Math.max(0,Math.min(1,p.speed+(target||g.shot>0?1:-1)*dt/.35));
+   p.spin=(p.spin+dt*TAU*3*p.speed)%TAU;
+ }
 }
 function witchFire(target){
- const g=game,u=g.upgrade,wide=g.spec==='wide',focus=g.spec==='focus';
+ const g=game,u=g.upgrade,hero=g.hero,path=g.evolved[hero];
+ const [count,base]=weaponStats(hero,u[hero]),mod=g.mods[hero],damage=base*mod.power;
+ const focus=path==='crit'||path==='speed'||path==='power',rapid=hero==='gear'&&path==='haste';
+ if(path==='crit')target=strongest(255*mod.area)||target;
  g.aim=angle(g,target);
  if(!g.walk)g.face=g.aim;
- g.fire=({gear:.63,glass:.66,thread:.74,spore:.61})[g.hero]*Math.pow(.84,u.haste)*g.cooldown;
+ g.fire=({gear:.63,glass:.66,thread:.74,spore:.61})[hero]*(1-.1*u.haste)*g.cooldown*g.tempo*mod.haste*(rapid?.32:1);
  g.shot=.12;
- if(g.hero==='gear'){
-   spray(g,g.aim,1+2*u.main+(wide?2:0),focus?.47:.53+.135*u.main);
-   beep(145,34,.115,.095,'sawtooth');return;
+ if(hero==='gear'){
+   trackFirearm(g,target,0,true);
+   const gun=g.firearm;
+   spray(gun,gun.aim,(rapid?5:count)+mod.count,rapid?.32:.57+.073*u.gear,{damage,shatter:path==='pierce',lift:gun.lift,pierce:mod.pierce});
+   return sfx(rapid?'gatling':'gear');
  }
- const n=g.hero==='thread'?u.main+Number(wide):u.main+1;
- const spacing=focus?.072:wide?.36:.24;
+ const n=count+mod.count+(hero==='thread'&&path==='area'?3:0);
+ const spacing=focus?.058:hero==='thread'&&path==='area'?.49:.24;
  for(let i=0;i<n;i++){
    let a=g.aim+(i-Math.floor(n/2))*spacing;
-   if(g.hero==='glass'&&!focus&&i){
-     const next=g.mobs.find(m=>m.hp>0&&m!==target&&distance(m,g)<220&&Math.abs(Math.sin(angle(g,m)-a))<.3);
+   if(hero==='glass'&&!focus&&i){
+     const next=g.mobs.find(m=>m.hp>0&&m!==target&&distance(m,g)<220*mod.area&&Math.abs(Math.sin(angle(g,m)-a))<.3);
      if(next)a=angle(g,next);
    }
-   projectile(g.hero,a);
+   g.specialShots.push({type:hero,x:g.x,y:g.y,dx:Math.cos(a),dy:Math.sin(a),damage,time:0,hits:[],returning:false});
  }
- if(g.hero==='glass')beep(990,1780,.11,.028);
- else if(g.hero==='thread')beep(450,100,.11,.045,'triangle');
- else beep(320,650,.08,.05);
+ sfx(hero);
 }
 function redirect(b,m){
  const a=angle(b,m);b.dx=Math.cos(a);b.dy=Math.sin(a);
 }
 function moveSpecials(dt){
- const g=game,u=g.upgrade,wide=g.spec==='wide',focus=g.spec==='focus';
+ const g=game,u=g.upgrade,e=g.evolved;
  for(const b of g.specialShots){
    const scissors=b.type==='thread',glass=b.type==='glass';
+   market?.trace(b);
    b.time+=dt;
-   if(scissors&&b.time>=.43){
+   if(scissors&&b.time>=.43*g.mods.thread.area){
      if(!b.returning){b.returning=true;b.hits=[]}
      if(distance(g,b)<10){b.dead=true;continue}
      redirect(b,g);
@@ -125,127 +145,199 @@ function moveSpecials(dt){
      if(m.hp<=0||distance(m,b)>m.r+(scissors?11:5)||b.hits.includes(m))continue;
      b.hits.push(m);
      if(scissors){
-       hit(m,3+u.power+(b.returning&&focus?2:0));
+       hit(m,b.damage*(b.returning&&e.thread==='speed'?3:1));
      }else if(glass){
-       hit(m,2+u.power+(focus&&b.hits.length===1?2:0));
-       if(b.hits.length>=(wide?4:2)){b.dead=true;break}
-       let close=null,range=150;
+       hit(m,b.damage*(e.glass==='crit'&&b.hits.length===1?2.4:1));
+       if(b.hits.length>=2+u.pierce+g.mods.glass.pierce+(e.glass==='pierce'?4:0)){b.dead=true;break}
+       let close=null,range=(e.glass==='pierce'?245:150)*g.mods.glass.area;
        for(const other of g.mobs){
          if(other.hp<=0||b.hits.includes(other))continue;
          const d=distance(other,b);if(d<range){close=other;range=d}
        }
-       if(!close)b.dead=true;else redirect(b,close);
+       if(!close)b.dead=true;else{redirect(b,close);sfx('reflect')}
        break;
      }else{
-       const radius=wide?56:35;
+       const radius=(e.spore==='area'?64:35)*g.area*g.mods.spore.area;
        ring(b,'#b5ea7b',radius);
        for(const other of g.mobs)if(distance(b,other)<radius+other.r){
          seed(other,0);
-         hit(other,other===m?2+u.power+Number(focus):1);
+         if(e.spore==='power')seed(other,0);
+         hit(other,other===m?b.damage*(e.spore==='power'?2:1):g.mods.spore.power);
        }
-       b.dead=true;break;
+       if(b.hits.length>g.mods.spore.pierce){b.dead=true;break}
      }
    }
  }
- g.specialShots=g.specialShots.filter(b=>!b.dead&&b.time<1.25);
+ g.specialShots=g.specialShots.filter(b=>{
+   if(!b.dead&&b.time<1.25*g.mods[b.type].area)return true;
+   market?.finishTrace(g,b);
+   return false;
+ });
+}
+function displace(m,a,step){
+ if(m.wind||m.dash||m.kind==='boss')return;
+ m.x+=step*Math.cos(a);m.y+=step*Math.sin(a);market?.resolve(game.shops,m);
+}
+function zone(type,pos,r,damage,life){
+ game.zones.push({type,x:pos.x,y:pos.y,r,damage,life:life*game.duration,tick:0});
+}
+function groundMagic(dt){
+ const g=game;
+ for(const p of g.mines){
+   p.life-=dt;
+   if(p.life>0&&!g.mobs.some(m=>m.hp>0&&distance(p,m)<m.r+30))continue;
+   p.life=0;
+   for(const m of g.mobs){
+     const d=distance(p,m);
+     if(p.path==='pull'&&d<p.r*1.85)displace(m,angle(m,p),d*.8);
+     if(distance(m,p)<p.r+m.r)hit(m,p.damage,'gear');
+   }
+   g.effects.push({x:p.x,y:p.y,life:.35,r:p.r});
+   if(distance(p,g)<250)sfx('powder');
+   if(p.path==='speed')zone('fire',p,p.r,p.damage*.24,2);
+ }
+ g.mines=g.mines.filter(p=>p.life>0);
+ for(const p of g.zones){
+   p.life-=dt;p.tick-=dt;
+   if(p.tick>0)continue;
+   p.tick=.48;
+   for(const m of g.mobs)if(m.hp>0&&distance(p,m)<p.r+m.r){
+     if(p.type==='root')m.boundUntil=Math.max(m.boundUntil||0,g.t+.68);
+     hit(m,p.damage,p.type==='fire'?'gear':'spore');
+   }
+ }
+ g.zones=g.zones.filter(p=>p.life>0);
+ g.arcs=g.arcs.filter(p=>(p.life-=dt)>0);
+}
+function castCoil(n,damage,path){
+ const g=game,sky=path==='crit',seen=new Set();
+ const mod=g.mods.coil;
+ let from=g,to=sky?strongest(270*mod.area):nearest(g,245*mod.area);
+ if(!to)return false;
+ sfx('coil');
+ const steps=(sky?3:path==='speed'?n*2:n)+mod.count;
+ for(let i=0;to&&i<steps;i++){
+   const x=sky?to.x-53+53*i:from.x,y=sky?to.y-240:from.y;
+   g.arcs.push({x,y,tx:to.x,ty:to.y,life:.24});
+   if(path==='speed')to.slow=1.1;
+   hit(to,damage*(sky?3:1),'glass');
+   if(sky){if(to.hp<=0)to=strongest(270*mod.area);continue}
+   seen.add(to);from=to;to=null;let near=152*mod.area;
+   for(const m of g.mobs)if(m.hp>0&&!seen.has(m)){
+     const d=distance(from,m);if(d<near){to=m;near=d}
+   }
+ }
+ return true;
+}
+// The flask keeps its original aim even if the witch or target moves.
+function moveFlasks(dt){
+ const g=game;
+ if(!g.flasks.length)return;
+ for(const p of g.flasks){
+   const airborne=p.age<p.flight;
+   p.age+=dt;
+   if(!airborne||p.age<p.flight)continue;
+   sfx('smash');
+   for(const m of g.mobs)if(m.hp>0&&distance(p,m)<p.r+m.r){
+     for(let i=0;i<(p.path==='power'?3:1);i++)seed(m,0);
+     hit(m,p.damage,'spore');
+   }
+   if(p.path==='duration')zone('poison',p,p.r,p.damage*.42,3);
+ }
+ g.flasks=g.flasks.filter(p=>p.age<p.flight+.62);
+}
+function castSkill(id,lv){
+ const g=game,path=g.evolved[id],[size,base]=weaponStats(id,lv),mod=g.mods[id];
+ const r=size*g.area*mod.area,damage=base*mod.power;
+ switch(id){
+   case 'turret':{
+     if(path==='haste'){
+       if(!g.guns.some(o=>o.drone))for(const side of [-1,1])deployGun(size+mod.count,damage,path,side);
+     }else deployGun(size+mod.count,damage,path);
+     return 6;
+   }
+   case 'artillery':return artillery(size,damage,path,mod.area,mod.count)?5.2:.15;
+   case 'storm':
+     if(!g.stormRadius)sfx('scatter');
+     g.stormRadius=r*(path==='pull'?1.52:1);
+     for(const m of g.mobs)if(distance(m,g)<g.stormRadius+m.r){
+       if(path==='pull')m.slow=.65;
+       hit(m,damage,'glass');
+     }
+     return path==='haste'?.195:.39;
+   case 'lens':{
+     if(!g.beamLength)sfx('ray');
+     g.beamLength=r;
+     const hot=path==='power';
+     for(const m of g.mobs){
+       const ang=angle(g,m)-g.sweep,d=distance(g,m);
+       if(d<r&&(path==='area'||Math.cos(ang)>0)&&Math.abs(Math.sin(ang))*d<m.r+(hot?24:13)&&!(m.laser>g.t)){
+         hit(m,damage,'glass');m.laser=g.t+(hot?.075:.4)*mod.haste*g.tempo;
+       }
+     }
+     return .06;
+   }
+   case 'shear':{
+     const target=nearest(g,r+15);
+     if(!target)return .08;
+     sfx('shear');
+     g.streak=.27;g.cut=angle(g,target);g.slashRadius=r;
+     for(const m of g.mobs)if(distance(m,g)<r+m.r&&(path==='area'||Math.cos(angle(g,m)-g.cut)>-.3)){
+       hit(m,damage,'thread');
+       if(path==='duration')m.boundUntil=g.t+1.8*g.duration;
+       displace(m,angle(g,m),path==='area'?47:22);
+     }
+     return 1.16;
+   }
+   case 'needle':g.volley=size+mod.count;g.needleDamage=damage;return 2.75;
+   case 'coil':return castCoil(size,damage,path)?2.1:.14;
+   case 'mine':
+     sfx('barrel');
+     g.mines.push({x:g.x,y:g.y,r,damage,path,life:6*g.duration,aim:Math.cos(g.face)<0?-3*PI/4:-PI/4});
+     return path==='speed'?.62:1.82;
+   case 'flask':{
+     const mark=cluster(240);if(!mark)return .12;
+     const bearing=angle(g,mark);
+     g.flasks.push({x:mark.x,y:mark.y,sx:g.x+10*Math.cos(bearing),sy:g.y+7*Math.sin(bearing),
+       age:0,flight:.4+.0011*distance(g,mark),r,damage,path});
+     sfx('toss');
+     return 3.2;
+   }
+   case 'snare':{
+     const mark=cluster(240);if(!mark)return .12;
+     const p={x:mark.x,y:mark.y};
+     sfx('vine');
+     ring(p,'#a6ef71',r);
+     burst(p,'#a6ef71',15);
+     for(const m of g.mobs)if(m.hp>0&&distance(p,m)<(path==='pull'?1.65*r:r)+m.r){
+       if(path==='pull')displace(m,angle(m,p),distance(m,p)*.76);
+       m.boundUntil=g.t+(1.5+.24*lv)*g.duration;
+       seed(m,0);
+       hit(m,damage,'spore');
+     }
+     if(path==='duration')zone('root',p,r,damage*.42,3);
+     return 3.7;
+   }
+ }
 }
 function witchSkills(dt){
- const g=game,u=g.upgrade;
- g.streak-=dt;g.pulse-=dt;g.cast-=dt;g.needleWait-=dt;
- if(g.hero==='glass'){
-   if(u.second&&g.pulse<=0){
-     g.pulse=.39;
-     for(const m of g.mobs)if(distance(m,g)<68+m.r)hit(m,1+u.second);
-   }
-   if(u.third){
-     g.sweep=g.t*3;
-     if(g.cast<=0){
-       g.cast=.08;
-       for(const m of g.mobs){
-         const ang=angle(g,m)-g.sweep,d=distance(g,m);
-         if(d<229&&Math.cos(ang)>0&&Math.abs(Math.sin(ang))*d<m.r+13&&!(m.laser>g.t)){
-           hit(m,u.third+2);m.laser=g.t+.4;
-         }
-       }
-     }
-   }
- }else if(g.hero==='thread'){
-   if(u.second&&g.pulse<=0){
-     const range=72+15*u.second,target=nearest(g,range+15);
-     if(target){
-       g.pulse=1.16;g.streak=.27;g.cut=angle(g,target);
-       for(const m of g.mobs)if(distance(m,g)<range+m.r&&Math.cos(angle(g,m)-g.cut)>-.3){
-         hit(m,3+u.second*2);
-         if(!m.wind&&!m.dash&&m.kind!=='boss'){const a=angle(g,m);m.x+=22*Math.cos(a);m.y+=22*Math.sin(a)}
-       }
-     }
-   }
-   if(u.third&&g.cast<=0){g.volley=3+2*u.third;g.cast=2.75}
-   if(g.volley&&g.needleWait<=0){
-     const m=nearest(g,270);
-     if(m){
-       const a=angle(g,m);g.volley--;g.needleWait=.085;
-       g.shots.push({x:g.x,y:g.y,dx:Math.cos(a),dy:Math.sin(a),life:.6,needle:2,hits:[]});
-     }
-   }
- }else if(g.hero==='spore'){
-   for(const key of ['second','third']){
-     const snare=key==='second',cd=snare?'pulse':'cast',rank=u[key];
-     if(!rank||g[cd]>0)continue;
-     const m=cluster(240);g[cd]=.12;if(!m)continue;
-     g[cd]=snare?3.7:3.2;const radius=69+rank*6;
-     ring(m,snare?'#a6ef71':'#eee75f',radius);
-     burst(m,snare?'#a6ef71':'#eee75f',15);
-     for(const o of g.mobs)if(distance(o,m)<radius+o.r){
-       if(snare)o.boundUntil=g.t+1.5+.5*rank;
-       seed(o,0);hit(o,snare?rank+1:4+rank*2);
-     }
+ const g=game;
+ moveFlasks(dt);
+ g.streak-=dt;g.needleWait-=dt;g.sweep=g.t*3;
+ for(const id of g.weapons){
+   if(id===g.hero)continue;
+   g.clocks[id]=(g.clocks[id]||0)-dt;
+   if(g.clocks[id]<=0)g.clocks[id]=castSkill(id,g.upgrade[id])*(1-.1*g.upgrade.haste)*g.mods[id].haste*g.tempo;
+ }
+ if(g.volley&&g.needleWait<=0){
+   const mod=g.mods.needle,focus=g.evolved.needle==='crit',m=focus?strongest(295*mod.area):nearest(g,270*mod.area);
+   if(m){
+     g.volley--;g.needleWait=.085;
+     sfx('needle');
+     spray(g,angle(g,m),g.evolved.needle==='pierce'?3:1,.34,{needle:g.needleDamage*(focus?2.6:1),life:.59*mod.area,pierce:mod.pierce});
    }
  }
+ groundMagic(dt);
  moveSpecials(dt);
-}
-function prism(x,y,a,len){
- ctx.save();ctx.translate(x,y);ctx.rotate(a);
- ctx.fillStyle='#9ce9ff';ctx.beginPath();ctx.moveTo(len,0);ctx.lineTo(-len,-4);
- ctx.lineTo(-len/2,4);ctx.closePath();ctx.fill();segment(-len,0,len,0,'#fff',1.4);
- ctx.restore();
-}
-function drawMagic(g){
- const u=g.upgrade;
- if(g.hero==='glass'){
-   if(u.second){
-     const n=u.second+2;
-     circle(g.x,g.y,68,'#74defb0f','#a3ecff73');
-     for(let i=0;i<n;i++){
-       const a=i*TAU/n+g.t*3.6;
-       prism(g.x+Math.cos(a)*68,g.y+Math.sin(a)*68,a+PI/2,10);
-     }
-   }
-   if(u.third){
-     const x=g.x+229*Math.cos(g.sweep),y=g.y+229*Math.sin(g.sweep);
-     segment(g.x,g.y,x,y,'#72bfff60',10);segment(g.x,g.y,x,y,'#ccfbff',2);
-   }
- }
- if(g.streak>0){
-   ctx.save();ctx.translate(g.x,g.y);
-   ctx.globalAlpha=Math.min(1,g.streak*6);ctx.strokeStyle='#ff95ba';ctx.lineWidth=6;
-   ctx.beginPath();ctx.arc(0,0,72+u.second*15,g.cut-1.88,g.cut+1.88);ctx.stroke();
-   ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.restore();
- }
- for(const b of g.specialShots){
-   if(b.type==='glass')prism(b.x,b.y,Math.atan2(b.dy,b.dx),9);
-   else if(b.type==='thread'){
-     ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.time*17);
-     for(const sign of [-1,1]){
-       circle(-7,4*sign,3.4,'#6c193d','#ffb3bb',2);
-       segment(-4,3*sign,12,-4*sign,'#ff9db5',4);
-       segment(-4,3*sign,12,-4*sign,'#fffde4',1.8);
-     }
-     circle(0,0,2,'#ffd388');ctx.restore();
-   }else{
-     segment(b.x,b.y,b.x-13*b.dx,b.y-13*b.dy,'#90eb7599',4);
-     circle(b.x,b.y,5,'#9adc5d','#edffb5',1.6);
-   }
- }
 }
 

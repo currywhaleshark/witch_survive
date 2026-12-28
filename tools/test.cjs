@@ -18,13 +18,15 @@ fs.mkdirSync('check',{recursive:true});
  await page.goto(url);await page.waitForSelector('#start:enabled',{timeout:6000});await snap('title');
  for(const id of ['glass','thread','spore','gear']){
    await page.tap('#pick-'+id);await snap(id+'Title');
-   await page.tap('#start');
+   await page.tap('#start');await page.tap('#dispatch');
    assert.equal(await page.evaluate(()=>game.hero),id);
    assert.equal(await page.evaluate(()=>{
      witchFire({x:game.x+100,y:game.y});return game.fire;
    }),{gear:.63,glass:.66,thread:.74,spore:.61}[id]);
    await page.evaluate(()=>{
-     game.upgrade.main=3;game.upgrade.second=2;game.upgrade.third=2;game.t=3.2;
+     const extra={gear:['turret','artillery'],glass:['storm','lens'],thread:['shear','needle'],spore:['snare','flask']};
+     for(const skill of [game.hero,...extra[game.hero]]){upgradeSkill(skill);upgradeSkill(skill)}
+     game.t=3.2;
      game.fire=0;tick(1/60);draw();
    });
    await page.waitForTimeout(120);await snap(id+'Play');
@@ -40,7 +42,7 @@ fs.mkdirSync('check',{recursive:true});
  }
  await page.setViewportSize({width:360,height:640});await snap('shortTitle');
  await page.setViewportSize({width:390,height:844});
- await page.tap('#start');await page.waitForTimeout(470);await snap('combat');
+ await page.tap('#start');await page.tap('#dispatch');await page.waitForTimeout(470);await snap('combat');
  const cdp=await page.context().newCDPSession(page);
  const touch=(type,x=0,y=0)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]});
  await page.evaluate(()=>{game.need=100});
@@ -80,7 +82,7 @@ fs.mkdirSync('check',{recursive:true});
  for(let i=1;i<4;i++){
    await page.evaluate(i=>{
      start();game.cleared=i;game.t=bosses[i].at;game.mobs=[];waves(.01);
-     game.drops=[{type:'coin',x:-100,y:50},{type:'chest',x:82,y:50},{type:'royal',x:0,y:135}];
+     game.drops=[{type:'coin',x:-100,y:50},{type:'elite',x:82,y:50},{type:'royal',x:0,y:135}];
      const m=game.boss;m.cool=0;m.y=-170;enemyStep(m,.01);refresh();draw();state='capture';
    },i);
    await snap('boss'+i);
@@ -98,6 +100,12 @@ fs.mkdirSync('check',{recursive:true});
  assert.ok(await page.evaluate(()=>game.mobs.every(m=>Math.abs(m.x)>W/2+50||Math.abs(m.y)>H*(m.y<0?.46:.54)+50)));
  await snap('ringEntry');
  await page.evaluate(()=>{
+   if(game.mobs.length!==23||!game.mobs.every(m=>m.formation===game.encirclement))throw Error('first ring entry');
+   // Only paths intersecting a solid shop break formation to go around it.
+   for(const m of game.mobs){
+     const length=(m.entry-RING_RADIUS)*(1-(1-1/1.1)**2);
+     m.clearPath=market.clearLength(game.shops,m,m.inward,length,m.r)>=length;
+   }
    for(let f=0;f<60;f++){game.t+=1/60;for(const m of game.mobs)enemyStep(m,1/60)}
    draw();
  });
@@ -106,7 +114,7 @@ fs.mkdirSync('check',{recursive:true});
  const encounterChecks=await page.evaluate(()=>{
    const ok=(v,name)=>{if(!v)throw Error(name)};
    const g=game,r=g.encirclement;
-   ok(r&&g.mobs.filter(m=>m.formation).length===23,'first ring');
+   ok(r&&g.mobs.length===23&&g.mobs.every(m=>!!m.formation===m.clearPath),'first ring paths');
    ok(g.nextBreach>=r.end,'no new breach during ring');
    for(let f=0;f<88;f++){
      g.t+=1/60;g.x+=Math.cos(r.exit)*154/60;g.y+=Math.sin(r.exit)*154/60;
@@ -124,7 +132,7 @@ fs.mkdirSync('check',{recursive:true});
        g.t+=1/60;if(f<15||!dodge)g.x+=154/60;else g.y+=154/60;
        enemyStep(h,1/60);
      }
-     ok(h.lock===lock&&g.hp===(dodge?100:89),'fixed charge hit and dodge');
+     ok(h.lock===lock&&g.hp===(dodge?100:83),'fixed charge hit and dodge');
    }
    start();game.t=211;game.stage=3;waves(1/60);
    ok(game.mobs.filter(m=>m.formation).length===26,'late ring');
@@ -133,14 +141,33 @@ fs.mkdirSync('check',{recursive:true});
    return 'intercept, dodge, escape route, reset OK';
  });
  console.log(encounterChecks);
+ const incoming=await page.evaluate(()=>{
+   start();const g=game;g.mobs=[];g.guard=0;
+   const measure=attack=>{
+     g.hp=100;g.immune=0;attack();
+     return 100-g.hp;
+   };
+   const contact=m=>measure(()=>{m.x=g.x;m.y=g.y;enemyStep(m,1/60)});
+   const hits=[contact(spawn(0,0)),contact(spawn(0,0,'mob','breach'))];
+   spawnElite(ELITE_WAVES[0]);hits.push(contact(g.elite));
+   startBoss(bosses[0]);hits.push(contact(g.boss));
+   g.guard=.25;hits.push(contact(g.boss));g.guard=0;
+   hits.push(measure(()=>{g.breach={x:g.x,y:g.y,life:0};waves(1/60)}));
+   hits.push(measure(()=>{g.cans.push({x:g.x,y:g.y,a:0,life:2,speed:140});hazards(1/60)}));
+   hits.push(measure(()=>{bombAt(g,g.x,g.y);hazards(1);hazards(1/60)}));
+   g.bombs=[];
+   hits.push(measure(()=>{g.bleedUntil=3;g.bleedTick=0;hazards(1/60)}));
+   return hits;
+ });
+ assert.deepEqual(incoming,[8,14,14,24,18,20,12,12,1.5]);
  const progression=await page.evaluate(()=>{
    const ok=(v,msg)=>{if(!v)throw Error(msg)};
    start();const g=game;
-   const counts=Array.from({length:20},()=>({mob:0,hound:0,chalk:0,vendor:0,fuse:0,tough:0}));
+   const counts=Array.from({length:20},()=>({mob:0,hound:0,chalk:0,vendor:0,fuse:0,elite:0,tough:0}));
    const seen=new Set(),baseHP=[],variantHP=[];
    // Empty each spawn group to measure the schedule independent of the player's damage.
    for(let frame=0;frame<LIMIT*60;frame++){
-     g.t=frame/60;g.mobs=[];g.spawn-=1/60;waves(1/60);
+     g.t=frame/60;g.mobs=[];g.elite=null;g.spawn-=1/60;waves(1/60);
      if(g.boss&&g.t>=g.boss.spec.at+35){g.boss=null;g.cleared++}
      const row=counts[g.stage];
      for(const m of g.mobs){
@@ -155,12 +182,31 @@ fs.mkdirSync('check',{recursive:true});
      }
    }
    ok(seen.size===7,'all seven variants spawn');
+   ok(counts.reduce((total,row)=>total+row.elite,0)===8,'eight elite hunts');
    ok(Math.min(...variantHP)>Math.max(...baseHP)&&baseHP.length&&variantHP.length,'armored shells have extra hp');
    for(const k of ['chalk','vendor','fuse','hound']){
      const active=counts.map(r=>r[k]).filter(Boolean);
      ok(Math.max(...active)>active[0],k+' spawn ramp');
    }
    ok(counts[12].tough>counts[2].tough&&counts[2].tough>counts[0].tough,'rising variant count');
+   // Former 60 Hz schedule, with rings and the same 35-second bosses.
+   const previous=[417,466,457,526];
+   previous.forEach((n,i)=>{
+     const current=counts[15+i].mob;
+     ok(current>=1.5*n&&current<=2*n,'late wave size at minute '+(15+i));
+   });
+   const [mid,high]=VARIANTS.mob;
+   ok(enemyHealth(5,null,1080)===8,'late unarmored HP');
+   ok(enemyHealth(5,mid,1080)===28&&enemyHealth(5,high,1080)===78,'late armored HP');
+   for(const v of Object.values(VARIANTS).flat()){
+     ok(enemyHealth(5,v,240)===5+v.hp,'no extra armor in first act');
+     const early=enemyHealth(5,v,300),middle=enemyHealth(5,v,660),late=enemyHealth(5,v,1080);
+     ok(early<middle&&middle<late,'armor progression '+v.sheet);
+   }
+   start();game.t=1080;game.cleared=3;game.spawn=0;game.restUntil=1085;
+   waves(1/60);ok(game.spawn===1,'preserve rest cadence');
+   game.t=1140;game.spawn=0;waves(1/60);
+   ok(game.boss.max===8200&&game.spawn===1/(1.8+3*.35),'final boss HP and reinforcements');
    start();ok(!Object.keys(game.shares).length,'variant reset');
    return counts;
  });
@@ -189,9 +235,9 @@ fs.mkdirSync('check',{recursive:true});
    ok(game.vent?.end===65.7&&$('tip').hidden,'steam without hint');
    hazards(.016);ok(game.hp===100,'outside steam');
    game.x=94;game.y=70;hazards(.016);hazards(.016);
-   ok(game.hp===91,'steam damage and immunity');
+   ok(game.hp===86,'steam damage and immunity');
    game.t=game.vent.end;game.immune=0;hazards(.016);
-   ok(!game.vent&&game.hp===91,'steam expiry');
+   ok(!game.vent&&game.hp===86,'steam expiry');
    start();game.t=44;game.nextBreach=57;
    game.breach={x:80,y:70,life:.001};waves(.016);ok(!game.vent,'early manhole');
    game.t=239;game.nextBreach=310;
@@ -206,14 +252,16 @@ fs.mkdirSync('check',{recursive:true});
      if(t===57&&g.drops.at(-1)?.type==='magnet')continue;
      ok(g.drops.some(p=>p.type===kind),'loot from enemy '+kind);
    }
-   g.t=0;g.stars=[];g.drops=[];
+   g.t=0;g.stars=[];g.drops=[];g.xp=0;
+   // Keep the two test stars isolated from XP earned by auto-fire.
+   g.mobs=[];g.spawn=g.fire=3;
    g.drops.push({type:'heart',x:0,y:0});pickups();ok(g.drops.length===1,'reserve heart');
    g.hp=55;pickups();ok(g.hp===85&&!g.drops.length,'heal');
    g.stars.push({x:1320,y:1115,value:1,age:0});g.drops.push({x:0,y:0,type:'magnet'});pickups();
    ok(g.stars[0].pull,'magnet');
    g.stars.push({x:-300,y:0,value:1,age:0});
    for(let f=0;f<100;f++)tick(1/60);
-   ok(g.xp>=2,'collected');
+   ok(g.xp===1.84,'magnet collection at 92%');
    g.t=90;g.team=[{id:'spore',link:false}];waves(.01);ok(g.team[0].link,'link');
    g.t=180;waves(.01);ok(state==='level'&&$('options').children.length===2,'second picker');
    $('options').firstChild.click();ok(g.team.length===2&&g.team[1].link,'second');
@@ -227,6 +275,7 @@ fs.mkdirSync('check',{recursive:true});
    game.need=1e8;game.team=[{id:'glass',lv:1},{id:'thread',lv:1}];
    for(let i=0;i<4;i++){
      game.t=bosses[i].at;waves(.01);ok(game.boss.spec===bosses[i],'boss order');
+     ok(game.boss.hp===[1160,2800,4700,8200][i]&&game.boss.max===game.boss.hp,'boss starting HP');
      hit(game.boss,10000);tick(1/60);
      if(i<3)ok(state==='play'&&game.drops.some(p=>p.type==='royal'),'boss chest');
      for(let j=0;j<50;j++)pickups();
@@ -248,7 +297,7 @@ fs.mkdirSync('check',{recursive:true});
  await page.setViewportSize({width:360,height:640});
  await page.tap('#forge');await snap('shopSmall');await page.tap('.secondary');
  assert.equal(await page.evaluate(()=>state),'title');
- await page.setViewportSize({width:390,height:844});await page.tap('#start');
+ await page.setViewportSize({width:390,height:844});await page.tap('#start');await page.tap('#dispatch');
  assert.equal(await page.evaluate(()=>game.power),1.1);
  await page.evaluate(()=>{
    const ok=(v,msg)=>{if(!v)throw Error(msg)};
@@ -262,9 +311,17 @@ fs.mkdirSync('check',{recursive:true});
      if(variant.sheet==='hatch.webp')ok(m.dash>0,'shell charge');
      if(variant.sheet==='grate.webp')ok(g.bombs.length===1,'grate mine');
    }
-   start();const g=game;g.t=g.nextBox+25;loot({kind:'mob',x:0,y:0});
-   ok(g.drops.some(p=>p.type==='chest'),'random box');
-   pickups();ok(g.boxes===1&&g.coins>=6,'box collected');pickups();ok(g.boxes===1,'no duplicate box');
+   start();const g=game;
+   for(let t=0;t<LIMIT;t+=5){
+     g.t=t;
+     for(const kind of ['mob','hound','chalk','fuse','vendor']){
+       loot({kind,x:0,y:0});
+       for(const variant of VARIANTS[kind]||[])loot({kind,variant,x:0,y:0});
+     }
+     loot({kind:'mob',big:true,x:0,y:0});
+   }
+   const drops=[...new Set(g.drops.map(p=>p.type))].sort();
+   ok(drops.join(',')==='coin,heart,magnet','only coins, hearts and magnets from non-elites');
    for(const spec of bosses){
      start();game.t=spec.at;startBoss(spec);
      const m=game.boss;
@@ -274,7 +331,45 @@ fs.mkdirSync('check',{recursive:true});
      }
    }
  });
- console.log('seven variant attacks, random chest and four boss patterns OK');
+ console.log('seven variant attacks, regular loot and four boss patterns OK');
+ await page.evaluate(()=>{
+   const ok=(v,msg)=>{if(!v)throw Error(msg)};
+   for(let i=0;i<ELITE_WAVES.length;i++){
+     start();
+     const g=game,wave=ELITE_WAVES[i];
+     g.mobs=[];g.t=wave.at;g.cleared=Math.floor(i/2);
+     scheduledWaves();scheduledWaves();
+     const m=g.elite;
+     ok(m&&g.mobs.filter(o=>o.kind==='elite').length===1&&m.max===wave.hp,'one elite per wave');
+     ok(m.spec.art.image.complete&&distance(g,m)>120,'loaded elite and safe entry');
+     for(const attack of m.spec.attacks){
+       g.cans=[];g.bombs=[];
+       Object.assign(m,{x:g.x+120,y:g.y,cool:0,wind:0,dash:0,recover:0});
+       enemyStep(m,.01);
+       ok(m.attack===attack&&m.wind>0&&(attack==='rush'||m.targets.length+m.rays.length),'elite telegraph');
+       enemyStep(m,1);
+       ok(m.dash>0||g.cans.length||g.bombs.length,'elite attack');
+     }
+     hit(m,m.max*2);hit(m,m.max*2);
+     ok(!g.elite&&g.drops.length===1&&g.drops[0].type==='elite','one chest per elite');
+     pickups();ok(!g.boxes&&g.drops.length===1,'walk to the elite chest');
+     g.upgrade[g.hero]=7;g.upgrade.haste=2;
+     Object.assign(g.drops[0],{x:g.x,y:g.y});pickups();pickups();
+     ok(g.boxes===1&&g.evolutionBoxes===1&&g.coins>=6&&g.coins<=11,'elite chest rewards');
+     ok($('treasure').querySelector('canvas')===market.chestArt('elite'),'matching reward icon');
+   }
+   start();game.t=80;scheduledWaves();game.t=188;scheduledWaves();
+   ok(game.mobs.filter(m=>m.kind==='elite').length===1,'no stacked elites');
+   startBoss(bosses[0]);
+   ok(!game.elite&&!game.mobs.some(m=>m.kind==='elite')&&!game.drops.length,'boss clears live elite without loot');
+   start();ok(!game.elite&&!game.eliteIndex,'elite schedule reset');
+   game.mobs=[];game.spawn=game.fire=game.need=1e6;
+   const collect=value=>{game.stars.push({x:game.x,y:game.y,value,age:0});tick(1/60)};
+   for(let i=0;i<100;i++)collect(1);
+   ok(game.xp===92,'exact XP with individual pickups');
+   collect(2);collect(3);ok(game.xp===96.6,'all tiers reduced equally');
+ });
+ console.log('Elite waves, attacks, independent drops, evolution and XP rates OK');
  await page.evaluate(()=>{home();sound=false});
  if(process.argv.includes('--quick')){assert.deepEqual(errors,[]);return}
  const circleOnly=process.argv.includes('--circle');
@@ -284,18 +379,19 @@ fs.mkdirSync('check',{recursive:true});
      for(const [key] of engravings)profile[key]=k?5:0;
      switchTo('title');selectWitch(id);
      window.resetSeed(456+trial);start();
-     let first=0,max=0;
+     const evolvedAt=[],street=Array.from({length:4},()=>({samples:0,visible:0}));
+     let max=0;
      for(let f=0;f<60*LIMIT+20;f++){
        const g=game;
        if(state==='level'){
-         first ||= +g.t.toFixed(1);
          const cards=[...document.querySelectorAll('.card')];
          let which;
          if($('heading').textContent==='짝꿍 선택')which=cards[(trial+g.team.length)%cards.length];
-         else if($('heading').textContent==='공격 방식 선택')which=cards[trial%2];
+         else if($('heading').textContent==='무기 진화'){which=cards[0];evolvedAt.push(Math.floor(g.t))}
          else {
-           const order=[...(g.hp<52?['긴급 수리']:[]),...Object.values(g.kit.weapons).map(x=>x[0])];
-           for(const word of order){which=cards.find(el=>el.innerText.includes(word));if(which)break}
+           const order=[...(g.hp<52?['heal']:[]),g.hero,...g.weapons.flatMap(id=>Object.keys(weaponBook[id][4])).filter(id=>g.upgrade[id]<2),
+             'haste','power','storm','turret','artillery','lens','coil',...g.weapons];
+           for(const id of order){which=cards.find(el=>el.dataset.skill===id);if(which)break}
          }
          (which||cards[0]).click();
        }
@@ -313,9 +409,15 @@ fs.mkdirSync('check',{recursive:true});
          if(g.mobs.some(m=>m.kind==='hound'&&m.wind>.1))stick={dx:0,dy:0,x:160,y:600};
        }
        tick(1/60);max=Math.max(max,g.mobs.length);
+       if(f%60===0&&!g.boss&&g.t>=g.restUntil&&g.t%300>=1&&g.t%300<240&&g.t<LIMIT){
+         const act=street[Math.floor(g.t/300)];
+         act.samples++;
+         act.visible+=g.mobs.filter(m=>Math.abs(m.x-g.x)<W/2&&m.y-g.y>-H*.46&&m.y-g.y<H*.54).length;
+       }
      }
      const g=game;
-     results.push({id,rank:k*5,t:Math.floor(g.t),hp:Math.ceil(g.hp),kills:g.kills,level:g.level,coins:g.coins,boxes:g.boxes,cleared:g.cleared,won:g.won,max,boss:Math.round(g.boss?.hp||0)});
+     const visible=street.map(s=>s.samples?(s.visible/s.samples).toFixed(1):'-').join('/');
+     results.push({id,rank:k*5,t:Math.floor(g.t),hp:Math.ceil(g.hp),kills:g.kills,level:g.level,coins:g.coins,boxes:g.boxes,cleared:g.cleared,won:g.won,max,boss:Math.round(g.boss?.hp||0),evolutions:evolvedAt.join('/'),visible});
    }
    refresh=realRefresh;refresh();draw();return results;
  },{circleOnly,trials:process.argv.includes('--balance')?3:1});

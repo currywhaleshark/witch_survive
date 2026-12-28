@@ -5,24 +5,38 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT=Path(__file__).resolve().parent.parent
 web=ROOT/'web'
-bundle=ROOT/'night-shift.html'
-def build():
+def build(output=None):
+    bundle=output or ROOT/'night-shift.html'
     def data(name):
         kind=mimetypes.guess_type(name)[0] or 'image/webp'
         return 'data:'+kind+';base64,'+base64.b64encode((web/name).read_bytes()).decode()
     html=(web/'index.html').read_text('utf-8')
     html=re.sub(r'(?<=")([a-z]+\.(?:webp|png|jpg))(?=")',lambda m:data(m[1]),html)
-    scripts=['encounter.js','witches.js','shift.js','game.js']
+    scripts=['encounter.js','skills.js','witches.js','catalog.js','campaign.js','office.js','shift.js','original.js','sound.js','game.js']
     js='\n'.join((web/file).read_text('utf-8') for file in scripts)
     for file in scripts[:-1]:
         html=html.replace(f'<script src="{file}"></script>','')
     table={f.name:data(f.name) for f in web.iterdir() if f.suffix in ['.webp','.png','.jpg'] and "'"+f.name+"'" in js}
+    for name in ('audio/night.mp3','audio/boss.mp3','audio/spells.mp3','audio/original.mp3','audio/voices.mp3','audio/toss.wav','audio/smash.wav'):
+        table[name]=data(name)
     js=js.replace('im.src=src','im.src=assets[src]')
-    css=(web/'style.css').read_text('utf-8')
-    html=html.replace('<link rel="stylesheet" href="style.css">','<style>'+css+'</style>')
+    # Serve the same offline renderer from web/index.html and the standalone game.
+    script=subprocess.check_output([
+        'node','-e',"""require('esbuild').buildSync({
+          entryPoints:['web/market/index.js'],bundle:true,minify:true,
+          target:'es2020',legalComments:'inline',loader:{'.mesh':'binary'}
+        })"""
+    ],cwd=ROOT).decode('utf-8')
+    license=(ROOT/'node_modules/three/LICENSE').read_text('utf-8')
+    script=f'/* {license} */\n{script}'
+    (web/'market.bundle.js').write_text(script,encoding='utf-8')
+    html=html.replace('<script src="market.bundle.js"></script>',f'<script>{script}</script>')
+    for file in ['style.css','market/style.css','office.css']:
+        html=html.replace(f'<link rel="stylesheet" href="{file}">','<style>'+(web/file).read_text('utf-8')+'</style>')
     html=html.replace('<script src="game.js"></script>','<script>const assets='+json.dumps(table)+';\n'+js+'</script>')
     bundle.write_text(html,encoding='utf-8')
     print(bundle,bundle.stat().st_size,flush=True)
+    return bundle
 
 def qr(url, filename='phone.png'):
     from PIL import Image,ImageDraw
@@ -36,7 +50,7 @@ def qr(url, filename='phone.png'):
             if on: draw.rectangle([12*x,12*y,12*x+11,12*y+11],fill='#071526')
     im.save(ROOT/filename)
 
-def serve():
+def serve(bundle):
     # Routing lookup only. No data is sent.
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:
         sock.connect(('192.0.2.1',9))
@@ -71,5 +85,5 @@ def serve():
     finally: server.server_close()
 
 if __name__=='__main__':
-    build()
-    if '--serve' in sys.argv: serve()
+    bundle=ROOT/'night-shift.html' if '--built' in sys.argv else build()
+    if '--serve' in sys.argv: serve(bundle)

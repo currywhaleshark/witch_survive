@@ -1,12 +1,14 @@
 'use strict';
-// Shared across all four witches. Only the purse and purchased ranks survive a run.
-const SAVE_KEY='nightShift.engraving.v1';
+// Keep the existing save key so a previous purse and engraving ranks survive.
+const SAVE_KEY='nightMarket.engraving.v1';
 const engravings=[
  ['power','마력','모든 공격 피해 +10%',0],
  ['life','생명','최대 체력 +12',13],
  ['guard','수호','받는 피해 −5%',4],
  ['speed','속사','기본 공격 간격 −4%',9],
- ['pull','인력','별과 각인전 수집 반경 +12',2]
+ ['pull','인력','별과 각인전 수집 반경 +12',2],
+ ['reroll','재추첨','한 판에 새로고침 +1회',8],
+ ['banish','봉인','한 판에 새 기술 제외 +1회',7]
 ];
 const prices=[18,42,85,145,225];
 const profile={coins:0};
@@ -17,6 +19,7 @@ function readProfile(){
  const amount=key=>Number.isSafeInteger(data?.[key])&&data[key]>=0?data[key]:0;
  profile.coins=amount('coins');
  for(const [key] of engravings)profile[key]=Math.min(prices.length,amount(key));
+ readCampaign(data?.campaign);
 }
 function saveProfile(){
  try{localStorage.setItem(SAVE_KEY,JSON.stringify(profile));saved=true}catch{saved=false}
@@ -25,7 +28,7 @@ function saveProfile(){
 function bankCoins(n){
  game.coins+=n;profile.coins+=n;saveProfile();
 }
-function shop(){renderShop('')}
+function shop(){renderShop('');soundtrack.greet('mare')}
 function renderShop(purchase){
  modal('shop','보급 담당 · 마레','영구 각인');
  const portrait=purchase?img.stamp:img.mare;
@@ -37,7 +40,7 @@ function renderShop(purchase){
    const rank=profile[key],price=prices[rank];
    const buy=button('',()=>{
      if(state!=='shop'||profile[key]!==rank||price==null||profile.coins<price)return;
-     profile.coins-=price;profile[key]++;saveProfile();beep(520,1100,.2,.07);
+     profile.coins-=price;profile[key]++;saveProfile();wakeAudio();sfx('engrave');
      renderShop(name+' '+profile[key]+'단계, 각인 완료!');
    },'card');
    buy.dataset.key=key;buy.disabled=price==null||profile.coins<price;
@@ -51,15 +54,20 @@ function renderShop(purchase){
  }
  button('마녀 선택으로',home,'secondary');
 }
-function home(){game=null;switchTo('title');$('wallet').textContent=profile.coins}
+function home(){game=null;switchTo('title');selectWitch(selected);$('wallet').textContent=profile.coins}
 function runBonuses(){
- const maxHP=100+profile.life*12;
- return {hp:maxHP,maxHP,coins:0,boxes:0,cleared:0,power:1+profile.power*.10,guard:profile.guard*.05,
-   cooldown:1-profile.speed*.04,pull:profile.pull*12,nextCoin:4,nextBox:45+rand()*25,
+ const gear=equipment(selected),maxHP=100+profile.life*12+gear.outfit;
+ const route=profile.campaign.route;
+ return {route,district:districts[route],reinforce:32,gear,mods:skillMods(profile.campaign.sockets),
+   hp:maxHP,maxHP,coins:0,boxes:0,cleared:0,power:1+profile.power*.10+gear.medium/100,
+   guard:profile.guard*.05+gear.brooch/100,tempo:1/(1+gear.gloves/100),
+   cooldown:1-profile.speed*.04,pull:profile.pull*12+gear.head,nextCoin:4,
    slowUntil:0,bleedUntil:0,treasureUntil:0,magnetUntil:0,boss:null};
 }
-function treasure(title,detail){
- $('treasure').innerHTML='<b>'+title+'</b>'+detail;
+function treasure(type,detail){
+ const notice=$('treasure'),title=type==='royal'?'보스 상자':'정예 상자';
+ notice.innerHTML='<div><b>'+title+'</b>'+detail+'</div>';
+ if(market)notice.prepend(market.chestArt(type));
  game.treasureUntil=game.t+2.9;
 }
 function openBox(p){
@@ -73,45 +81,50 @@ function openBox(p){
    else{g.cooldown*=.95;reward='공격 간격 −5%'}
    if(royal){g.power+=.1;reward+=' · 피해 +10%'}
  }
- treasure(royal?'보스 상자':'야시장 상자','각인전 +'+n+(reward?'　'+reward:''));
- burst(p,'#ffdc63',22);beep(410,1320,.32,.07);
+ treasure(p.type,'각인전 +'+n+(reward?'　'+reward:''));
+ market?.cue(g,p.type);
+ burst(p,'#ffdc63',22);if(!p.final)sfx(royal?'royal':'box');
+ if(!p.final&&evolutionOptions().length)g.evolutionBoxes++;
 }
 function drawPrize(p,t){
- const coin=p.type==='coin',gold=p.type==='royal';
+ const coin=p.type==='coin';
+ if(market?.reduceMotion)t=0;
  ctx.save();ctx.translate(p.x,p.y-5+Math.sin(t*4+p.x)*2);
- circle(0,0,coin?13:23,'#ffc14d31');
  if(coin){
+   circle(0,0,13,'#ffc14d31');
    circle(0,0,9,'#5c350e','#ffe17c',1.5);
    ctx.drawImage(img.coin,-11,-11,22,22);
+ }else if(market){
+   const size=p.type==='elite' ? .92 : 1;
+   ctx.scale(size,size);
+   ctx.drawImage(market.chestArt(p.type),-34,-33,68,58);
+   const glint=.5+.5*Math.sin(t*4);
+   market.glint(ctx,0,-2,3.4+2*glint,.7);
+   market.glint(ctx,-16,-17,7*glint,.9);
+   market.glint(ctx,18,14,6*(1-glint),.86);
  }else{
-   if(gold)ctx.scale(1.18,1.18);
-   const trim=gold?'#ffed9b':'#f3c269';
-   ctx.fillStyle='#140e21';ctx.fillRect(-17,-13,34,27);
-   ctx.fillStyle=gold?'#803951':'#23627c';ctx.fillRect(-15,-11,30,23);
-   ctx.strokeStyle=trim;ctx.lineWidth=2;ctx.strokeRect(-15,-11,30,23);
-   for(const x of [-10,10])segment(x,-11,x,11,trim,2);
-   segment(-15,-2,15,-2,trim,3);circle(0,0,5,'#3e2830',trim,2);
-   circle(0,0,2,'#fff2b0');
-   for(let i=0;i<3;i++){
-     const y=-17-((t*15+i*7)%19);segment(i*10-10,y,i*10-10,y-3,trim,2);
-   }
+   ctx.fillStyle='#23627c';ctx.fillRect(-15,-11,30,23);
+   ctx.strokeStyle='#f3c269';ctx.lineWidth=2;ctx.strokeRect(-15,-11,30,23);
+   segment(-15,-2,15,-2,'#f3c269',3);circle(0,0,4,'#3e2830','#f3c269',2);
  }
  ctx.restore();
 }
 const bosses=[
- {at:240,name:'환불 불가',sheet:'boss.webp',hp:580,size:157,attacks:['can','rush']},
- {at:540,name:'수문지기',sheet:'sluice.webp',hp:1400,size:151,attacks:['flood','rush','tide']},
- {at:840,name:'과열 보일러',sheet:'boiler.webp',hp:2350,size:165,attacks:['fire','rush','steam']},
- {at:1140,name:'중앙 환전금고',sheet:'vault.webp',hp:4100,size:175,attacks:['gold','vault','rush','goldRing']}
+ {at:240,name:'환불 불가',sheet:'boss.webp',hp:1160,size:157,attacks:['can','rush']},
+ {at:540,name:'수문지기',sheet:'sluice.webp',hp:2800,size:151,attacks:['flood','rush','tide']},
+ {at:840,name:'과열 보일러',sheet:'boiler.webp',hp:4700,size:165,attacks:['fire','rush','steam']},
+ {at:1140,name:'중앙 환전금고',sheet:'vault.webp',hp:8200,size:175,attacks:['gold','vault','rush','goldRing']}
 ];
 function startBoss(spec){
  const g=game;
- g.breach=g.vent=g.encirclement=null;g.bombs=[];g.cans=[];
+ g.elite=g.breach=g.vent=g.encirclement=null;g.bombs=[];g.cans=[];
  g.mobs=g.mobs.filter(m=>m.kind==='mob'&&!m.formation).slice(0,12);
  const boss=g.boss=spawn(-PI/2,Math.min(215,H*.25),'boss');
- Object.assign(boss,{hp:spec.hp,max:spec.hp,spec,cool:1.8});
+ const hp=Math.round(spec.hp*g.district.hp);
+ Object.assign(boss,{hp,max:hp,spec,cool:1.8});
  g.deadline=Math.min(LIMIT,spec.at+90);
- g.banner=0;beep(360,90,.5,.085,'triangle');
+ g.banner=0;soundtrack.sync();sfx(['danger','sluice','boiler','vault'][bosses.indexOf(spec)]||'danger');
+ soundtrack.partner('strong');
 }
 function beatBoss(){
  const g=game,b=g.boss;
@@ -122,14 +135,18 @@ function beatBoss(){
  if(box.final){pickups();refresh();finish(true);return}
  g.restUntil=g.t+6;g.nextBreach=g.restUntil+5;
  for(const k in g.special)g.special[k]=g.restUntil+rand()*5;
- announce(b.spec.name+' 격파');beep(330,990,.35,.065);
+ announce(b.spec.name+' 격파');soundtrack.sync();sfx('bossDown');
 }
 function bombAt(m,x,y){
- game.bombs.push({x,y,life:3.6,fromX:m.x,fromY:m.y});
+ game.bombs.push({x,y,attack:m.attack,life:ENEMY_MINE.air+ENEMY_MINE.burn,fromX:m.x,fromY:m.y});
 }
 // Freeze the telegraph and use these same coordinates when the attack fires.
 function preparePattern(m){
  m.rays=[];m.targets=[];m.tint='#ff826c';m.shotSpeed=145;
+ if(m.attack==='rush'){
+   market?.limitRush(game.shops,m);
+   if(m.length>0)sfx(m.kind==='boss'?'windup':'chalk');
+ }else if(m.attack==='fuse')sfx('fuse');
  const fan=(count,gap,offset=0)=>{
    for(let i=0;i<count;i++)m.rays.push(m.lock+offset+(i-(count-1)/2)*gap);
  };
@@ -156,9 +173,12 @@ function preparePattern(m){
  case 'goldRing':m.tint='#ffbb41';fan(18,TAU/18);m.shotSpeed=178;break;
  }
 }
+const attackCue={can:'can',plaster:'plaster',roster:'plaster',brass:'counter',counter:'counter',
+ flood:'flood',tide:'flood',fire:'fire',steam:'vent',gold:'gold',goldRing:'gold',vault:'slam'};
 function firePattern(m){
- for(const a of m.rays)game.cans.push({x:m.x,y:m.y,a,life:3,speed:m.shotSpeed,
+ for(const a of m.rays)game.cans.push({x:m.x,y:m.y,a,attack:m.attack,life:3,speed:m.shotSpeed,
    tint:m.attack==='can'?null:m.tint,chill:['flood','tide','roster'].includes(m.attack)});
  for(const p of m.targets)bombAt(m,p.x,p.y);
- if(m.rays.length)beep(210,80,.1,.035,'triangle');
+ if(m.attack==='can'&&m.kind==='boss')sfx('checkout');
+ else if(attackCue[m.attack])sfx(attackCue[m.attack]);
 }

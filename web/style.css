@@ -36,16 +36,18 @@ p b,#lv{color:var(--cyan)}
 .primary:after{left:auto;right:7%}
 #record,#tip{font-size:14px;color:#bfcedb;margin-top:1.9cqh}
 #sound,#pause{display:flex;align-items:center;justify-content:center;width:46px;height:46px;padding:10px;border-radius:50%;background:#08162899;border:1px solid #ffe2a350}
-#sound{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;width:43px;height:43px;color:#ffe2a3}
+#sound{position:absolute;z-index:3;top:max(12px,env(safe-area-inset-top));right:12px;width:43px;height:43px;color:#ffe2a3}
 #sound svg{width:22px}
 #hud{position:absolute;left:0;top:0;width:100%;display:flex;align-items:center;padding:calc(9px + env(safe-area-inset-top)) 3% 10px;gap:2%;background:linear-gradient(#071222f5,#0b1b2ee8);font-variant-numeric:tabular-nums}
 .portrait{width:12%;aspect-ratio:1;border-radius:50%;overflow:hidden;border:2px solid #d4ac6d;background:#293146}
 .portrait canvas{position:static;width:100%;height:100%}
-#stats{width:25%;font-size:15px}
+#stats{display:grid;gap:2px;flex:1;font-size:15px}
 #lv{font:bold 12px Arial}
 .track,.xp{margin-top:6px;border:1px solid #947458;background:#060f1a;border-radius:3px;overflow:hidden}
-#hp{background:linear-gradient(#ff9886,#e54358);height:9px}
-#time{flex:1;text-align:center;font:bold clamp(21px,6cqw,30px) Georgia;color:var(--gold)}
+#playerHealth{position:absolute;left:50%;transform:translateX(-50%);margin:0;width:clamp(46px,14cqw,70px);height:clamp(8px,2.2cqw,11px);border-color:#f1cc94;background:#2a111f;box-shadow:0 0 0 1.5px #100e1c,0 2px 4px #000b}
+#playerHealth::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),#2d0b234d calc(25% - 1px) 25%)}
+#hp{background:linear-gradient(#ffba94,#ff5865 36%,#da294c);height:100%}
+#time{position:absolute;left:50%;transform:translateX(-50%);font:bold clamp(18px,5.4cqw,26px) Georgia;color:var(--gold)}
 #count{min-width:14%;font-weight:700;text-align:center}
 #count:before{content:"☠ ";color:#eed3a3}
 #pause{gap:5px;background:none}
@@ -78,7 +80,6 @@ p b,#lv{color:var(--cyan)}
 #pause{pointer-events:auto}
 .card strong{color:#ffe1a3}
 #summary{word-break:keep-all}
-#time{font-size:clamp(18px,5.4cqw,26px)}
 #count{font-size:14px;white-space:nowrap}
 .popup{touch-action:pan-y}
 #title{background:radial-gradient(ellipse at 50% 37%,var(--glow,#40768c),#172c48 46%,#091629 75%)}
@@ -126,7 +127,8 @@ p b,#lv{color:var(--cyan)}
 .shop .card .ranks{display:inline-flex;gap:3px;margin-left:7px;vertical-align:middle}
 .ranks i{width:6px;height:6px;transform:rotate(45deg);background:#0d1b29;border:1px solid #758692}
 .ranks .lit{background:#81ffde;border-color:#c2fff9}
-#treasure{position:absolute;pointer-events:none;bottom:26%;left:50%;transform:translateX(-50%);padding:9px 18px;text-align:center;white-space:nowrap;background:#0d1b31ed;border:1px solid #c69149;border-radius:6px;font-size:14px;box-shadow:0 3px 14px #08131e}
+#treasure{position:absolute;pointer-events:none;bottom:26%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:8px 15px 8px 8px;width:max-content;max-width:92%;word-break:keep-all;background:linear-gradient(115deg,#2b2339f7,#0d1b31f7 52%);border:1px solid #d6a766;border-radius:8px;font-size:14px;box-shadow:inset 0 0 0 3px #060b1e8a,0 3px 14px #08131e}
+#treasure canvas{position:static;width:52px;height:auto;flex:none}
 #treasure b{display:block;color:var(--gold);margin-bottom:3px}
 #bossBar{font-variant-numeric:tabular-nums}
 #summary .money{vertical-align:middle}

@@ -1,0 +1,176 @@
+'use strict';
+// A district is a complete 20-minute shift. g.stage is still the minute within it.
+const districts=[
+ {name:'분소 앞 야시장',hp:1,damage:1,rate:1,min:0,coins:0,tint:'#ffce88',
+  brief:'분소 앞부터 맡아 줘요. 맨홀은 빨간 원 밖으로 피하고, 정예가 남긴 상자는 꼭 챙기세요.'},
+ {name:'굴다리 시장',hp:1.18,damage:1.10,rate:1.08,min:1,coins:35,tint:'#88e7b8',squad:['chalk','chalk'],
+  brief:'굴다리 양쪽에 분필 망령이 모였어요. 둘씩 달려드니까 흰 선을 보고 옆으로 빠지세요.'},
+ {name:'방파제 어시장',hp:1.42,damage:1.22,rate:1.16,min:1,coins:65,tint:'#7ec9ff',squad:['vendor','chalk','vendor'],
+  brief:'방파제에서 캔이 날아와요. 자판기 사이로 망령도 뛰어드니 바깥쪽으로 한 바퀴 도세요.'},
+ {name:'공단 밤거리',hp:1.72,damage:1.36,rate:1.24,min:2,coins:100,tint:'#ff9558',squad:['fuse','vendor','fuse','chalk'],
+  brief:'공단 배전함이 또 터졌어요. 퓨즈가 두 곳에 떨어질 때는 먼저 빠져나갈 길부터 보세요.'},
+ {name:'시계탑 광장',hp:2.1,damage:1.52,rate:1.32,min:2,coins:150,tint:'#c69aff',squad:['chalk','fuse','vendor','fuse','chalk'],
+  brief:'시계탑 아래로 전부 몰려와요. 돌진과 폭발이 겹칩니다. 마지막 금고까지 잠재워야 당직이 끝나요.'}
+];
+const gearLimit=5,gearCost=60,pieceCost=40;
+const gearOdds=[60,28,10,2],pieceOdds=[65,27,8];
+const pieceRanks=['그을음','불씨','청염'];
+const gearStats={
+ medium:['공격 피해',6,2],head:['수집 반경',10,3],outfit:['최대 체력',12,4],
+ gloves:['공격 속도',3,1],shoes:['이동 속도',3,1],brooch:['피해 감소',3,1],ring:['치명타 확률',3,1]
+};
+// One syllable per effect at each of the original three ranks.
+const inscriptions={
+ haste:['재사용 시간',['bel','te','a'],[8,14,21]],
+ power:['피해',['rok','kal','sol'],[15,28,45]],
+ area:['범위',['sha','ra','u'],[15,27,42]],
+ count:['탄수',['in','na','pi'],[1,2,3],['gear','glass','thread','spore','turret','artillery','needle','coil']],
+ pierce:['관통',['ro','kr','ka'],[1,2,3],['gear','glass','spore','turret','needle']]
+};
+function pieceEffect(id){
+ const key=Object.keys(inscriptions).find(k=>inscriptions[k][1].includes(id));
+ const [name,,steps,allowed]=inscriptions[key],value=steps[namePieces[id].rank];
+ const label=name+' '+(key==='haste'?'−':'+')+value+(allowed?'':'%');
+ return {key,value,label,allowed};
+}
+function fitsSkill(skill,id){
+ if(!Object.hasOwn(weaponBook,skill)||!Object.hasOwn(namePieces,id))return false;
+ const {allowed}=pieceEffect(id);
+ return !allowed||allowed.includes(skill);
+}
+function skillMods(sockets){
+ const result={};
+ for(const id of Object.keys(weaponBook)){
+   const m=result[id]={power:1,haste:1,area:1,count:0,pierce:0};
+   if(!sockets[id])continue;
+   const {key,value}=pieceEffect(sockets[id]);
+   if(key==='power'||key==='area')m[key]+=value/100;
+   else if(key==='haste')m.haste-=value/100;
+   else m[key]=value;
+ }
+ return result;
+}
+function slotPiece(skill,id){
+ const c=profile.campaign,old=c.sockets[skill];
+ if(!Object.hasOwn(weaponBook,skill)||id===old)return false;
+ if(id){
+   if(!fitsSkill(skill,id)||!c.stock[id])return false;
+   c.stock[id]--;
+ }
+ if(old)c.stock[old]++;
+ if(id)c.sockets[skill]=id;else delete c.sockets[skill];
+ saveProfile();return true;
+}
+function unlocked(){
+ const first=profile.campaign.clears.findIndex(n=>!n);
+ return first<0?districts.length-1:Math.min(first,districts.length-1);
+}
+function readCampaign(raw){
+ const safe=n=>Number.isSafeInteger(n)&&n>0?n:0;
+ const c=profile.campaign={clears:districts.map((_,i)=>safe(raw?.clears?.[i])),route:0,
+   stock:{},sockets:{},bag:[],next:1};
+ c.route=Math.min(safe(raw?.route),unlocked());
+ for(const id of Object.keys(namePieces))c.stock[id]=safe(raw?.stock?.[id]);
+ for(const id of Object.keys(weaponBook)){
+   const piece=raw?.sockets?.[id];
+   if(typeof piece==='string'&&fitsSkill(id,piece))c.sockets[id]=piece;
+ }
+ const occupied=new Set();
+ for(const item of Array.isArray(raw?.bag)?raw.bag:[]){
+   if(!item||typeof item.base!=='string'||!Object.hasOwn(equipBases,item.base))continue;
+   const b=equipBases[item.base],key=item.who+'-'+b.slot;
+   const who=Object.hasOwn(witches,item.who)&&(!b.owner||b.owner===item.who)&&!occupied.has(key)?item.who:'';
+   if(who)occupied.add(key);
+   c.bag.push({uid:c.next++,base:item.base,rank:Math.min(3,safe(item.rank)),lv:Math.max(1,Math.min(gearLimit,safe(item.lv))),who});
+ }
+}
+function gearValue(item){
+ const b=equipBases[item.base],[,base,step]=gearStats[b.slot];
+ return Math.round((base+(item.rank*gearLimit+item.lv-1)*step)*b.scale);
+}
+function gearLabel(item){
+ const slot=equipBases[item.base].slot;
+ return gearStats[slot][0]+' +'+gearValue(item)+(['head','outfit'].includes(slot)?'':'%');
+}
+function equipment(hero){
+ const stats=Object.fromEntries(Object.keys(equipSlots).map(k=>[k,0]));
+ for(const item of profile.campaign.bag)if(item.who===hero)stats[equipBases[item.base].slot]=gearValue(item);
+ return stats;
+}
+function wear(item,hero){
+ const c=profile.campaign;
+ if(!c.bag.includes(item)||!Object.hasOwn(witches,hero))return false;
+ const b=equipBases[item.base];
+ if(item.who&&item.who!==hero||b.owner&&b.owner!==hero)return false;
+ if(item.who===hero)item.who='';
+ else{
+   const old=c.bag.find(o=>o.who===hero&&equipBases[o.base].slot===b.slot);
+   if(old)old.who='';
+   item.who=hero;
+ }
+ saveProfile();return true;
+}
+function canFeed(item,mat){
+ return item!==mat&&!mat.who&&mat.rank===item.rank&&item.lv<gearLimit;
+}
+function improve(item,mat){
+ const bag=profile.campaign.bag;
+ if(!bag.includes(item))return false;
+ if(item.lv===gearLimit){
+   if(mat||item.rank>=equipRanks.length-1)return false;
+   item.rank++;item.lv=1;
+ }else{
+   if(!mat||!bag.includes(mat)||!canFeed(item,mat))return false;
+   bag.splice(bag.indexOf(mat),1);item.lv++;
+ }
+ saveProfile();return true;
+}
+function randomFrom(list){return list[Math.floor(rand()*list.length)]}
+function rollRank(odds){
+ let r=rand()*100;
+ for(let i=0;i<odds.length;i++)if((r-=odds[i])<0)return i;
+ return odds.length-1;
+}
+function giveGear(rank,hero){
+ const c=profile.campaign;
+ const slot=randomFrom(Object.keys(equipSlots).filter(k=>rank||!['head','brooch','ring'].includes(k)));
+ const pool=Object.keys(equipBases).filter(id=>{
+   const b=equipBases[id];
+   return b.slot===slot&&(!b.owner||b.owner===hero);
+ });
+ const item={uid:c.next++,base:randomFrom(pool),rank,lv:1,who:''};
+ c.bag.push(item);
+ return item;
+}
+function recruit(kind,n){
+ const gear=kind==='gear',price=n*(gear?gearCost:pieceCost);
+ if(!['gear','piece'].includes(kind)||![1,5].includes(n)||profile.coins<price)return [];
+ profile.coins-=price;
+ const results=[];
+ for(let i=0;i<n;i++){
+   if(gear)results.push(giveGear(rollRank(gearOdds),selected));
+   else{
+     const rank=rollRank(pieceOdds);
+     const id=randomFrom(Object.keys(namePieces).filter(k=>namePieces[k].rank===rank));
+     profile.campaign.stock[id]++;results.push(id);
+   }
+ }
+ saveProfile();return results;
+}
+function clearDistrict(g){
+ if(g.prize)return;
+ const c=profile.campaign,i=g.route,d=districts[i];
+ c.clears[i]++;
+ g.prize=giveGear(Math.max(d.min,rollRank(gearOdds)),g.hero);
+ bankCoins(d.coins);
+}
+function patrolWave(g){
+ const d=g.district;
+ if(!d.squad||g.t<g.reinforce||g.boss||g.encirclement||g.t<g.restUntil)return;
+ g.reinforce=g.t+Math.max(18,36-3*g.route);
+ const turn=rand()*TAU;
+ for(const [i,kind] of d.squad.entries()){
+   if(g.mobs.length>=CROWD_LIMIT)break;
+   edgeSpawn(kind,turn+TAU*i/d.squad.length);
+ }
+}
