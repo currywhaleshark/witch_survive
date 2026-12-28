@@ -1,0 +1,329 @@
+const {chromium}=require('playwright');
+const fs=require('fs'),assert=require('assert/strict'),{pathToFileURL}=require('url');
+fs.mkdirSync('check',{recursive:true});
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true});
+ try{
+ const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:1});
+ const errors=[];
+ await page.addInitScript(()=>{
+   let seed=1234;
+   window.resetSeed=n=>{seed=n};
+   Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ });
+ page.on('pageerror',e=>{console.log(e.stack);errors.push(e.message)});
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ const snap=async name=>page.screenshot({path:'check/'+name+'.png'});
+ const url=process.argv[2]==='phone'?fs.readFileSync('check/phone.txt','utf8').trim():pathToFileURL('night-shift.html').href;
+ await page.goto(url);await page.waitForSelector('#start:enabled',{timeout:6000});await snap('title');
+ for(const id of ['glass','thread','spore','gear']){
+   await page.tap('#pick-'+id);await snap(id+'Title');
+   await page.tap('#start');
+   assert.equal(await page.evaluate(()=>game.hero),id);
+   assert.equal(await page.evaluate(()=>{
+     witchFire({x:game.x+100,y:game.y});return game.fire;
+   }),{gear:.63,glass:.66,thread:.74,spore:.61}[id]);
+   await page.evaluate(()=>{
+     game.upgrade.main=3;game.upgrade.second=2;game.upgrade.third=2;game.t=3.2;
+     game.fire=0;tick(1/60);draw();
+   });
+   await page.waitForTimeout(120);await snap(id+'Play');
+   await page.evaluate(()=>{game.xp=game.need;tick(1/60);draw()});
+   assert.equal(await page.locator('.card').count(),3);
+   assert.ok(await page.evaluate(()=>![...$('options').children].some(c=>c.querySelector('b').textContent===friends[game.hero].name)));
+   await page.locator('.card').first().tap();
+   await page.evaluate(()=>{game.t=180;waves(.01)});
+   assert.equal(await page.locator('.card').count(),2);
+   await page.locator('.card').first().tap();
+   assert.ok(await page.evaluate(()=>new Set([game.hero,...game.team.map(p=>p.id)]).size===3));
+   await page.tap('#pause');await page.locator('.secondary').tap();
+ }
+ await page.setViewportSize({width:360,height:640});await snap('shortTitle');
+ await page.setViewportSize({width:390,height:844});
+ await page.tap('#start');await page.waitForTimeout(470);await snap('combat');
+ const cdp=await page.context().newCDPSession(page);
+ const touch=(type,x=0,y=0)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]});
+ await page.evaluate(()=>{game.need=100});
+ await touch('touchStart',150,560);await touch('touchMove',212,558);
+ await page.waitForFunction(()=>game.x>5,null,{timeout:5000});
+ await page.evaluate(()=>{if(state==='play'){game.xp=game.need;tick(1/60);draw()}});
+ await touch('touchEnd');await snap('level');assert.equal(await page.evaluate(()=>state),'level');
+ await page.locator('.card').nth(1).tap();await page.waitForTimeout(400);
+ await page.waitForFunction(()=>game.team.length===1);
+ assert.ok(await page.evaluate(()=>game.team[0].id==='thread'&&!stick));
+ await page.tap('#pause');assert.equal(await page.evaluate(()=>state),'pause');await snap('paused');
+ await page.tap('#options button');await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+ assert.equal(await page.evaluate(()=>state),'pause');
+ await page.tap('#options button');
+ await page.evaluate(()=>{game.hp=1;game.immune=0;spawn(0,1);tick(1/60)});
+ assert.equal(await page.evaluate(()=>state),'end');await page.tap('#options button');
+ assert.ok(await page.evaluate(()=>game.hp===100&&game.level===1&&game.guns.length===0));
+ assert.deepEqual(await page.evaluate(()=>Array.from({length:8},(_,i)=>direction(i*Math.PI/4))),[0,1,2,3,4,5,6,7]);
+ assert.deepEqual(await page.evaluate(()=>[img.hero,img.mob,img.turret].map(i=>i.width/(i.height/8))),[9,8,1]);
+ assert.deepEqual(await page.evaluate(()=>[img.chalk,img.vendor,img.fuse,img.boss].map(i=>i.width/(i.height/8))),[10,10,10,10]);
+ await page.evaluate(()=>{
+   sound=false;start();game.t=250;game.stage=4;game.mobs=[];game.team=[{id:'glass',link:true},{id:'thread',link:true}];showTeam();
+   const m=spawn(-1.05,165,'chalk');m.cool=0;enemyStep(m,.02);
+   spawn(-2,193,'vendor');spawn(2.37,139,'fuse');
+   for(let i=0;i<30;i++)spawn(i*.95,190+Math.random()*95);
+   for(const [type,dx] of [['magnet',-74],['heart',74]])game.drops.push({x:dx,y:50,type});
+   game.bombs.push({x:70,y:160,life:1.8,fromX:-100,fromY:150});game.cans.push({x:-90,y:-80,a:.75,life:1});
+   refresh();draw();state='capture';
+ });
+ await snap('mixed');
+ await page.evaluate(()=>{
+   start();game.t=240;game.stage=4;game.team=[{id:'spore',link:true},{id:'glass',link:true}];showTeam();
+   waves(.01);game.banner=0;const b=game.boss;b.cool=0;b.y=-164;b.cycle=1;enemyStep(b,.01);
+   refresh();draw();state='capture';
+ });
+ await snap('boss');
+ for(let i=1;i<4;i++){
+   await page.evaluate(i=>{
+     start();game.cleared=i;game.t=bosses[i].at;game.mobs=[];waves(.01);
+     game.drops=[{type:'coin',x:-100,y:50},{type:'chest',x:82,y:50},{type:'royal',x:0,y:135}];
+     const m=game.boss;m.cool=0;m.y=-170;enemyStep(m,.01);refresh();draw();state='capture';
+   },i);
+   await snap('boss'+i);
+ }
+ await page.evaluate(()=>{
+   start();game.t=38;game.nextBreach=43;game.velocity=154;game.face=.68;
+   game.mobs=[];waves(.016);refresh();draw();state='capture';
+ });
+ await snap('hound');
+ assert.ok(await page.locator('#wave').isHidden());
+ await page.evaluate(()=>{
+   start();game.t=96;game.stage=1;game.nextBreach=99;game.face=.46;
+   game.mobs=[];waves(.016);refresh();draw();state='capture';
+ });
+ assert.ok(await page.evaluate(()=>game.mobs.every(m=>Math.abs(m.x)>W/2+50||Math.abs(m.y)>H*(m.y<0?.46:.54)+50)));
+ await snap('ringEntry');
+ await page.evaluate(()=>{
+   for(let f=0;f<60;f++){game.t+=1/60;for(const m of game.mobs)enemyStep(m,1/60)}
+   draw();
+ });
+ await snap('ring');
+ assert.ok(await page.locator('#wave').isHidden());
+ const encounterChecks=await page.evaluate(()=>{
+   const ok=(v,name)=>{if(!v)throw Error(name)};
+   const g=game,r=g.encirclement;
+   ok(r&&g.mobs.filter(m=>m.formation).length===23,'first ring');
+   ok(g.nextBreach>=r.end,'no new breach during ring');
+   for(let f=0;f<88;f++){
+     g.t+=1/60;g.x+=Math.cos(r.exit)*154/60;g.y+=Math.sin(r.exit)*154/60;
+     waves(1/60);for(const m of g.mobs)enemyStep(m,1/60);
+   }
+   ok(g.hp===100&&distance(g,r)>RING_RADIUS,'walk through gap');
+   g.t=r.end;waves(1/60);for(const m of g.mobs)enemyStep(m,1/60);
+   ok(!g.encirclement&&!g.mobs.some(m=>m.formation),'release ring');
+   for(const dodge of [false,true]){
+     start();const g=game;g.mobs=[];g.t=38;g.nextBreach=43;g.face=0;g.velocity=154;
+     waves(1/60);const h=g.mobs.find(m=>m.kind==='hound');
+     ok(h&&h.wind>0&&h.aimX>150&&Math.abs(h.aimY)<1,'intercept in front');
+     const lock=h.lock;
+     for(let f=0;f<90;f++){
+       g.t+=1/60;if(f<15||!dodge)g.x+=154/60;else g.y+=154/60;
+       enemyStep(h,1/60);
+     }
+     ok(h.lock===lock&&g.hp===(dodge?100:89),'fixed charge hit and dodge');
+   }
+   start();game.t=211;game.stage=3;waves(1/60);
+   ok(game.mobs.filter(m=>m.formation).length===26,'late ring');
+   game.t=240;waves(1/60);ok(!game.encirclement&&!game.mobs.some(m=>m.formation||m.kind==='hound'),'boss cleanup');
+   start();ok(!game.houndIndex&&!game.ringIndex,'schedule reset');
+   return 'intercept, dodge, escape route, reset OK';
+ });
+ console.log(encounterChecks);
+ const progression=await page.evaluate(()=>{
+   const ok=(v,msg)=>{if(!v)throw Error(msg)};
+   start();const g=game;
+   const counts=Array.from({length:20},()=>({mob:0,hound:0,chalk:0,vendor:0,fuse:0,tough:0}));
+   const seen=new Set(),baseHP=[],variantHP=[];
+   // Empty each spawn group to measure the schedule independent of the player's damage.
+   for(let frame=0;frame<LIMIT*60;frame++){
+     g.t=frame/60;g.mobs=[];g.spawn-=1/60;waves(1/60);
+     if(g.boss&&g.t>=g.boss.spec.at+35){g.boss=null;g.cleared++}
+     const row=counts[g.stage];
+     for(const m of g.mobs){
+       if(m.kind==='boss')continue;
+       row[m.kind]++;
+       const v=m.variant;
+       if(v){
+         ok(g.t>=v.start&&v.image.naturalWidth/v.image.naturalHeight===(m.kind==='mob'?1:1.25),'variant timing and frames');
+         seen.add(v.sheet);row.tough++;
+       }
+       if(g.stage===12&&m.kind==='mob'&&!m.big&&!m.fast&&!m.formation)(v?variantHP:baseHP).push(m.max);
+     }
+   }
+   ok(seen.size===7,'all seven variants spawn');
+   ok(Math.min(...variantHP)>Math.max(...baseHP)&&baseHP.length&&variantHP.length,'armored shells have extra hp');
+   for(const k of ['chalk','vendor','fuse','hound']){
+     const active=counts.map(r=>r[k]).filter(Boolean);
+     ok(Math.max(...active)>active[0],k+' spawn ramp');
+   }
+   ok(counts[12].tough>counts[2].tough&&counts[2].tough>counts[0].tough,'rising variant count');
+   start();ok(!Object.keys(game.shares).length,'variant reset');
+   return counts;
+ });
+ console.table(progression);
+ await page.evaluate(()=>{
+   start();const g=game;g.t=276;g.stage=4;g.mobs=[];
+   for(const [kind,list] of Object.entries(VARIANTS)){
+     const y={mob:-200,chalk:-95,hound:105,vendor:210}[kind];
+     for(let i=0;i<=list.length;i++){
+       const m=spawn(0,0,kind);
+       m.x=(i-list.length/2)*110;m.y=y;m.variant=list[i-1]||null;
+       m.fast=m.big=false;if(kind==='mob')m.r=15;
+       if(i)m.hp=m.max*.8;
+     }
+   }
+   refresh();draw();state='capture';
+ });
+ await snap('variants');
+ await page.evaluate(()=>{
+   start();game.t=58;game.nextBreach=71;
+   game.breach={x:94,y:70,life:.001};waves(.016);refresh();draw();state='capture';
+ });
+ await snap('steamPlay');
+ const checks=await page.evaluate(()=>{
+   const ok=(v,name)=>{if(!v)throw Error(name)};
+   ok(game.vent?.end===65.7&&$('tip').hidden,'steam without hint');
+   hazards(.016);ok(game.hp===100,'outside steam');
+   game.x=94;game.y=70;hazards(.016);hazards(.016);
+   ok(game.hp===91,'steam damage and immunity');
+   game.t=game.vent.end;game.immune=0;hazards(.016);
+   ok(!game.vent&&game.hp===91,'steam expiry');
+   start();game.t=44;game.nextBreach=57;
+   game.breach={x:80,y:70,life:.001};waves(.016);ok(!game.vent,'early manhole');
+   game.t=239;game.nextBreach=310;
+   game.breach={x:80,y:70,life:.001};waves(.016);ok(game.vent,'late manhole');
+   game.t=240;waves(.016);ok(!game.vent,'clear steam for boss');
+   start();const g=game;
+   ok($('time').textContent==='20:00','twenty minute clock');
+   ok(g.nextHeart>=42,'heart pacing');
+   for(const [kind,t] of [['magnet',24],['heart',57],['heart',58]]){
+     if(t===58)g.nextMagnet=100;
+     g.t=t;const m=spawn(0,80);hit(m,100);
+     if(t===57&&g.drops.at(-1)?.type==='magnet')continue;
+     ok(g.drops.some(p=>p.type===kind),'loot from enemy '+kind);
+   }
+   g.t=0;g.stars=[];g.drops=[];
+   g.drops.push({type:'heart',x:0,y:0});pickups();ok(g.drops.length===1,'reserve heart');
+   g.hp=55;pickups();ok(g.hp===85&&!g.drops.length,'heal');
+   g.stars.push({x:1320,y:1115,value:1,age:0});g.drops.push({x:0,y:0,type:'magnet'});pickups();
+   ok(g.stars[0].pull,'magnet');
+   g.stars.push({x:-300,y:0,value:1,age:0});
+   for(let f=0;f<100;f++)tick(1/60);
+   ok(g.xp>=2,'collected');
+   g.t=90;g.team=[{id:'spore',link:false}];waves(.01);ok(g.team[0].link,'link');
+   g.t=180;waves(.01);ok(state==='level'&&$('options').children.length===2,'second picker');
+   $('options').firstChild.click();ok(g.team.length===2&&g.team[1].link,'second');
+   g.t=240;waves(.01);ok(g.boss?.hp>0,'boss');
+   g.boss.y=-150;g.boss.cool=0;enemyStep(g.boss,.01);enemyStep(g.boss,1);
+   ok(g.cans.length===7,'fan attack');
+   g.boss.cool=0;g.boss.recover=0;enemyStep(g.boss,.01);enemyStep(g.boss,1.2);
+   ok(g.boss.dash>0,'boss dash');
+   g.t=g.deadline-.001;tick(1/60);ok(state==='end'&&!g.won,'timeout');
+   start();ok(!game.boss&&!game.cans.length&&!game.team.length&&!game.drops.length,'reset');
+   game.need=1e8;game.team=[{id:'glass',lv:1},{id:'thread',lv:1}];
+   for(let i=0;i<4;i++){
+     game.t=bosses[i].at;waves(.01);ok(game.boss.spec===bosses[i],'boss order');
+     hit(game.boss,10000);tick(1/60);
+     if(i<3)ok(state==='play'&&game.drops.some(p=>p.type==='royal'),'boss chest');
+     for(let j=0;j<50;j++)pickups();
+   }
+   ok(state==='end'&&game.won&&game.cleared===4&&game.boxes===4,'four bosses');
+   start();game.t=1199.999;tick(1/60);ok(!game.won&&state==='end','final timeout');
+   return 'items, four bosses, win, timeout and reset OK'
+ });
+ console.log(checks);
+ await page.evaluate(()=>{start();game.drops=[{type:'coin',x:0,y:0,value:19}];pickups();finish(false)});
+ const balance=await page.evaluate(()=>profile.coins);
+ await page.tap('.forgeLink');await snap('shop');
+ assert.equal(await page.locator('#summary img').getAttribute('alt'),'커피를 든 마레');
+ await page.tap('[data-key="power"]');
+ await snap('stamped');
+ assert.equal(await page.locator('#summary img').getAttribute('alt'),'도장을 찍는 마레');
+ await page.reload();await page.waitForSelector('#start:enabled');
+ assert.deepEqual(await page.evaluate(()=>[profile.coins,profile.power]),[balance-18,1]);
+ await page.setViewportSize({width:360,height:640});
+ await page.tap('#forge');await snap('shopSmall');await page.tap('.secondary');
+ assert.equal(await page.evaluate(()=>state),'title');
+ await page.setViewportSize({width:390,height:844});await page.tap('#start');
+ assert.equal(await page.evaluate(()=>game.power),1.1);
+ await page.evaluate(()=>{
+   const ok=(v,msg)=>{if(!v)throw Error(msg)};
+   for(const [kind,list] of Object.entries(VARIANTS))for(const variant of list){
+     start();const g=game;g.mobs=[];const m=spawn(0,kind==='hound'?5:88,kind);
+     m.variant=variant;m.cool=0;enemyStep(m,.016);enemyStep(m,1);
+     const count={'plaster.webp':3,'roster.webp':3,'brass.webp':5,'counter.webp':6}[variant.sheet];
+     if(count)ok(g.cans.length===count,variant.sheet);
+     if(variant.sheet==='roster.webp')ok(g.cans.every(p=>p.chill),'chill');
+     if(variant.sheet==='iron.webp')ok(g.bleedUntil>0,'bleed');
+     if(variant.sheet==='hatch.webp')ok(m.dash>0,'shell charge');
+     if(variant.sheet==='grate.webp')ok(g.bombs.length===1,'grate mine');
+   }
+   start();const g=game;g.t=g.nextBox+25;loot({kind:'mob',x:0,y:0});
+   ok(g.drops.some(p=>p.type==='chest'),'random box');
+   pickups();ok(g.boxes===1&&g.coins>=6,'box collected');pickups();ok(g.boxes===1,'no duplicate box');
+   for(const spec of bosses){
+     start();game.t=spec.at;startBoss(spec);
+     const m=game.boss;
+     for(const attack of spec.attacks){
+       m.attack=attack;m.lock=0;m.tx=0;m.ty=0;preparePattern(m);
+       ok(attack==='rush'||m.targets.length+m.rays.length>0,'boss pattern '+attack);
+     }
+   }
+ });
+ console.log('seven variant attacks, random chest and four boss patterns OK');
+ await page.evaluate(()=>{home();sound=false});
+ if(process.argv.includes('--quick')){assert.deepEqual(errors,[]);return}
+ const circleOnly=process.argv.includes('--circle');
+ const sim=await page.evaluate(({circleOnly,trials})=>{
+   const results=[],realRefresh=refresh;refresh=()=>{};
+   for(let trial=0;trial<trials;trial++)for(const id of Object.keys(witches))for(let k=0;k<2;k++){
+     for(const [key] of engravings)profile[key]=k?5:0;
+     switchTo('title');selectWitch(id);
+     window.resetSeed(456+trial);start();
+     let first=0,max=0;
+     for(let f=0;f<60*LIMIT+20;f++){
+       const g=game;
+       if(state==='level'){
+         first ||= +g.t.toFixed(1);
+         const cards=[...document.querySelectorAll('.card')];
+         let which;
+         if($('heading').textContent==='짝꿍 선택')which=cards[(trial+g.team.length)%cards.length];
+         else if($('heading').textContent==='공격 방식 선택')which=cards[trial%2];
+         else {
+           const order=[...(g.hp<52?['긴급 수리']:[]),...Object.values(g.kit.weapons).map(x=>x[0])];
+           for(const word of order){which=cards.find(el=>el.innerText.includes(word));if(which)break}
+         }
+         (which||cards[0]).click();
+       }
+       if(state==='end')break;
+       const phase=f/[61,45,85][trial%3];
+       stick={dx:32*Math.cos(phase),dy:32*Math.sin(phase),x:160,y:600};
+       if(!circleOnly){
+         if(g.vent&&distance(g.vent,g)<95){
+           const a=angle(g.vent,g);stick.dx+=30*Math.cos(a);stick.dy+=30*Math.sin(a);
+         }
+         const r=g.encirclement;
+         if(r&&distance(g,r)<205){
+           stick.dx=32*Math.cos(r.exit);stick.dy=32*Math.sin(r.exit);
+         }
+         if(g.mobs.some(m=>m.kind==='hound'&&m.wind>.1))stick={dx:0,dy:0,x:160,y:600};
+       }
+       tick(1/60);max=Math.max(max,g.mobs.length);
+     }
+     const g=game;
+     results.push({id,rank:k*5,t:Math.floor(g.t),hp:Math.ceil(g.hp),kills:g.kills,level:g.level,coins:g.coins,boxes:g.boxes,cleared:g.cleared,won:g.won,max,boss:Math.round(g.boss?.hp||0)});
+   }
+   refresh=realRefresh;refresh();draw();return results;
+ },{circleOnly,trials:process.argv.includes('--balance')?3:1});
+ console.table(sim);
+ await snap('result');
+ await page.setViewportSize({width:360,height:640});await page.tap('#options button');
+ await page.evaluate(()=>{game.xp=game.need;tick(1/60);draw()});await snap('smallLevel');
+ console.log('errors',errors);assert.deepEqual(errors,[]);
+ if(!circleOnly)assert.ok(sim.some(r=>r.won));
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

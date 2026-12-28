@@ -1,0 +1,25 @@
+# Local builds, test captures, and private play links
+/check/
+/night-shift-site/
+/night-shift-*-test.html
+/phone.png
+/play.png
+/PLAY-LOCAL.md
+/PLAN.md
+/level-design.md
+
+# Unused portrait layers and superseded sprite exports
+/web/*body.webp
+/web/*hair.webp
+/web/*eyes.webp
+/web/flower.webp
+/web/ribbon.webp
+/web/turret.png
+
+node_modules/
+__pycache__/
+.env
+.env.*
+*.log
+Thumbs.db
+.DS_Store
