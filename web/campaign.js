@@ -24,7 +24,7 @@ const inscriptions={
  haste:['재사용 시간',['bel','te','a'],[8,14,21]],
  power:['피해',['rok','kal','sol'],[15,28,45]],
  area:['범위',['sha','ra','u'],[15,27,42]],
- count:['탄수',['in','na','pi'],[1,2,3],['gear','glass','thread','spore','turret','artillery','needle','coil']],
+ count:['탄수',['in','na','pi'],[1,2,3],['gear','glass','boomerang','spore','turret','artillery','needle','coil']],
  pierce:['관통',['ro','kr','ka'],[1,2,3],['gear','glass','spore','turret','needle']]
 };
 function pieceEffect(id){
@@ -68,11 +68,17 @@ function unlocked(){
 function readCampaign(raw){
  const safe=n=>Number.isSafeInteger(n)&&n>0?n:0;
  const c=profile.campaign={clears:districts.map((_,i)=>safe(raw?.clears?.[i])),route:0,
-   stock:{},sockets:{},bag:[],next:1};
+   stock:{},sockets:{},bag:[],next:1,weaponVersion:2};
  c.route=Math.min(safe(raw?.route),unlocked());
  for(const id of Object.keys(namePieces))c.stock[id]=safe(raw?.stock?.[id]);
+ // Older saves used "thread" for the returning scissors. Move the socket
+ // with the weapon so a projectile-count fragment cannot be lost on load.
+ const slots={...raw?.sockets};
+ if(!raw?.weaponVersion&&slots.thread&&!slots.boomerang){
+   slots.boomerang=slots.thread;delete slots.thread;
+ }
  for(const id of Object.keys(weaponBook)){
-   const piece=raw?.sockets?.[id];
+   const piece=slots[id];
    if(typeof piece==='string'&&fitsSkill(id,piece))c.sockets[id]=piece;
  }
  const occupied=new Set();

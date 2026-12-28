@@ -35,7 +35,7 @@ function load(src){
 }
 const variants=Object.values(VARIANTS).flat();
 readProfile();
-Promise.all(['stock.webp','porta.webp','kalla.webp','ella.webp','kang.webp','hero.webp','jieun.webp','minji.webp','sujin.webp','abilities.webp',...Object.values(witches).map(w=>w.art),...variants.map(v=>v.sheet),'mob.webp','hound.webp','chalk.webp','vendor.webp','fuse.webp',...bosses.map(b=>b.sheet),'coin.png','mare.webp','stamp.webp','portraits.webp','mechanics.webp','turret.webp','firearm.png','automation.png','street.jpg'].map(load)).then(()=>{
+Promise.all(['stock.webp','porta.webp','kalla.webp','ella.webp','kang.webp','hero.webp','jieun.webp','minji.webp','minjicut.webp','cutting.png','sujin.webp','abilities.webp',...Object.values(witches).map(w=>w.art),...variants.map(v=>v.sheet),'mob.webp','hound.webp','chalk.webp','vendor.webp','fuse.webp',...bosses.map(b=>b.sheet),'coin.png','mare.webp','stamp.webp','portraits.webp','mechanics.webp','turret.webp','firearm.png','automation.png','street.jpg'].map(load)).then(()=>{
  for(const v of variants)v.image=img[v.sheet.split('.')[0]];
  for(const b of bosses)b.image=img[b.sheet.split('.')[0]];
  document.documentElement.style.setProperty('--coin','url("'+img.coin.src+'")');
@@ -86,6 +86,10 @@ function refresh(){
  write('time',timeText(Math.ceil(Math.max(0,LIMIT-g.t))));
  write('count',String(g.kills));
  write('earned',String(g.coins));
+ if(g.sewing&&g.shownStacks!==g.sewing.stacks){
+   g.shownStacks=g.sewing.stacks;
+   $('slots').style.setProperty('--flurry',g.shownStacks*12.5+'%');
+ }
  $('treasure').hidden=state!=='play'||g.t>=g.treasureUntil;
  if(g.shownHP!==g.hp||g.shownMax!==g.maxHP){
    g.shownHP=g.hp;g.shownMax=g.maxHP;
@@ -179,11 +183,11 @@ window.addEventListener('keydown',e=>{
  if(state==='play')keys.add(key);
 });
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
-function nearest(origin,range){
+function nearest(origin,range,edge=false){
  let target=null;
  for(const m of game.mobs){
    if(m.hp<=0)continue;
-   const d=distance(m,origin);
+   const d=distance(m,origin)-(edge?m.r:0);
    if(d<range){target=m;range=d}
  }
  return target;
@@ -351,7 +355,8 @@ function tick(dt){
  hazards(dt);
  if(!g.hp){refresh();finish(false);return}
  support(dt);
- const target=nearest(g,215*g.mods[g.hero].area);
+ if(g.sewing)advanceCut(g);
+ const target=g.sewing?(g.fire<=0&&nearest(g,scissorsReach(g),true)):nearest(g,215*g.mods[g.hero].area);
  if(g.firearm)trackFirearm(g,target,dt);
  if(target&&g.fire<=0)witchFire(target);
  witchSkills(dt);
@@ -473,7 +478,7 @@ function draw(){
    if(p.life<.2){ctx.fillStyle='#ffdc7a';ctx.fillRect(p.x-2,p.y-p.life*850-28,4,28)}
  }
  terrainFX(g);
- market?.magic(ctx,g,HERO_SCALE);
+ market?.magic(ctx,g,HERO_SCALE,market.reduceMotion);
  if(g.flasks.length)market?.flaskGround(ctx,g);
  market?.threatFloor(ctx,g,ENEMY_MINE,market.reduceMotion);
  if(g.mines.length)market?.drawBarrels(ctx,g,img.mechanics,market.active,market.reduceMotion);
@@ -506,7 +511,15 @@ function draw(){
    circle(g.x,g.y,29,'#ff766615','#ffbeb0',1.5);
    if(!market?.reduceMotion)ctx.globalAlpha=.82+.18*Math.cos(g.immune*24);
  }
- sprite(img[g.kit.sheet],g.walk?1+Math.floor(g.walk)%8:0,g,g.hero==='gear'?127:141,g.face,-25+Math.sin(g.t*4)*.9);
+ const swing=g.sewing?.swing;
+ const combatSheet=swing||g.evolved.thread==='haste';
+ let frame=g.walk?1+Math.floor(g.walk)%8:0;
+ if(swing){
+   const first=swing.dual?(swing.side<0?16:22):9,count=swing.dual?6:7;
+   frame=first+Math.min(count-1,Math.floor((g.t-swing.start)*count/swing.duration));
+ }
+ const size=combatSheet?141*3.8/2.65:g.hero==='gear'?127:141;
+ sprite(combatSheet?img.minjicut:img[g.kit.sheet],frame,g,size,swing?.aim??g.face,-25+Math.sin(g.t*4)*.9);
  ctx.globalAlpha=1;
  ctx.restore();
  if(gunInFront)market?.drawFirearm(ctx,g,img.mechanics,market.active,market.reduceMotion);

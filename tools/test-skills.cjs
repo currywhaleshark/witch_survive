@@ -33,7 +33,7 @@ const {pathToFileURL}=require('node:url');
   await snap('draft');
   await page.getByText('진화 도감',{exact:true}).filter({visible:true}).tap();
   await snap('guide');
-  assert.equal(await page.locator('#catalog section').count(),11);
+  assert.equal(await page.locator('#catalog section').count(),12);
   await page.keyboard.press('1');
   assert.ok(await page.evaluate(()=>$('guide').open&&game.upgrade.gear===3));
   await page.tap('#guide button');
@@ -135,8 +135,8 @@ const {pathToFileURL}=require('node:url');
    }
    return count;
   });
-  assert.equal(paths,28);
+  assert.equal(paths,30);
   assert.deepEqual(errors,[]);
-  console.log('7 slots, 28 evolution paths, chests, XP, reroll, exclusion, touch, persistence, reset and small layout OK');
+  console.log('7 slots, 30 evolution paths, chests, XP, reroll, exclusion, touch, persistence, reset and small layout OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

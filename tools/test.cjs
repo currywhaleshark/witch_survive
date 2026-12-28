@@ -22,7 +22,7 @@ fs.mkdirSync('check',{recursive:true});
    assert.equal(await page.evaluate(()=>game.hero),id);
    assert.equal(await page.evaluate(()=>{
      witchFire({x:game.x+100,y:game.y});return game.fire;
-   }),{gear:.63,glass:.66,thread:.74,spore:.61}[id]);
+   }),{gear:.63,glass:.66,thread:.55,spore:.61}[id]);
    await page.evaluate(()=>{
      const extra={gear:['turret','artillery'],glass:['storm','lens'],thread:['shear','needle'],spore:['snare','flask']};
      for(const skill of [game.hero,...extra[game.hero]]){upgradeSkill(skill);upgradeSkill(skill)}

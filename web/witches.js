@@ -9,7 +9,8 @@ const witches={
    art:'jieunart.webp'
  },
  thread:{
-   sheet:'minji',title:'재봉',style:'던진 가위가 돌아오며 한 번 더 베어요.',glow:'#914d69',
+   sheet:'minji',title:'재봉',style:'근접 베기 · 체력 +20 · 받는 피해 −10%',glow:'#914d69',
+   health:20,guard:.1,
    art:'minjiart.webp'
  },
  spore:{
@@ -45,13 +46,15 @@ function selectWitch(id){
 function witchState(){
  return {hero:selected,kit:witches[selected],...loadout(selected),clocks:{},zones:[],mines:[],arcs:[],flasks:[],
    firearm:selected==='gear'?{bearing:0,range:160,spin:0,speed:0}:null,
+   sewing:selected==='thread'?{swing:null,side:1,stacks:0,lastHit:-Infinity}:null,
    specialShots:[],sweep:0,streak:0,volley:0,needleWait:0,stormRadius:0,slashRadius:0};
 }
 function weaponStats(id,n){
  switch(id){
    case 'gear':return [n+2,2+Math.floor((n-1)/3)];
    case 'glass':case 'spore':return [2+Math.floor(n/2),2+Math.floor((n-1)/2)];
-   case 'thread':return [1+Math.floor(n/2),3+Math.floor((n-1)/2)];
+   case 'thread':return [61+4*n,5+3*(n-1)];
+   case 'boomerang':return [1+Math.floor(n/2),3+Math.floor((n-1)/2)];
    case 'turret':return [Math.ceil(n/2),1+(n-1)*.25];
    case 'artillery':return [3+Math.floor(n/2),4+n];
    case 'needle':return [4+n,2+Math.floor(n/3)];
@@ -66,7 +69,7 @@ function weaponStats(id,n){
 }
 function weaponUpgradeText(id,n){
  const [size,power]=weaponStats(id,n);
- const label=id==='coil'?size+'회 감전':id==='lens'?'광선 길이 '+size:
+ const label=id==='thread'?'베기 거리 '+size:id==='coil'?size+'회 감전':id==='lens'?'광선 길이 '+size:
    size>20?'반경 '+size:size+'발';
  return label+'　·　기본 피해 '+power;
 }
@@ -98,6 +101,41 @@ function trackFirearm(g,target,dt,firing=false){
    p.spin=(p.spin+dt*TAU*3*p.speed)%TAU;
  }
 }
+function scissorsReach(g){
+ const [reach]=weaponStats('thread',g.upgrade.thread);
+ return reach*g.area*g.mods.thread.area*(g.evolved.thread==='power'?1.35:1);
+}
+function startCut(g,damage,tempo){
+ const s=g.sewing,dual=g.evolved.thread==='haste',heavy=g.evolved.thread==='power';
+ const interval=dual?.32*(1-.05*s.stacks):.55;
+ g.fire=Math.max(.12,interval*tempo);
+ const duration=Math.min(dual?.29:.39,g.fire);
+ s.side=dual?-s.side:1;
+ s.swing={start:g.t,aim:g.aim,dual,heavy,side:s.side,duration,reach:scissorsReach(g),
+   damage:damage*(dual?.65:heavy?2:1),contact:duration*(dual?.34:.43),struck:false};
+}
+function advanceCut(g){
+ const s=g.sewing,p=s.swing;
+ if(g.t-s.lastHit>2.5)s.stacks=0;
+ if(!p)return;
+ const age=g.t-p.start;
+ if(!p.struck&&age>=p.contact){
+   p.struck=true;
+   sfx('thread',p.dual?.76:1);
+   g.shot=.12;
+   let connected=false;
+   for(const m of g.mobs){
+     if(m.hp<=0||distance(g,m)>=p.reach+m.r)continue;
+     if(!p.dual&&Math.cos(angle(g,m)-p.aim)<Math.cos(1.22))continue;
+     hit(m,p.damage,'thread');connected=true;
+   }
+   // Charge once per connected swing, independent of crowd size.
+   if(p.dual&&connected){
+     s.stacks=Math.min(8,s.stacks+1);s.lastHit=g.t;
+   }
+ }
+ if(age>=p.duration)s.swing=null;
+}
 function witchFire(target){
  const g=game,u=g.upgrade,hero=g.hero,path=g.evolved[hero];
  const [count,base]=weaponStats(hero,u[hero]),mod=g.mods[hero],damage=base*mod.power;
@@ -105,7 +143,9 @@ function witchFire(target){
  if(path==='crit')target=strongest(255*mod.area)||target;
  g.aim=angle(g,target);
  if(!g.walk)g.face=g.aim;
- g.fire=({gear:.63,glass:.66,thread:.74,spore:.61})[hero]*(1-.1*u.haste)*g.cooldown*g.tempo*mod.haste*(rapid?.32:1);
+ const tempo=(1-.1*u.haste)*g.cooldown*g.tempo*mod.haste;
+ if(g.sewing)return startCut(g,damage,tempo);
+ g.fire=({gear:.63,glass:.66,spore:.61})[hero]*tempo*(rapid?.32:1);
  g.shot=.12;
  if(hero==='gear'){
    trackFirearm(g,target,0,true);
@@ -113,8 +153,8 @@ function witchFire(target){
    spray(gun,gun.aim,(rapid?5:count)+mod.count,rapid?.32:.57+.073*u.gear,{damage,shatter:path==='pierce',lift:gun.lift,pierce:mod.pierce});
    return sfx(rapid?'gatling':'gear');
  }
- const n=count+mod.count+(hero==='thread'&&path==='area'?3:0);
- const spacing=focus?.058:hero==='thread'&&path==='area'?.49:.24;
+ const n=count+mod.count;
+ const spacing=focus?.058:.24;
  for(let i=0;i<n;i++){
    let a=g.aim+(i-Math.floor(n/2))*spacing;
    if(hero==='glass'&&!focus&&i){
@@ -131,10 +171,10 @@ function redirect(b,m){
 function moveSpecials(dt){
  const g=game,u=g.upgrade,e=g.evolved;
  for(const b of g.specialShots){
-   const scissors=b.type==='thread',glass=b.type==='glass';
+   const scissors=b.type==='boomerang',glass=b.type==='glass';
    market?.trace(b);
    b.time+=dt;
-   if(scissors&&b.time>=.43*g.mods.thread.area){
+   if(scissors&&b.time>=.43*g.mods.boomerang.area){
      if(!b.returning){b.returning=true;b.hits=[]}
      if(distance(g,b)<10){b.dead=true;continue}
      redirect(b,g);
@@ -145,7 +185,7 @@ function moveSpecials(dt){
      if(m.hp<=0||distance(m,b)>m.r+(scissors?11:5)||b.hits.includes(m))continue;
      b.hits.push(m);
      if(scissors){
-       hit(m,b.damage*(b.returning&&e.thread==='speed'?3:1));
+       hit(m,b.damage*(b.returning&&e.boomerang==='speed'?3:1),'thread');
      }else if(glass){
        hit(m,b.damage*(e.glass==='crit'&&b.hits.length===1?2.4:1));
        if(b.hits.length>=2+u.pierce+g.mods.glass.pierce+(e.glass==='pierce'?4:0)){b.dead=true;break}
@@ -276,6 +316,18 @@ function castSkill(id,lv){
        }
      }
      return .06;
+   }
+   case 'boomerang':{
+     const mark=nearest(g,215*mod.area);if(!mark)return .08;
+     const n=size+mod.count+(path==='area'?3:0);
+     const spread=path==='area'?.49:path==='speed'?.058:.24;
+     const aim=angle(g,mark);
+     for(let i=0;i<n;i++){
+       const a=aim+(i-Math.floor(n/2))*spread;
+       g.specialShots.push({type:id,x:g.x,y:g.y,dx:Math.cos(a),dy:Math.sin(a),damage,time:0,hits:[],returning:false});
+     }
+     sfx('boomerang');
+     return .74;
    }
    case 'shear':{
      const target=nearest(g,r+15);

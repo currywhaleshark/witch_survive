@@ -19,9 +19,9 @@ const weaponBook={
  glass:['유리 조각','abilities',0,'적 사이를 튕기는 파편을 던져요.',{
    pierce:['연쇄 파편','파편이 먼 적까지 찾아가며 네 번 더 튕겨요.'],
    crit:['집광 파편','보스와 강적에게 사격을 모으고 첫 타격이 강해져요.']}],
- thread:['부메랑 가위','abilities',6,'적을 베고 돌아올 때 다시 공격해요.',{
-   area:['넓은 재단','가위 세 개를 더 펼쳐 양옆의 적까지 베어요.'],
-   speed:['겹쳐 베기','가위를 한곳에 모으고 돌아올 때 세 배 피해를 줘요.']}],
+ thread:['가위 베기','cutting',0,'가까운 적을 향해 가위를 휘둘러 앞쪽을 베어요.',{
+   haste:['쌍날 베기','양손에 날을 나눠 들고 사방을 베어요. 연속으로 맞히면 최대 8번까지 빨라져요.'],
+   power:['천 가르기','가위를 크게 휘둘러 더 멀리 있는 적까지 두 배 피해를 줘요.']}],
  spore:['가시 씨앗','abilities',12,'씨눈이 세 개 쌓이면 연쇄 폭발해요.',{
    area:['번지는 씨눈','더 넓게 퍼지고 연쇄 폭발 반경도 커져요.'],
    power:['깊은 뿌리','씨눈을 두 개씩 심고 직격 피해를 두 배로 늘려요.']}],
@@ -37,6 +37,9 @@ const weaponBook={
  lens:['등대 렌즈','abilities',2,'회전하는 광선으로 주변을 훑어요.',{
    area:['쌍둥이 등대','반대쪽으로도 광선을 발사해 두 방향을 훑어요.'],
    power:['태양 렌즈','굵어진 광선이 적을 태우며 연속 피해를 줘요.']}],
+ boomerang:['부메랑 가위','abilities',6,'가위를 던져 갈 때와 돌아올 때 한 번씩 베어요.',{
+   area:['넓은 재단','가위 세 개를 더 펼쳐 양옆의 적까지 베어요.'],
+   speed:['겹쳐 베기','가위를 한곳에 모으고 돌아올 때 세 배 피해를 줘요.']}],
  shear:['큰가위 베기','abilities',7,'가까운 적을 크게 베고 밀어내요.',{
    area:['원형 재단','사방의 적을 한꺼번에 베고 멀리 밀쳐내요.'],
    duration:['시침 가위','칼끝에 닿은 적을 제자리에 꿰매어 묶어요.']}],
@@ -58,7 +61,8 @@ const weaponBook={
 };
 function skillIcon(id){
  const [,sheet,base]=weaponBook[id]||passiveBook[id];
- const tile=id==='gear'&&game?.evolved.gear==='haste'?4:base;
+ const tile=id==='gear'&&game?.evolved.gear==='haste'?4:
+   id==='thread'&&game?.evolved.thread==='haste'?7:base;
  const icon=document.createElement('canvas');icon.width=icon.height=64;
  icon.getContext('2d').drawImage(img[sheet],tile%4*64,Math.floor(tile/4)*64,64,64,0,0,64,64);
  return icon;
@@ -93,6 +97,7 @@ function drawSlots(row){
        const evolved=g.evolved[id],ready=type==='weapon'&&readyPaths(id).length;
        slot.dataset.id=id;
        if(evolved)slot.classList.add('evolved');
+       if(id==='thread'&&evolved==='haste')slot.classList.add('dual');
        else if(ready)slot.classList.add('ready');
        const rank=document.createElement('b');rank.textContent=evolved?'':g.upgrade[id];
        slot.append(skillIcon(id),rank);

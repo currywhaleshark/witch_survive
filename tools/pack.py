@@ -1,9 +1,25 @@
 """Pack Blender frames in screen order: right, down-right, down, ..."""
 from pathlib import Path
+import sys
 from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
 folder = root / 'check' / 'bake8'
+if 'minji-combat' in sys.argv:
+    # Use the same eight facings and frame order as tools/bake.py.
+    cell=144
+    sheet=Image.new('RGBA',(28*cell,8*cell))
+    for d in range(8):
+        for f in range(28):
+            with Image.open(folder/f'minjicut-{d}-{f}.png') as src:
+                x,y,r,b=src.getchannel('A').getbbox()
+                if min(x,y,src.width-r,src.height-b)<2:
+                    raise ValueError(f'Border on direction {d}, frame {f}')
+                sheet.paste(src.resize((cell,cell),Image.Resampling.LANCZOS),(f*cell,d*cell))
+    path=root/'web/minjicut.webp'
+    sheet.save(path,quality=92,method=5)
+    print(path,sheet.size,path.stat().st_size)
+    sys.exit()
 extra = ['chalk','vendor','fuse','boss','hound','sluice','boiler','vault']
 variants = ['hatch','grate','iron','plaster','roster','brass','counter']
 players = ['jieun','minji','sujin']

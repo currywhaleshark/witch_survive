@@ -2,8 +2,10 @@
 import bpy, sys, math, pathlib, json
 from mathutils import Vector, Matrix, Quaternion
 base=pathlib.Path('../witch-compact/game/assets').resolve()
+if not base.is_dir():
+    base=pathlib.Path('../witch/game/assets').resolve()
 out=pathlib.Path('check/bake8').resolve()
-out.mkdir(exist_ok=True)
+out.mkdir(exist_ok=True,parents=True)
 scene=bpy.context.scene
 def clear():
     bpy.ops.object.select_all(action='SELECT')
@@ -95,6 +97,20 @@ scene.world.use_nodes=True
 scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.82,.87,1,1)
 scene.world.node_tree.nodes['Background'].inputs[1].default_value=1.05
 args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+sewing='minji-combat' in args
+if sewing:
+    # Keep the same body, lens and lighting as the walking sheet. Sample both
+    # actions around the cut, with extra space for the outstretched blades.
+    moves=[('dual_idle',0)]+[('dual_run',i/8) for i in range(8)]
+    moves.extend(('attack',p) for p in (.1,.29,.41,.48,.56,.71,.88))
+    for attack in ['dual_attack_01','dual_attack_02']:
+        moves.extend((attack,p) for p in (.15,.33,.46,.57,.73,.89))
+    if 'gpu' in args:
+        prefs=bpy.context.preferences.addons['cycles'].preferences
+        prefs.compute_device_type='CUDA'
+        prefs.refresh_devices()
+        for dev in prefs.devices: dev.use=dev.type=='CUDA'
+        if any(d.use for d in prefs.devices): scene.cycles.device='GPU'
 if 'compact' in args:
     scene.render.threads_mode='FIXED'
     scene.render.threads=4
@@ -120,7 +136,9 @@ enemies={
 players={'hero':'machinery','jieun':'glass','minji':'sewing','sujin':'herb'}
 looks=json.loads((base.parent/'data/scg_looks.json').read_text(encoding='utf8'))['classes']
 for what in [*players,'mob','turret',*enemies]:
-    if args and what not in args and 'full' not in args: continue
+    if sewing:
+        if what!='minji': continue
+    elif args and what not in args and 'full' not in args: continue
     clear()
     scene.view_settings.exposure=-.95 if what=='jieun' else 0
     if what in players:
@@ -163,7 +181,7 @@ for what in [*players,'mob','turret',*enemies]:
                         shader.inputs['Emission Color'].default_value=(1,.47,.045,1)
                         shader.inputs['Emission Strength'].default_value=.65
         scene.render.resolution_x=scene.render.resolution_y=224
-        camera(.76,2.38 if what=='hero' else 2.65,0)
+        camera(.76,3.8 if sewing else 2.38 if what=='hero' else 2.65,0)
     elif what=='mob':
         objs,arms=glb('actors/manhole_v2/manhole/manhole_v2')
         print('ACTIONS',[a.name for a in bpy.data.actions],flush=True)
@@ -181,6 +199,21 @@ for what in [*players,'mob','turret',*enemies]:
         scene.render.resolution_x=scene.render.resolution_y=192
     bpy.context.view_layer.update()
     views=[(o,o.matrix_world.copy()) for o in scene.objects if o.type in ('CAMERA','LIGHT')]
+    if sewing:
+        meshes=[o for o in scene.objects if o.type=='MESH' and not o.hide_render]
+        print('MINJI',len(meshes),'meshes',sum(len(o.data.loop_triangles) for o in meshes),
+              'triangles',len(set(o.active_material for o in meshes)),'materials',flush=True)
+        for i,(act,phase) in enumerate(moves):
+            pose(arms,act,phase,body_actions)
+            pose(prop_arms,act,phase,prop_actions)
+            print('MOTION',i,act,phase,flush=True)
+            bounds()
+            for d in range(8):
+                if 'preview' in args and (d!=0 or 0<i<9): continue
+                for obj,mat in views:
+                    obj.matrix_world=Matrix.Rotation(math.radians(d*45-90),4,'Z')@mat
+                render(f'minjicut-{d}-{i}')
+        continue
     for i in range(9 if what in players else {'mob':8,'hatch':8,'grate':8,'turret':1}.get(what,10)):
         if what in players:
             act=('idle_ready' if what=='jieun' else 'idle') if i==0 else 'run'

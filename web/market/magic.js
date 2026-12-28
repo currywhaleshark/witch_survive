@@ -129,6 +129,47 @@ function scissors(c,b){
   glint(c,10,3,5,.9);c.restore();
 }
 
+// The two crescents follow opposite blades of the authored left/right clips.
+// Draw behind the combatants so the witch's hands and enemy tells stay clear.
+function melee(c,g,p,reduced){
+  const age=g.t-p.start,t=age/p.duration;
+  const u=Math.min(1,Math.max(0,(age-p.contact)/p.duration+.22)*1.9);
+  if(!u||reduced&&!p.struck)return;
+  const r=p.reach,half=p.dual?Math.PI/2:1.22;
+  const end=reduced?half:half*(1-2*(1-u)**2);
+  const start=reduced?-half:-half+half*Math.max(0,t-.42)*2.5;
+  const fade=Math.min(1,(1-t)*2.8);
+  c.save();c.translate(0,-8);c.rotate(p.aim+(p.dual?.44*p.side:0));c.scale(1,p.side);
+  c.globalAlpha=fade*(reduced?.58:.95);
+  for(let side=0;side<(p.dual?2:1);side++){
+    if(side)c.rotate(Math.PI);
+    const color=side?'#ffba62':p.heavy?'#ff497a':'#ff67bb';
+    const shine=side?'#fff2bb':'#ffe6fb';
+    const edge=r*(.94+.06*u),width=p.heavy?28:18;
+    const fill=c.createRadialGradient(0,0,edge-width,0,0,edge);
+    fill.addColorStop(0,color+'00');fill.addColorStop(.85,color+'af');fill.addColorStop(1,shine);
+    c.beginPath();c.arc(0,0,edge,start,end);c.lineTo(0,0);c.fillStyle=fill;c.fill();
+    c.beginPath();c.arc(0,0,edge,start,end);
+    c.strokeStyle=color+'66';c.lineWidth=p.heavy?11:7;c.stroke();
+    c.strokeStyle=shine;c.lineWidth=2.2;c.stroke();
+    const x=edge*Math.cos(end),y=edge*Math.sin(end);
+    if(!reduced){
+      // A thin, curved blade inside the cutting edge tapers into the trail.
+      const back=end-.43;
+      c.beginPath();c.moveTo(0,0);
+      c.quadraticCurveTo(x*.65,y*.65,x,y);
+      c.quadraticCurveTo(edge*.64*Math.cos(back),edge*.64*Math.sin(back),0,0);
+      c.fillStyle=shine+'9c';c.fill();
+      glow(c,x,y,22,color,.83);
+      glint(c,x,y,11,1);
+      for(let j=1;j<7;j++){
+        const a=start+(end-start)*j/7,d=edge+7*Math.sin(j*8+t*3);
+        glint(c,d*Math.cos(a),d*Math.sin(a),2.5+j*.62,.93);
+      }
+    }
+  }
+  c.restore();
+}
 function cut(c,g){
   const f=1-g.streak/.27,r=g.slashRadius;
   const end=-1.88+3.76*Math.min(1,.42+f*1.95);
@@ -159,7 +200,7 @@ export function trace(b){
 function ribbon(c,b,opacity=1){
   const path=b.path;
   if(!path?.length)return;
-  const {core,light}=palette[b.type];
+  const {core,light}=b.type==='boomerang'?palette.thread:palette[b.type];
   c.save();c.lineCap='round';
   for(let i=0;i<path.length;i++){
     const p=path[i],q=path[i+1]||b,f=(i+1)/path.length;
@@ -167,7 +208,7 @@ function ribbon(c,b,opacity=1){
     stroke(c,p.x,p.y,q.x,q.y,light,6*f+.5);
     c.globalAlpha=f*.92*opacity;
     stroke(c,p.x,p.y,q.x,q.y,core,1.5*f+.4);
-    if(b.type==='thread'){
+    if(b.type==='boomerang'){
       const zig=3*Math.sin(i*.65+b.time*16);
       stroke(c,p.x+zig*b.dy,p.y-zig*b.dx,q.x+zig*b.dy,q.y-zig*b.dx,'#ff87c2',1.4);
     }else if(i%3===0)glint(c,p.x+4*Math.cos(i),p.y+4*Math.sin(i),4*f,1);
@@ -189,7 +230,7 @@ export function projectiles(c,g){
     ribbon(c,b);
     const a=Math.atan2(b.dy,b.dx);
     if(b.type==='glass')crystal(c,b.x,b.y,a,10);
-    else if(b.type==='thread')scissors(c,b);
+    else if(b.type==='boomerang')scissors(c,b);
     else{
       glow(c,b.x,b.y,18,'#86fe57',.48);
       for(const sign of [-1,1])leaf(c,b.x,b.y,a+Math.PI+sign*(.44+.2*Math.sin(b.time*33)),12,'#57c465');
@@ -289,7 +330,7 @@ function fieldMagic(c,g){
     glint(c,p.tx,p.ty,13,1);c.restore();
   }
 }
-export function magic(c,g,heroScale){
+export function magic(c,g,heroScale,reduced){
   const t=g.t,rank=g.upgrade;
   fieldMagic(c,g);
   c.save();c.translate(g.x,g.y);
@@ -305,6 +346,7 @@ export function magic(c,g,heroScale){
     c.fillRect(-.85,25,1.7,i%4?3:9);
   }
   c.restore();
+  if(g.sewing?.swing)melee(c,g,g.sewing.swing,reduced);
   if(g.streak>0){
     cut(c,g);
     if(g.evolved.shear==='area'){
