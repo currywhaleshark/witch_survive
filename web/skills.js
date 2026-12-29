@@ -4,14 +4,14 @@
 const WEAPON_SLOTS=4,PASSIVE_SLOTS=3,WEAPON_MAX=7,PASSIVE_MAX=7,ALLY_MAX=4,REQUIRED_RANK=2;
 const passiveStep={haste:5,area:6,duration:10,crit:5,power:6,speed:4,pull:15};
 const passiveBook={
- haste:['속사','firearm',13,'무기 사용 간격 −'+passiveStep.haste+'%'],
+ haste:['속사','firearm',13,'무기 사용 간격'],
  pierce:['관통','firearm',12,'산탄·바늘 관통 / 유리 튕김'],
- area:['범위','firearm',2,'공격 반경 +'+passiveStep.area+'%'],
- duration:['지속','automation',12,'소환·장판·속박·독 +'+passiveStep.duration+'%'],
- crit:['치명타','automation',5,'발동 확률 +'+passiveStep.crit+'%p · 피해 2배'],
- power:['마력','abilities',16,'모든 공격 피해 +'+passiveStep.power+'%'],
- speed:['이동','abilities',15,'이동 속도 +'+passiveStep.speed+'%'],
- pull:['흡인','automation',14,'별·각인전 수집 반경 +'+passiveStep.pull]
+ area:['범위','firearm',2,'공격 반경'],
+ duration:['지속','automation',12,'소환·장판·속박·독'],
+ crit:['치명타','automation',5,'발동 확률'],
+ power:['마력','abilities',16,'모든 공격 피해'],
+ speed:['이동','abilities',15,'이동 속도'],
+ pull:['흡인','automation',14,'별·각인전 수집 반경']
 };
 function passiveRate(id){return game.upgrade[id]*passiveStep[id]/100}
 function weaponIntervalScale(){return (1-passiveRate('haste'))*game.tempo}
@@ -78,7 +78,7 @@ function skillIcon(id){
 function loadout(hero){
  const upgrade=Object.fromEntries([...Object.keys(weaponBook),...Object.keys(passiveBook)].map(id=>[id,0]));
  upgrade[hero]=1;
- return {upgrade,weapons:[hero],passives:[],evolved:{},evolutionBoxes:0,area:1,duration:1,
+ return {upgrade,weapons:[hero],passives:[],evolved:{},evolutionGains:[],area:1,duration:1,
    rerolls:2+profile.reroll,banishes:profile.banish,excluded:new Set()};
 }
 function skillName(id){
@@ -203,11 +203,11 @@ function describeCard(id){
  const g=game,n=g.upgrade[id]+1;
  if(id.startsWith('ally-')){
    const p=g.team.find(o=>o.id===id.slice(5)),f=friends[p.id];
-   const text={gear:'출격 속도·범위·피해 ↑',glass:'범위·피해 ↑',thread:'연사 속도·피해 ↑',spore:'범위·피해 ↑'};
-   const activates=p.lv+1===ALLY_MAX&&g.team.some(o=>o!==p&&o.lv===ALLY_MAX);
-   return [f.skill,f.name+' '+(p.lv+1)+'/'+ALLY_MAX,activates?'연계기 해금 · '+pairSkill(g.team).name:text[p.id],badge(p.id)];
+   const text={gear:'출격 간격 −0.35초 · 폭발 피해 +5',glass:'공격 반경 +6 · 타격 피해 +1',
+     thread:'연사 간격 −0.13초 · 바늘 피해 +1',spore:'공격 반경 +6 · 타격 피해 +0.7'};
+   return [f.skill,f.name+' '+(p.lv+1)+'/'+ALLY_MAX,text[p.id],badge(p.id)];
  }
- if(id==='heal')return ['긴급 수리','','체력 +35',skillIcon('power')];
+ if(id==='heal')return ['긴급 수리','','체력 '+Math.ceil(g.hp)+' → '+Math.ceil(Math.min(g.hp+35,g.maxHP)),skillIcon('power')];
  if(id==='coins')return ['추가 수당','','각인전 +8',skillIcon('mine')];
  const weapon=weaponBook[id],book=weapon||passiveBook[id];
  const tag=(weapon?'무기':'패시브')+' '+(n===1?'신규':n+'/'+(weapon?WEAPON_MAX:PASSIVE_MAX));
@@ -215,7 +215,56 @@ function describeCard(id){
    const guaranteed=Math.floor(n/2);
    return [book[0],tag,book[3]+' · '+(guaranteed?'+'+guaranteed+'회 ':'')+(n%2?'50%로 +1회':'확정'),skillIcon(id)];
  }
- return [book[0],tag,weapon&&n>1?weaponUpgradeText(id,n):book[3],skillIcon(id)];
+ if(weapon)return [book[0],tag,n>1?weaponUpgradeText(id,n):book[3],skillIcon(id)];
+ const sign=id==='haste'?'−':'+',unit=id==='pull'?'':id==='crit'?'%p':'%';
+ const amount=rank=>sign+rank*passiveStep[id]+unit;
+ const effect=book[3]+' '+(n>1?amount(n-1)+' → ':'')+amount(n)+(id==='crit'?' · 피해 2배':'');
+ return [book[0],tag,effect,skillIcon(id)];
+}
+// Preview the nearest recipe after this choice, without changing the run.
+function upgradeHint(id){
+ const g=game;
+ if(id.startsWith('ally-')){
+   const pair=pairSkill(g.team);
+   if(!pair)return;
+   const left=g.team.reduce((n,p)=>n+ALLY_MAX-p.lv,0)-1;
+   return {ready:!left,text:pair.name+(left?' · '+left+'단계 남음':' · 연계기 해금')};
+ }
+ const weapon=weaponBook[id];
+ if(!weapon&&!passiveBook[id])return;
+ const paths=[];
+ for(const w of weapon?[id]:g.weapons){
+   if(g.evolved[w])continue;
+   const recipes=weaponBook[w][4];
+   const partners=weapon?g.passives:[id];
+   for(const p of partners){
+     if(!recipes[p])continue;
+     const [name]=recipes[p];
+     const wl=g.upgrade[w]+Number(w===id),pl=g.upgrade[p]+Number(p===id);
+     const levels=WEAPON_MAX-wl,ranks=Math.max(0,REQUIRED_RANK-pl);
+     paths.push({left:levels+ranks,name,w,p,levels,ranks});
+   }
+ }
+ if(!paths.length){
+   if(!weapon)return;
+   const possible=Object.keys(weapon[4]).filter(p=>!g.excluded.has(p)&&g.passives.length<PASSIVE_SLOTS);
+   return {text:possible.length?'진화 조건 · '+possible.map(skillName).join(' 또는 '):'진화 조합 없음'};
+ }
+ paths.sort((a,b)=>a.left-b.left);
+ const {left,name,w,p,levels,ranks}=paths[0];
+ if(!left){
+   const ready=!!weapon||g.upgrade[id]<REQUIRED_RANK;
+   const more=paths.filter(path=>!path.left).length-1;
+   return {ready,text:(ready?'상자 진화 해금':'진화 가능')+' · '+name+(more?' 외 '+more:'')};
+ }
+ if(levels&&ranks)return {text:'진화 조건 · '+skillName(w)+' Lv.'+WEAPON_MAX+' + '+skillName(p)+' Lv.'+REQUIRED_RANK};
+ const need=levels?(weapon?'무기':skillName(w)):skillName(p);
+ return {text:name+' · '+need+' '+left+'단계 남음'};
+}
+function noteChoice(card,hint){
+ if(!hint)return;
+ card.classList.toggle('unlocks',!!hint.ready);
+ ui(card.querySelector('span'),'span','pathHint',hint.text);
 }
 function action(text,fn,disabled=false){
  const b=button(text,fn,'action');b.disabled=disabled;$('actions').append(b);return b;
@@ -224,7 +273,10 @@ function showOffers(ids,excluding=false){
  const g=game;
  modal('level','Lv.'+g.level,excluding?'기술 제외':'강화 선택');
  $('overlay').classList.add('draft');
- if(excluding)$('summary').textContent='이번 전투에서 제외';
+ if(excluding){
+   $('overlay').classList.add('excluding');
+   $('summary').textContent='선택한 기술은 이번 전투에서 나오지 않습니다.';
+ }
  kitSummary();
  const pool=availableSkills(),rest=pool.filter(id=>!ids.includes(id));
  for(const id of ids){
@@ -240,21 +292,12 @@ function showOffers(ids,excluding=false){
    card.dataset.skill=id;
    if(weaponBook[id])card.classList.add('arm');
    if(passiveBook[id])card.classList.add('boon');
-   if(!excluding){
-     const links=weaponBook[id]?g.passives.filter(p=>weaponBook[id][4][p]):
-       g.weapons.filter(w=>!g.evolved[w]&&weaponBook[w][4][id]);
-     if(links.length){
-       const pair=ui(card.querySelector('span'),'i','pairs');
-       pair.setAttribute('role','img');
-       pair.title='진화 조합 · '+links.map(skillName).join(', ');
-       pair.setAttribute('aria-label',pair.title);
-       for(const link of links)pair.append(skillIcon(link));
-     }
-   }
+   if(id.startsWith('ally-'))card.classList.add('ally');
+   if(!excluding)noteChoice(card,upgradeHint(id));
    card.disabled=excluding&&!fresh;
  }
  if(excluding){action('취소',()=>showOffers(ids));return}
- action('다시 뽑기 '+g.rerolls,()=>{
+ action('재추첨 '+g.rerolls,()=>{
    if(g.rerolls&&rest.length){g.rerolls--;showOffers(rollSkills(pool,ids))}
  },!g.rerolls||!rest.length);
  action('진화 도감',showGuide);
@@ -271,19 +314,26 @@ function levelUp(){
 // levelling up, so a second modal cannot swallow the reward or the XP.
 function offerEvolution(page=0){
  const g=game,opts=evolutionOptions();
- if(!opts.length){g.evolutionBoxes=0;resume();refresh();return}
- modal('level','','무기 진화');
+ if(!opts.length){g.evolutionGains.length=0;resume();refresh();return}
+ modal('level','Lv.'+g.level,'무기 진화');
  $('overlay').classList.add('draft','ascend');kitSummary();
+ if(g.evolutionGains.length){
+   // A weapon can offer two paths but only evolve once. Show all remaining gains on the last pick.
+   const count=opts.every(o=>o.id===opts[0].id)?g.evolutionGains.length:1;
+   for(const gain of g.evolutionGains.slice(0,count))ui($('summary'),'div','chestGain',gain);
+   g.treasureUntil=0;
+ }
  for(const {id,passive} of opts.slice(page*3,page*3+3)){
    const [name,text]=weaponBook[id][4][passive];
-   const b=choice(name,skillName(passive),text,skillIcon(id),()=>{
-     g.evolved[id]=passive;g.evolutionBoxes--;
+   const b=choice(name,'진화',text,skillIcon(id),()=>{
+     g.evolved[id]=passive;g.evolutionGains.shift();
      if(id===g.hero)g.fire=0;else g.clocks[id]=0;
      drawSlots($('slots'));market?.cue(g,'level');sfx(id==='lens'&&passive==='power'?'sun':'evolve');
      if(g.evolutionBoxes){offerEvolution();return}
      resume();announce('✦ '+name);refresh();
    });
    b.dataset.evolve=id+'-'+passive;
+   noteChoice(b,{text:skillName(id)+' + '+skillName(passive)});
  }
  if(opts.length>3)action('다음 '+(page+1)+' / '+Math.ceil(opts.length/3),()=>offerEvolution((page+1)%Math.ceil(opts.length/3)));
 }

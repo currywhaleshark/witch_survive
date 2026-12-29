@@ -95,7 +95,11 @@ function openBox(p){
  treasure(p.type,coins,levels);
  market?.cue(g,p.type);
  burst(p,'#ffdc63',22);sfx(royal?'royal':'box');
- if(!g.victory&&!p.final&&evolutionOptions().length)g.evolutionBoxes++;
+ if(!g.victory&&!p.final&&evolutionOptions().length){
+   const gains=Object.entries(levels).map(([id,n])=>skillName(id)+' '+(g.upgrade[id]-n)+' → '+g.upgrade[id]);
+   if(coins)gains.push('각인전 +'+coins);
+   g.evolutionGains.push((royal?'보스':'정예')+' 상자 · '+gains.join(' / '));
+ }
 }
 function drawPrize(p,t){
  const coin=p.type==='coin';

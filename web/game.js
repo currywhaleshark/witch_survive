@@ -71,7 +71,8 @@ function switchTo(next){
  $('title').hidden=state!=='title';
  $('office').hidden=state!=='office';
  $('hud').hidden=['title','office'].includes(state);
- $('overlay').classList.remove('draft','ascend','partners');
+ $('hud').inert=next!=='play';
+ $('overlay').classList.remove('draft','ascend','partners','cleared','excluding');
  $('overlay').classList.toggle('paused',next==='pause');
  if($('guide').open)$('guide').close();
  $('actions').replaceChildren();
@@ -90,6 +91,7 @@ function start(){
  wakeAudio();
  game={...initialEncounter(),...witchState(),...runBonuses(),t:0,x:0,y:0,immune:0,face:PI/2,aim:0,walk:0,fire:0,shot:0,shake:0,
    level:1,nextLevel:0,xp:0,need:xpNeeded(1),kills:0,spawn:.4,
+   get evolutionBoxes(){return this.evolutionGains.length},
    doll:null,barrage:0,mobs:[],shots:[],stars:[],parts:[],guns:[],marks:[],effects:[]};
  if(game.firearm)trackFirearm(game,null,0);
  switchTo('play');
@@ -164,6 +166,7 @@ function battleRecord(g){
    [['체력',Math.ceil(g.hp)+'/'+g.maxHP],['보스',g.cleared+'/'+bosses.length],['상자',g.boxes],['각인전','+'+g.coins]]:
    [['시간',timeText(Math.floor(g.victory?.time??g.t))],['처치',g.kills],['보스',g.cleared+'/'+bosses.length],['상자',g.boxes]];
  for(const [label,value] of stats)ui(ui(row,'span','',label),'b','',value);
+ if(g.won)ui(row,'i','seal').setAttribute('aria-hidden','true');
  if(g.team.length){
    const team=ui($('summary'),'div','allies');
    for(const p of g.team){
@@ -195,15 +198,24 @@ function finish(won){
  const g=game;g.won=won;
  if(g.kills>best){best=g.kills;try{localStorage.setItem(BEST_KEY,best)}catch{}}
  trackBest();
- modal('end',g.district.name,won?'민원 처리 완료':'야근 확정');
+ modal('end',won?'0'+(g.route+1)+'　'+g.district.name:g.district.name,won?'민원 처리 완료':'야근 확정');
+ if(won){
+   $('overlay').classList.add('cleared');
+   const scene=ui($('heading'),'span','clearScene');
+   scene.setAttribute('aria-hidden','true');
+   scene.style.setProperty('--location',g.route*25+'%');
+   scene.append($('figure-'+g.hero).cloneNode());
+   scene.firstChild.removeAttribute('id');
+ }
  if(!won)ui($('summary'),'div','reason',g.t>=LIMIT||g.boss&&g.t>=g.deadline?'시간 초과':'체력 소진');
  battleRecord(g);
- const reward=ui($('summary'),'div','rewardTotal','Lv.'+g.level);
+ const reward=ui($('summary'),'div','rewardTotal',(won?friends[g.hero].name+' ':'')+'Lv.'+g.level);
  ui(reward,'span','money','+'+g.coins);
  ui(reward,'small','','보유 '+profile.coins);
  if(!saved)ui($('summary'),'strong','','저장 불가 · 이 창에서만 유지');
  if(won)showPrize(g);
  button('한 판 더',start,won&&g.route+1<districts.length?'card forgeLink':'primary');
+ if(won)button('장비 공방',()=>workbench(g.prize),'forgeLink');
  button('영구 각인',shop,'card forgeLink');button('마녀 선택',home,'secondary');
  sfx(won?'win':'loss');
 }
@@ -226,7 +238,11 @@ window.addEventListener('keydown',e=>{
  if(state==='office'){if(key==='enter'&&e.target===document.body)$('dispatch')?.click();return}
  if(state==='title'&&['1','2','3','4'].includes(key))$('roster').children[+key-1]?.click();
  if(state==='level'&&['1','2','3'].includes(key))$('options').children[+key-1]?.click();
- if(key==='enter'&&e.target!==$('settings')){e.preventDefault();if(state==='title')$('start').click();else if(state!=='play'&&state!=='level')$('options').firstChild?.click()}
+ // Native activation must win over the default shortcut when a button has focus.
+ if(key==='enter'&&e.target===document.body){
+   if(state==='title')$('start').click();
+   else if(state==='end'||state==='pause')$('options').firstChild?.click();
+ }
  if(state==='play')keys.add(key);
 });
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));

@@ -143,8 +143,35 @@ function selectRosterHero(){
  $('playerFace').replaceChildren(badge(selected));
 }
 function showPrize(g){
- const claim=lootRow($('summary'),g.prize,()=>workbench(g.prize),'장착하기 ›');
- claim.classList.add('wonItem');
+ const item=g.prize,slot=equipBases[item.base].slot;
+ const before=profile.campaign.bag.find(x=>x.who===g.hero&&equipBases[x.base].slot===slot);
+ const row=lootRow($('summary'),item,null);
+ row.classList.add('wonItem');
+ row.removeAttribute('aria-label');
+ const line=row.querySelector('.lootInfo small');
+ line.setAttribute('role','status');
+ const equip=press(row,'equipPrize','',()=>{
+   if(state!=='end'||game!==g)return;
+   // wear toggles an equipped item off, or replaces it with the old one.
+   const undo=item.who===g.hero;
+   if(!wear(undo&&before?before:item,g.hero))return;
+   sfx('wear');update();
+ });
+ function update(){
+   const on=item.who===g.hero;
+   row.classList.toggle('equippedPrize',on);
+   equip.textContent=on?'되돌리기':before?'교체':'장착';
+   if(!before||on){
+     line.textContent=(on?'착용 중':equipSlots[slot])+' · '+gearLabel(item);
+   }else if(gearValue(item)===gearValue(before)){
+     line.textContent=gearLabel(item)+' · 동일';
+   }else{
+     line.textContent=gearLabel(before)+' → ';
+     const next=ui(line,'b','',gearAmount(item));
+     if(gearValue(item)<gearValue(before))next.className='lower';
+   }
+ }
+ update();
  if(g.route+1<districts.length){
    button('다음 구역 브리핑',()=>briefing(g.route+1));
  }

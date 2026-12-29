@@ -31,7 +31,7 @@ def build(output=None):
     script=f'/* {license} */\n{script}'
     (web/'market.bundle.js').write_text(script,encoding='utf-8')
     html=html.replace('<script src="market.bundle.js"></script>',f'<script>{script}</script>')
-    for file in ['style.css','market.css','office.css','title.css']:
+    for file in ['style.css','market.css','office.css','title.css','battle.css']:
         css=(web/file).read_text('utf-8')
         css=re.sub(r'url\("([a-z]+\.(?:webp|woff2))"\)',lambda m:f'url("{data(m[1])}")',css)
         if file=='title.css':

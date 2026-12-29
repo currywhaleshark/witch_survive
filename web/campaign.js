@@ -94,9 +94,12 @@ function gearValue(item){
  const b=equipBases[item.base],[,base,step]=gearStats[b.slot];
  return Math.round((base+(item.rank*gearLimit+item.lv-1)*step)*b.scale);
 }
-function gearLabel(item){
+function gearAmount(item){
  const slot=equipBases[item.base].slot;
- return gearStats[slot][0]+' +'+gearValue(item)+(['head','outfit'].includes(slot)?'':'%');
+ return '+'+gearValue(item)+(['head','outfit'].includes(slot)?'':'%');
+}
+function gearLabel(item){
+ return gearStats[equipBases[item.base].slot][0]+' '+gearAmount(item);
 }
 function equipment(hero){
  const stats=Object.fromEntries(Object.keys(equipSlots).map(k=>[k,0]));

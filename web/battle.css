@@ -1,0 +1,217 @@
+/* The spellbook is a separate surface from the wooden pause and partner dialogs. */
+#overlay.draft,#overlay.cleared{
+ background:radial-gradient(ellipse at center,#0a111761,#060909bd);
+ backdrop-filter:blur(4px);
+}
+.draft .popup,.cleared .popup{
+ position:relative;isolation:isolate;width:94%;max-height:calc(100% - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ overscroll-behavior:contain;scrollbar-width:thin;
+}
+.draft .popup{
+ --brass:#e5bf79;
+ padding:clamp(16px,2.8cqh,31px) 3.8cqw clamp(15px,2.5cqh,28px);
+ background:
+   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 136'%3E%3Cg fill='none' stroke='%23dbbb77' stroke-width='.65' opacity='.35'%3E%3Ccircle cx='180' cy='124' r='117'/%3E%3Ccircle cx='180' cy='124' r='113' stroke-dasharray='1 5' stroke-width='4'/%3E%3Ccircle cx='180' cy='124' r='106'/%3E%3Cpath d='M4 125L180 7l176 118M8 97L90 10 206 88 298 31 350 75M60 120Q179 -49 297 119' opacity='.48'/%3E%3C/g%3E%3Cg fill='%23f4d697'%3E%3Cpath d='M180 1l2 5 6 1-6 2-2 6-2-6-6-2 6-1ZM299 24l1 5 5 2-5 1-1 6-2-6-5-1 5-2Z'/%3E%3Ccircle cx='82' cy='68' r='2'/%3E%3Ccircle cx='272' cy='65' r='1.5'/%3E%3Ccircle cx='325' cy='52' r='1.3'/%3E%3Ccircle cx='307' cy='73' r='1'/%3E%3Ccircle cx='35' cy='83' r='1.2'/%3E%3C/g%3E%3C/svg%3E") center top / 100% auto no-repeat,
+   radial-gradient(ellipse at 50% 0,#25534a,#102f2d 50%,#0c2425);
+ border:1px solid #f0cc83;border-radius:8px;
+ box-shadow:inset 0 0 0 4px #142422,inset 0 0 0 5px #ddb77387,0 0 0 3px #312519,0 16px 44px #070202ab;
+}
+.draft #eyebrow{
+ position:absolute;display:flex;top:0;left:5.6%;height:clamp(42px,14cqw,70px);width:14cqw;
+ padding-bottom:1.8cqw;background:linear-gradient(90deg,#712616,#ac4531 55%,#712616);
+ border-inline:3px double #edbc7d;
+ clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);
+ color:#ffe6b2;font:700 clamp(13px,3.9cqw,20px) Georgia;letter-spacing:0;white-space:nowrap;
+}
+.draft #heading{
+ margin:0 auto 1.6cqh;font:700 clamp(25px,7.4cqw,37px)/1.3 var(--serif);
+ letter-spacing:.055em;text-shadow:0 2px 4px #091813;gap:2.6cqw;
+}
+.draft #heading:before,.draft #heading:after{
+ width:9cqw;height:3.2cqw;background:var(--brass);
+ clip-path:polygon(0 46%,71% 46%,84% 0,100% 50%,84% 100%,71% 54%,0 54%);
+}
+.draft #summary .slots{margin:0 auto 2.1cqh;--tile:clamp(26px,8.8cqw,43px)}
+.draft #summary .slot:empty{background:#0718189c;color:#ead19c}
+.draft #summary .passive .slot:empty{color:#b7eee0}
+.draft #options{gap:clamp(8px,1.35cqh,14px)}
+.draft .card:not(.forgeLink){
+ --accent:#8b3420;--medal:#5a2816;--dial:clamp(47px,15.5cqw,78px);
+ position:relative;isolation:isolate;align-items:center;min-height:clamp(93px,14.3cqh,146px);
+ padding:2.7cqw 3.5cqw 2.7cqw 4cqw;gap:4.2cqw;
+ border:0;border-radius:3px;box-shadow:inset 0 0 0 1px #fce0a6;
+ background:linear-gradient(100deg,#97662c29,transparent 48%,#fffbe944),var(--page);
+ clip-path:polygon(0 7px,7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px));
+}
+.draft .card:before{
+ content:"";position:absolute;inset:4px;pointer-events:none;border:1px solid #a26b376e;
+ border-radius:2px;mask:linear-gradient(135deg,transparent 4px,black 4px);
+}
+.draft .card.boon{--accent:#145747;--medal:#104943}
+.draft .card.ally{--accent:#69416b;--medal:#4b2c47}
+.draft .card>canvas{
+ width:var(--dial);border-radius:50%;padding:1.65cqw;
+ border:2px solid #e0b866;outline:1px solid #59361d;
+ background:radial-gradient(ellipse at bottom,var(--medal),#10131b);
+ box-shadow:0 0 0 3px #f5d89d,0 0 0 4px #8b602d8a,0 3px 7px #5c311750;
+}
+.draft .card.ally>canvas{padding:0}
+.draft .card>span{min-width:0;grid-template-columns:minmax(0,1fr) auto;gap:1.1cqw 1cqw}
+.draft .card b{font-size:clamp(16px,4.85cqw,24px);letter-spacing:-.025em}
+.draft .card em{grid-column:2;font-size:clamp(12px,3.25cqw,16px)}
+.draft .card small{font-size:clamp(12px,3.6cqw,18px);color:#443122;line-height:1.35;overflow-wrap:anywhere}
+.pathHint{
+ grid-column:1/-1;display:flex;align-items:center;gap:1.2cqw;
+ color:#67522f;line-height:1.38;font-weight:600;font-size:clamp(11.5px,3.18cqw,16px);
+ letter-spacing:-.035em;overflow-wrap:anywhere;
+}
+.pathHint:before{content:"";width:6px;height:6px;flex:none;rotate:45deg;border:1px solid currentColor;margin-inline:2px}
+.draft .card.unlocks{background:linear-gradient(100deg,#ffc76552,#fff9d925),var(--page)}
+.draft .card.unlocks:before{border:1px solid #b17d2f;box-shadow:0 0 0 2px #d5993d66}
+.unlocks .pathHint{color:#913321;font-weight:700}
+.unlocks .pathHint:before{background:currentColor;outline:1px solid;outline-offset:2px}
+.draft .card:focus-visible,.draft .card:enabled:hover{box-shadow:inset 0 0 0 4px #70cbbb}
+.draft .card:enabled:active{filter:brightness(.92)}
+.draft #actions{margin-top:clamp(10px,2cqh,22px)}
+.draft .action{
+ min-height:44px;border:1px solid #caaf77b8;border-radius:3px;
+ color:#ffedc6;background:#112b28ba;font:700 clamp(13px,3.65cqw,18px) var(--serif);
+}
+.draft .action:enabled:hover,.draft .action:focus-visible{background:#33584c}
+.draft .action:nth-child(2){color:#a9ede1;border-color:#72b8ac}
+.draft .action:disabled{opacity:.5}
+.draft.excluding .card:disabled{filter:grayscale(1)}
+.draft #summary .chestGain{
+ color:#ffebbe;font-weight:700;border-block:1px solid #bfa26e63;background:#041c1f66;
+ padding:1.6cqw 1cqw;font-size:clamp(12px,3.42cqw,16px);
+}
+.draft.ascend .card{--medal:#a4681c}
+@media(max-height:710px){
+ .draft .popup{padding-block:15px}
+ .draft #summary .slots{--tile:clamp(24px,8cqw,33px);margin-bottom:10px}
+ .draft .card:not(.forgeLink){min-height:82px;--dial:clamp(40px,13.7cqw,56px);padding-block:8px}
+ .draft .card>span{row-gap:3px}
+}
+
+/* Victory slip. The header reuses the dispatched witch and the district art. */
+.cleared .popup{
+ --edge:4cqw;--banner:clamp(114px,19cqh,205px);
+ padding:0 var(--edge) clamp(8px,1.6cqh,18px);background:var(--page);
+ border:1px solid #e9c486;border-radius:3px;color:var(--ink);
+ box-shadow:0 0 0 3px #291d13,0 15px 40px #080505b8,inset 0 0 0 4px #fbe9c1,inset 0 0 0 5px #8d623d82;
+}
+.cleared #eyebrow{
+ position:absolute;display:flex;z-index:1;top:calc(var(--banner)*.23);left:6.5%;
+ color:#ffe6a5;letter-spacing:.04em;font:700 clamp(13px,3.7cqw,19px) var(--serif);text-shadow:0 1px 4px #100805;
+}
+.cleared #eyebrow:before,.cleared #eyebrow:after,.cleared #heading:before,.cleared #heading:after{display:none}
+.cleared #heading{
+ position:relative;isolation:isolate;height:var(--banner);justify-content:start;
+ padding:5cqw 0 0 6cqw;margin:0 calc(-1 * var(--edge)) 0;
+ color:#fff3d8;font:700 clamp(23px,6.6cqw,34px) var(--serif);
+ text-shadow:0 2px 6px #180d08;letter-spacing:-.02em;
+}
+.clearScene{
+ position:absolute;inset:0;overflow:hidden;z-index:-1;
+ background:linear-gradient(90deg,#0d101785,#160b080b),var(--districts) 50% var(--location) / auto 508% no-repeat,#191514;
+ border-bottom:3px solid #b28349;
+}
+.clearScene img{
+ position:absolute;width:107%;left:78%;top:50%;transform:translate(-63%,-38%);
+ mask:linear-gradient(90deg,transparent 34%,#000 53%);height:auto;
+}
+.clearScene:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#1b0d07aa,transparent 27%),linear-gradient(90deg,#0b0e157a,transparent 68%)}
+.seal{
+ flex:none;width:18cqw;aspect-ratio:1;margin:-1.2cqw -.7cqw -1.2cqw 1cqw;
+ background:url("seal.webp") center / contain no-repeat;transform:rotate(-10deg);mix-blend-mode:multiply;
+}
+@media(prefers-reduced-motion:no-preference){
+ .cleared .seal{animation:stampReport .34s .12s backwards}
+ @keyframes stampReport{
+   0%{opacity:0;transform:translate(-4px,-24px) rotate(-23deg) scale(1.8)}
+   58%{opacity:1;transform:rotate(-10deg) scale(.9)}
+   82%{transform:rotate(-10deg) scale(1.05)}
+ }
+}
+.cleared #summary{color:#523a25;display:flex;flex-direction:column}
+.cleared .runStats{
+ order:-3;background:none;border-bottom:1px solid #97774d6b;
+ padding:1.05cqh 0;color:#674e33;border-radius:0;
+}
+.cleared .runStats b{font:700 clamp(16px,4.75cqw,24px)/1.18 Georgia,serif;font-variant-numeric:tabular-nums}
+.cleared .rewardTotal{order:-2;justify-content:space-between;gap:1.8cqw;margin:1.55cqh 0;color:var(--ink);font:700 clamp(14px,4.15cqw,21px) var(--serif)}
+.cleared .rewardTotal small{color:#674e33;font-size:clamp(12px,3.35cqw,16px)}
+.cleared .rewardTotal .money{color:#88400e;font:700 clamp(17px,5.1cqw,24px) Georgia}
+.cleared #summary .wonItem{
+ order:-1;position:relative;gap:2.6cqw;margin:0 0 2.2cqh;padding:3.2cqw 2.4cqw;
+ background:linear-gradient(90deg,#f6db985c,#fff8dfaa 38%,#f3cf7959);border:0;border-block:3px double #ac7c40;
+ border-radius:0;color:var(--ink);
+}
+.wonItem .lootInfo{min-width:0;line-height:1.35;font-size:clamp(14px,4cqw,19px)}
+.wonItem .lootInfo em{font-size:clamp(12px,3.2cqw,16px)}
+.wonItem .lootInfo small{font-size:clamp(12px,3.4cqw,17px);color:#463424;overflow-wrap:anywhere}
+.wonItem .lootIcon{width:clamp(48px,15cqw,74px);border-radius:4px}
+.wonItem .lootInfo b{color:var(--green)}
+.wonItem .lootInfo>b{color:var(--ink);font-family:var(--serif)}
+.wonItem .lootInfo .lower{color:var(--red)}
+.equipPrize{
+ flex:none;min-height:44px;min-width:16.5cqw;padding:1.5cqw 2cqw;
+ font:700 clamp(13px,3.66cqw,18px) var(--serif);background:#205145;color:#ffedc9;
+ border:1px solid #1f4338;box-shadow:inset 0 0 0 2px #28564b,inset 0 0 0 3px #d6bd8299;
+}
+.equippedPrize .equipPrize{background:#f2e2bf;color:#20483e;box-shadow:none}
+.equippedPrize .lootInfo small{color:#15564b;font-weight:bold}
+.cleared #summary .slots{margin-bottom:0;--tile:clamp(25px,8.8cqw,42px)}
+.cleared .slots .passive:before{background:#96815a77}
+.cleared .slot:empty{background:#c9b58855;color:#8c754f;border-color:#9b8055}
+.cleared .allies{margin:1.4cqh 0 .65cqh;color:var(--ink);font-weight:600}
+.cleared .duoStatus{color:var(--green);margin:0}
+.cleared #options{display:flex;flex-wrap:wrap;align-items:center;gap:6px 0;border-top:1px solid #a075435e;padding-top:1.8cqh}
+.cleared #options .primary{
+ width:100%;border-radius:1px;gap:2.6cqw;
+ background:linear-gradient(105deg,#82251c,#a43420 52%,#82251c);
+ box-shadow:inset 0 0 0 3px #922e1e,inset 0 0 0 4px #edb181b3,0 2px 4px #4021053b;
+}
+.cleared #options .primary:before{display:none}
+.cleared #options .primary:after{
+ content:"";width:1.2em;height:.6em;background:currentColor;
+ clip-path:polygon(0 42%,78% 42%,58% 0,71% 0,100% 50%,71% 100%,58% 100%,78% 58%,0 58%);
+}
+.cleared #options button:not(.primary){
+ flex:1;border:none;min-height:44px;color:#553920;font:700 clamp(12px,3.55cqw,17px) var(--serif);
+ background:transparent;padding:0;
+}
+.cleared #options button:nth-child(n+3){background:linear-gradient(#966a3d66,#966a3d66) left center / 1px 1.2em no-repeat}
+.cleared #options button:enabled:hover,.equipPrize:hover{filter:brightness(1.15);text-decoration:underline}
+.cleared button:focus-visible{outline-color:#106858}
+@media(max-height:710px){
+ .cleared .popup{--banner:clamp(84px,16.5cqh,118px);padding-bottom:5px}
+ .cleared .runStats{padding-block:5px}
+ .cleared .rewardTotal{margin:8px 0}
+ .cleared #summary .wonItem{padding:7px 6px;margin-bottom:10px}
+ .cleared #summary .slots{--tile:clamp(24px,8cqw,33px)}
+ .cleared #options{margin-top:8px;padding-top:9px;gap:2px 0}
+ .cleared .allies{margin:8px 0 3px}
+}
+@media(max-height:460px){
+ .draft .popup,.cleared .popup{max-height:98%}
+ .draft #heading{font-size:21px;margin:0 0 7px}
+ .draft .card:not(.forgeLink){min-height:62px;--dial:36px;padding-block:6px}
+ .draft .card b{font-size:15px}
+ .draft .card small,.draft .pathHint{font-size:12px}
+ .draft .card>span{row-gap:0}
+ .draft #options,.draft #summary .slots,.draft #actions{margin:4px auto;gap:5px}
+ .cleared .popup{--banner:70px}
+ .cleared .seal{width:12cqw}
+ .cleared #eyebrow{font-size:12px;top:9px}
+ .cleared #heading{font-size:21px}
+ .cleared .runStats{padding:7px 0 4px;font-size:11px}
+ .cleared .runStats b{font-size:14px}
+ .cleared .rewardTotal{margin:4px 0}
+ .cleared #summary .wonItem{margin-bottom:6px;padding-block:3px}
+ .cleared .wonItem .lootIcon{width:38px}
+ .cleared #summary .slots{--tile:23px}
+ .cleared .allies{margin:5px 0 2px}
+ .cleared .allies canvas{width:21px}
+ .cleared #options{padding-top:5px;margin-top:4px}
+}
