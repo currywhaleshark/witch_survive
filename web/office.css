@@ -243,14 +243,6 @@
 #desk .lootInfo em{font-size:clamp(11px,3.15cqw,15px)}
 #desk .lootInfo small,.engraving small{display:block;color:var(--muted);font-size:clamp(12px,3.4cqw,16px);font-weight:500;margin-top:3px;line-height:1.42}
 #desk .lootRow strong{font-size:clamp(11px,3.1cqw,15px);color:var(--red)}
-.equipped{gap:1cqw}
-.equipped button{min-width:0;flex:1;padding:0}
-.equipped .lootIcon{width:100%}
-.equipped .lootIcon small{font-size:clamp(9px,2.65cqw,12px)}
-.equipped [aria-pressed=true]>span{outline:2px solid var(--red)}
-#desk .equipped .vacant{background:#b3966129;border:1px dashed #907856;box-shadow:none}
-.vacant canvas{filter:grayscale(1) sepia(1) brightness(.6);opacity:.52;mix-blend-mode:multiply}
-.equipped button>small{display:block;margin-top:6px;font-size:clamp(10px,3.12cqw,14px)}
 .inspection{padding:10px 3%;margin-top:2cqh;background:#fff9e783;border-block:2px solid #775a37a3}
 #desk .inspection .lootRow{border:none;padding:3px 0}
 .inspection .pair{margin-top:10px}
@@ -567,4 +559,167 @@
 @container (height < 145px){
  #desk .drawPage[data-view=single] .lootIcon{--size:min(21cqw,34cqh)}
  #desk .drawPage[data-view=single] .lootRow{gap:3cqh;padding:2cqh}
+}
+
+/* Kalla's workbench. Only the equipment list scrolls. */
+#office[data-staff=kalla]{--gap:clamp(5px,1cqh - var(--safe)*.035,12px)}
+#office[data-staff=kalla] #desk{flex:1 0 0;min-height:min-content}
+#office[data-staff=kalla] .crew button{min-height:44px;gap:1.4cqw;flex-direction:row;padding:0}
+#office[data-staff=kalla] .crew canvas{width:clamp(30px,5cqh,53px)}
+#office[data-staff=kalla] .crew [aria-pressed=true]:after{display:none}
+.equipped{flex:none;gap:0;margin-inline:-2cqw}
+.equipped button{
+ flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:5px;padding:3px 0;color:#eedbb3;font:700 clamp(11px,3.15cqw,15px)/1.25 var(--serif);
+}
+#desk .equipped .lootIcon{
+ width:min(88%,5.6cqh);border-radius:4px;box-shadow:0 1px 3px #040a0a,inset 0 0 0 2px #151814;
+}
+.equipped .lootIcon small{font-size:clamp(10px,2.7cqw,13px)}
+.equipped button>small{font-size:inherit}
+#desk .equipped .vacant{background:#0a2121a6;border:1px solid #ba9d67a1}
+.vacant canvas{filter:grayscale(1) sepia(.9) brightness(1.35);opacity:.58}
+#desk .equipped button[aria-pressed=true]{background:none;color:#ffdf98}
+#desk .equipped [aria-pressed=true] .lootIcon{
+ border-color:#ffedbc;box-shadow:0 0 0 1px #64280c,0 0 0 3px #ffd479,0 0 12px #ffdc7766;
+}
+#desk .inspection.bookPage{
+ flex:none;display:flex;gap:3.6cqw;margin:0;padding:clamp(10px,1.65cqh,19px) 4.3cqw;
+}
+#desk .inspection.bookPage .lootIcon{
+ width:clamp(42px,min(16cqw,7.8cqh),78px);border-radius:50%;border:2px solid #efd498;
+ box-shadow:0 0 0 1px #562c15,0 0 0 3px #f3cf81,0 0 0 4px #906330ba,0 4px 8px #6a3b1540;
+}
+#desk .inspection.bookPage canvas{width:87%;height:87%}
+.inspection.bookPage .lootInfo{font:700 clamp(17px,4.85cqw,25px)/1.2 var(--serif)}
+#desk .forgeMeta{display:flex;align-items:center;gap:1.8cqw;color:var(--green);margin-bottom:.55cqh}
+#desk .forgeMeta em,.forgeMeta span{font:700 clamp(12px,3.45cqw,17px)/1.2 var(--serif);margin:0}
+.forgeStat{margin-top:.6cqh;font-size:clamp(13px,3.8cqw,19px);font-variant-numeric:tabular-nums}
+.forgeStat span{color:var(--green);white-space:nowrap}
+.forgeStat .lower{color:var(--red)}
+#desk .gearBag{
+ flex:1 0 94px;display:flex;flex-direction:column;align-items:stretch;
+ padding:5px 2.8cqw 6px;gap:0;min-height:94px;
+}
+.bagBar{
+ flex:none;display:flex;align-items:center;gap:2.6cqw;
+ padding-inline:1cqw;min-height:clamp(34px,5.1cqh,54px);
+ font:700 clamp(14px,4cqw,21px) var(--serif);color:#59381c;border-bottom:1px solid #97632f91;
+}
+.bagBar:before{content:"";width:7px;height:7px;rotate:45deg;background:#9e492c;box-shadow:0 0 0 2px #f7dea5,0 0 0 3px #a77239}
+.bagBar span:nth-child(2),.bagBar .textAction{margin-left:auto;font-size:clamp(12px,3.5cqw,17px)}
+.bagBar .textAction{min-height:44px;padding:0 .5cqw 0 2cqw;text-decoration:underline;text-underline-offset:3px}
+.gearBag .lootList{
+ flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+ scrollbar-width:thin;scrollbar-color:#97673099 transparent;container-type:size;
+}
+#desk .gearBag .lootRow{
+ min-height:clamp(54px,12.6cqw + 18px,82px);padding:6px 2.3cqw;gap:3.1cqw;
+}
+#desk .gearBag .lootRow:last-child{border-bottom:none}
+#desk .gearBag .lootRow:focus-visible,.bagBar .textAction:focus-visible{outline:2px solid var(--red);outline-offset:-3px}
+#desk .gearBag .lootRow:hover{background-color:#ffe6a659}
+#desk .gearBag [aria-pressed=true]{
+ background:linear-gradient(100deg,#eec16a73,#fbe7a488);box-shadow:inset 3px 0 var(--red);
+}
+#desk .gearBag .lootIcon{width:clamp(37px,12.8cqw,54px);border-radius:50%}
+#desk .gearBag .lootInfo{font:700 clamp(14px,4.5cqw,20px)/1.34 var(--serif)}
+#desk .gearBag .lootInfo em{font-size:clamp(11px,3.5cqw,15px)}
+#desk .gearBag .lootInfo small{font-size:clamp(12px,3.9cqw,17px);margin-top:2px}
+#desk .gearBag .lootRow strong{font:700 clamp(12px,3.7cqw,17px) var(--serif);color:#674628}
+#desk .gearBag .better strong{color:var(--green)}
+#desk .gearBag .lower strong{color:var(--red)}
+#desk .gearBag :is(.lower,.better) strong{font-family:Georgia,"Malgun Gothic",sans-serif;font-size:clamp(13px,4.1cqw,18px)}
+#desk .gearBag:has(.textAction:not([hidden])) .lootSlot{display:none}
+.emptyBag{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;gap:4cqh;
+ font:700 clamp(14px,4.15cqw,20px) var(--serif);color:var(--muted);text-align:center;
+}
+.emptyBag:before{
+ content:"";width:min(30cqw,39cqh);aspect-ratio:1;border-radius:50%;
+ background:var(--ink-sheet) 35.8% 90% / 557.33% no-repeat,radial-gradient(ellipse at bottom,#9e5228,#4b2719 67%);
+ background-blend-mode:screen,normal;border:2px solid #fbd78c;
+ box-shadow:0 0 0 1px #734420,0 0 0 4px #f4d48c,0 0 0 5px #925e2e9c,0 7px 12px #53261033;
+}
+.emptyBag button{width:62%;min-height:44px;border-radius:3px}
+@container (height < 165px){
+ .emptyBag:before{display:none}
+ .emptyBag{gap:7px;flex-direction:row;font-size:12px}
+ .emptyBag button{font-size:13px;width:43%;flex:none}
+}
+.forgeFuel{
+ display:flex;align-items:center;justify-content:center;gap:2.5cqw;padding:4px 3cqw;min-height:clamp(48px,7.2cqh,78px);
+ text-align:center;color:#f6e1ba;font:700 clamp(13px,3.9cqw,19px)/1.25 var(--serif);
+ border:1px solid #b28251;border-radius:3px;background:#081b1cc4;
+}
+#desk .forgeFuel .lootIcon{width:clamp(36px,5.4cqh,53px)}
+.forgeFuel:has(strong){background:linear-gradient(100deg,#3f1f1a,#6c2616);border-color:#dc966a}
+.forgeFuel span:not(.lootIcon){text-align:left;flex:1}
+.forgeFuel strong{color:#ffd09b;font-size:.9em}
+.forgeActions{flex:none}
+#desk .forgeActions button{min-height:clamp(44px,6.7cqh,68px);font:700 clamp(14px,4.5cqw,22px)/1.25 var(--serif);border-radius:4px}
+#desk .forgeActions .minorAction:enabled{
+ background:linear-gradient(#fff0c5,#e9ba69);color:#342113;border:1px solid #f6cc76;
+ box-shadow:inset 0 0 0 3px #f4cd87,inset 0 0 0 4px #97642f,0 3px 6px #0004;
+}
+#desk .forgeActions button:disabled{
+ background:#0e2929;border:1px solid #928468;color:#c9c5b0;box-shadow:inset 0 0 0 3px #102e2c;
+}
+@media(prefers-reduced-motion:no-preference){
+ .inspection.bookPage .lootIcon,.forgeFuel .lootIcon{animation:rise .17s ease-out}
+}
+@media(max-height:730px){
+ #office[data-staff=kalla] .crew canvas{width:30px}
+ #desk .inspection.bookPage{padding-block:10px}
+ #desk .inspection.bookPage .lootInfo{font-size:clamp(15px,4.5cqw,20px)}
+ .equipped button{padding-block:1px;gap:4px}
+ .bagBar{min-height:30px}
+ #desk .gearBag .lootRow{min-height:48px;padding-block:4px}
+ #desk .gearBag .lootIcon{width:35px}
+}
+@media(max-height:600px){
+ #office[data-staff=kalla]{--gap:4px}
+ #office[data-staff=kalla] #staff{min-height:80px}
+ #desk .inspection.bookPage{padding-block:9px}
+ #desk .forgeMeta{margin-bottom:2px}
+ .forgeStat{margin-top:2px}
+}
+@media(max-height:510px) and (min-width:550px){
+ #office[data-staff=kalla] #officeScroll{
+  grid-template-rows:auto minmax(0,1fr) 44px;grid-template-areas:"staff slots" "staff bag" "party bag";
+ }
+ #office[data-staff=kalla] #officeScroll:has(.inspection:not([hidden])){
+  grid-template-rows:auto auto minmax(0,1fr) 44px;grid-template-areas:"staff slots" "staff item" "party bag" "go bag";
+ }
+ #office[data-staff=kalla] #officeScroll:has(.equipped[hidden]){
+  grid-template-rows:auto minmax(0,1fr) auto 44px;grid-template-areas:"staff item" "staff bag" "fuel bag" "go bag";
+ }
+ #office[data-staff=kalla] .crew button{flex-direction:column;gap:1px;font-size:11px}
+ #office[data-staff=kalla] .crew canvas{width:26px}
+ .equipped{grid-area:slots;margin-inline:0}
+ #desk .equipped .lootIcon{width:min(88%,9cqh)}
+ #desk .inspection.bookPage{grid-area:item;padding:8px 12px;gap:11px}
+ #desk .inspection.bookPage .lootInfo{font-size:15px}
+ #desk .inspection.bookPage .lootIcon{width:40px}
+ #desk .forgeMeta,.forgeStat{font-size:12px;margin:1px 0}
+ #desk .forgeMeta em,.forgeMeta span{font-size:12px}
+ #desk .gearBag{grid-area:bag;min-height:0;padding:4px 8px 6px}
+ #desk .gearBag .lootRow{min-height:44px;padding:3px 5px;gap:8px}
+ #desk .gearBag .lootInfo{font-size:14px}
+ #desk .gearBag .lootInfo small{font-size:12px;margin-top:1px;line-height:1.25}
+ #desk .gearBag .lootRow strong,#desk .gearBag .lootInfo em{font-size:11.5px}
+ #desk .gearBag .lootIcon{width:34px}
+ .forgeFuel{grid-area:fuel;gap:6px;padding:3px 4px;font-size:12px}
+ .forgeActions{grid-area:go;gap:4px}
+ #desk .forgeActions button{height:44px;min-height:44px;font-size:13px;padding:0}
+ #desk .forgeActions #feed{flex:1.45}
+}
+@media(max-height:359px) and (min-width:550px){
+ #desk .inspection.bookPage{padding-block:6px}
+ .equipped button{gap:2px;padding:0;min-height:44px}
+}
+@container (height < 100px){
+ #desk .gearBag .lootRow{padding:3px;gap:6px;min-height:44px}
+ #desk .gearBag .lootInfo{font-size:13px;line-height:1.22}
+ #desk .gearBag .lootInfo small{margin-top:1px;line-height:1.2}
 }

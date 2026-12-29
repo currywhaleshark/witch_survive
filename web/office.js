@@ -32,7 +32,7 @@ function socketLine(skill){
  const id=profile.campaign.sockets[skill];
  return id?'<small class="inscription">'+pieceText(id)+'</small>':'';
 }
-function stockIcon(parent,value){
+function stockIcon(parent,value,showLevel=true){
  const piece=typeof value==='string',entry=piece?namePieces[value]:equipBases[value.base];
  const tile=entry.tile,rank=piece?entry.rank:value.rank;
  const icon=ui(parent,'span','lootIcon');
@@ -43,7 +43,7 @@ function stockIcon(parent,value){
    const c=ui(icon,'canvas');c.width=c.height=96;
    c.getContext('2d').drawImage(img.stock,tile%16*96,Math.floor(tile/16)*96,96,96,0,0,96,96);
  }
- if(!piece&&value.lv)ui(icon,'small','','Lv.'+value.lv);
+ if(showLevel&&!piece&&value.lv)ui(icon,'small','','Lv.'+value.lv);
  icon.setAttribute('aria-hidden','true');
  return icon;
 }
@@ -80,7 +80,7 @@ function openOffice(id,line,portrait=id){
  const entering=state!=='office'||$('office').dataset.staff!==id;
  if(state!=='office'){game=null;switchTo('office')}
  $('office').dataset.staff=id;
- $('office').classList.toggle('bookOffice',id==='kang'||id==='porta');
+ $('office').classList.toggle('bookOffice',id==='kang'||id==='porta'||id==='kalla');
  if(entering)soundtrack.greet(id);
  const [name,title]=offices[id];
  $('officeTitle').textContent=title;
@@ -292,73 +292,160 @@ function drawDesk(kind='gear',results=[]){
  render(results);
 }
 
-function workbench(item=null,slot='',feeding=false,mat=null,notice=''){
- const c=profile.campaign,bag=c.bag;
- const desk=openOffice('kalla',notice||(feeding?'같은 등급 장비 1개를 골라. 재료는 사라져.':'장비를 5레벨까지 키우면 무료로 승급시켜 줄게.'));
- const equipped=bag.filter(x=>x.who===selected);
- if(!feeding){
-   crew(desk,()=>workbench());
-   section(desk,'착용 장비',equipped.length+' / 7');
-   const row=ui(desk,'div','equipped');
-   for(const [key,label] of Object.entries(equipSlots)){
-     const worn=equipped.find(x=>equipBases[x.base].slot===key);
-     const b=press(row,'','',()=>workbench(worn||null,key));
-     b.dataset.slot=key;
-     b.setAttribute('aria-pressed',key===slot);
-     if(worn)stockIcon(b,worn);
-     else{
-       const base=Object.keys(equipBases).find(id=>equipBases[id].slot===key);
-       stockIcon(b,{base,rank:0}).classList.add('vacant');
-     }
-     b.setAttribute('aria-label',label+' · '+(worn?equipBases[worn.base].name:'비어 있음'));
-     ui(b,'small','',key==='medium'?'매개체':key==='head'?'머리':label);
-   }
+function kallaLine(item,slot,feeding,mat,count){
+ if(feeding){
+   if(!count)return '이런, 같이 녹일 게 없구먼. 같은 등급으로 하나만 더 가져와라!';
+   if(mat)return '이 녀석을 녹이면 도로 못 꺼낸다! 자, 풀무를 좀 더 밟아 볼까?';
+   return '같은 등급으로 딱 하나만 골라 봐라. 그놈을 녹여서 이 녀석을 벼려 주마!';
  }
- if(item){
-   const base=equipBases[item.base],max=item.lv===gearLimit,final=max&&item.rank===3;
-   const other=item.who&&item.who!==selected,wrong=base.owner&&base.owner!==selected;
-   const pane=ui(desk,'div','inspection');
-   lootRow(pane,item,null,item.who?friends[item.who].name+' 착용':base.owner?friends[base.owner].name+' 전용':'공용');
-   const prev=equipped.find(x=>equipBases[x.base].slot===base.slot&&x!==item);
-   if(feeding||max&&!final){
-     const next=max?{...item,rank:item.rank+1,lv:1}:{...item,lv:item.lv+1};
-     ui(pane,'p','upgradeLine','→ '+equipRanks[next.rank]+' Lv.'+next.lv+'　'+gearLabel(next));
-   }else if(prev&&!wrong&&!other)ui(pane,'p','upgradeLine','착용 중　'+prev.lv+'레벨 · '+gearLabel(prev));
-   if(feeding&&mat)lootRow(pane,mat,null,'소모 예정');
-   const actions=ui(pane,'div','pair');
+ if(!item){
+   if(slot)return count?'어디, 네 손에 맞는 놈부터 골라 봐라! 나머진 이 칼라가 손봐 주마.':
+     '이 자린 비었구먼. 포르타한테 쓸 만한 게 들어왔나 물어 봐라!';
+   return count||profile.campaign.bag.some(x=>x.who===selected)?
+     '하하! 어서 와라, 꼬마 마녀! 마침 쇠 벼리기 딱 좋게 불이 올랐구먼!':
+     '하하! 어서 와라, 꼬마 마녀! 포르타한테서 장비를 받아 오면 내가 손봐 주마!';
+ }
+ const owner=equipBases[item.base].owner;
+ if(owner&&owner!==selected)return '이건 '+friends[owner].name+' 손에 맞춰 벼린 거다. 아무리 탐나도 주인이 따로 있지!';
+ if(item.lv===gearLimit)return item.rank===equipRanks.length-1?
+   '하하! 이만하면 내 망치도 쉴 때가 됐구먼. 더는 손댈 데가 없다!':
+   '허, 벌써 '+gearLimit+'레벨이냐? 약속대로 승급은 이 칼라가 거저 해 주마!';
+ if(item.who)return '제법 손에 익었나 보구먼! '+gearLimit+'레벨까지 벼리면 승급은 거저 해 주마!';
+ return '어디 보자, 쇳결이 썩 괜찮구먼! 네 손에 맞게 한 번 더 벼려 볼까?';
+}
+function workbench(item=null,slot='',feeding=false,mat=null){
+ const bag=profile.campaign.bag,desk=openOffice('kalla','');
+ const party=crew(desk,()=>{item=worn(slot);refresh()});
+ party.setAttribute('role','group');party.setAttribute('aria-label','장비를 쓸 마녀');
+ const rack=ui(desk,'div','equipped');
+ rack.setAttribute('role','group');rack.setAttribute('aria-label','착용 장비');
+ const worn=key=>bag.find(x=>x.who===selected&&equipBases[x.base].slot===key);
+ for(const [key,label] of Object.entries(equipSlots)){
+   const b=press(rack,'','',()=>{slot=key;item=worn(key);refresh()});
+   b.dataset.slot=key;
+   ui(b,'small','',key==='medium'?'매개체':key==='head'?'머리':label);
+ }
+ const pane=ui(desk,'div','inspection bookPage');
+ pane.setAttribute('role','status');
+ const inventory=ui(desk,'div','gearBag bookPage');
+ const bar=ui(inventory,'div','bagBar'),count=ui(bar,'span'),outfit=ui(bar,'span');
+ const all=press(bar,'textAction','전체 보기',()=>{slot='';item=null;refresh();rack.firstChild.focus({preventScroll:true})});
+ const rows=ui(inventory,'div','lootList');
+ let list=[];
+ const fuel=ui(desk,'div','forgeFuel');
+ fuel.setAttribute('role','status');
+ const actions=ui(desk,'div','pair forgeActions');
+ const wearButton=press(actions,'minorAction','',()=>{
+   if(!desk.contains(actions))return;
    if(feeding){
-     press(actions,'minorAction','취소',()=>workbench(item,slot));
-     const b=press(actions,'goldAction','재료 소모 · 강화',()=>{
-       if(!improve(item,mat))return;
-       sfx('forge');workbench(item,slot,false,null,'강화 완료! '+base.name+' · Lv.'+item.lv);
-     },!mat);
-     b.id='feed';
-   }else{
-     const b=press(actions,'minorAction',item.who===selected?'장착 해제':other?'착용 중':wrong?'전용 장비':prev?'교체':'장착',()=>{
-       if(wear(item,selected)){sfx('wear');workbench(item,slot)}
-     },!!other||!!wrong);
-     b.id='wear';
-     press(actions,'goldAction',final?'최대 강화':max?'무료 승급':'장비 강화',()=>{
-       if(!max)return workbench(item,slot,true);
-       if(improve(item)){sfx('promote');workbench(item,slot,false,null,equipRanks[item.rank]+' 등급으로 승급했어!')}
-     },final).id='temper';
+     feeding=false;mat=null;refresh();temper.focus({preventScroll:true});
+   }else if(wear(item,selected)){
+     sfx('wear');refresh(item.who?'어디 한번 움직여 봐라, 꼬마 마녀! 몸에 착 감기지 않느냐?':
+       '벗어 둔 장비는 가방에 챙겨 놨다. 또 손볼 놈이 있느냐?');
    }
+ });
+ const temper=press(actions,'goldAction','',()=>{
+   if(!desk.contains(actions))return;
+   if(!feeding&&item.lv<gearLimit){
+     feeding=true;refresh();
+     (rows.querySelector('[data-item]')||wearButton).focus({preventScroll:true});
+     return;
+   }
+   if(!improve(item,mat))return;
+   sfx(feeding?'forge':'promote');
+   const line=feeding?(item.lv===gearLimit&&item.rank<equipRanks.length-1?
+     '들리느냐, 이 맑은 소리! '+gearLimit+'레벨이다. 내친김에 승급까지 거저 해 주마!':
+     '됐다! '+item.lv+'레벨이다. 쇠가 아주 맑게 우는구먼!'):
+     '으하하! '+equipRanks[item.rank]+' 등급으로 올라갔다! 어때, 불꽃 빛깔부터 다르지?';
+   feeding=false;mat=null;refresh(line);
+ });
+ function refresh(line){
+   party.hidden=rack.hidden=feeding;
+   for(const b of party.children)b.setAttribute('aria-pressed',b.dataset.witch===selected);
+   let equipped=0;
+   for(const b of rack.children){
+     const key=b.dataset.slot,x=worn(key);
+     if(x)equipped++;
+     b.setAttribute('aria-pressed',key===slot);
+     b.setAttribute('aria-label',equipSlots[key]+' · '+(x?equipBases[x.base].name+' '+gearLabel(x):'비어 있음'));
+     const base=Object.keys(equipBases).find(id=>equipBases[id].slot===key);
+     b.querySelector('.lootIcon')?.remove();
+     const icon=stockIcon(b,x||{base,rank:0});
+     icon.classList.toggle('vacant',!x);b.prepend(icon);
+   }
+   list=bag.filter(x=>feeding?canFeed(item,x):!x.who&&(!slot||equipBases[x.base].slot===slot));
+   list.sort((a,b)=>feeding?a.lv-b.lv:b.rank-a.rank||b.lv-a.lv);
+   count.textContent=(feeding?equipRanks[item.rank]+' 재료':slot?equipSlots[slot]:'장비 가방')+' '+list.length+'개';
+   outfit.hidden=!!slot||feeding;all.hidden=!slot||feeding;
+   outfit.textContent='착용 '+equipped+' / '+rack.childElementCount;
+   rows.replaceChildren();rows.scrollTop=0;
+   if(!list.length){
+     const empty=ui(rows,'div','emptyBag');
+     ui(empty,'span','',feeding?'같은 등급의 미착용 장비가 없습니다':slot?'가방에 '+equipSlots[slot]+' 없음':'가방에 장비가 없습니다');
+     press(empty,'minorAction','장비 뽑기  ›',()=>drawDesk());
+   }
+   for(const x of list){
+     const base=equipBases[x.base],current=worn(base.slot);
+     const wrong=base.owner&&base.owner!==selected;
+     const delta=current?gearValue(x)-gearValue(current):0;
+     const compare=delta?(delta>0?'▲ ':'▼ ')+Math.abs(delta)+(gearAmount(x).endsWith('%')?'%':''):'동일';
+     const hint=feeding?'선택 ›':wrong?friends[base.owner].name+' 전용':current?compare:'장착 가능';
+     const row=lootRow(rows,x,()=>{
+       if(feeding)mat=x;else item=x;
+       inspect();
+     },hint);
+     row.dataset.item=x.uid;
+     if(!feeding&&!wrong&&delta)row.classList.add(delta>0?'better':'lower');
+   }
+   inspect(line);
  }
- const list=bag.filter(x=>feeding?canFeed(item,x):!x.who&&(!slot||equipBases[x.base].slot===slot));
- list.sort((a,b)=>feeding?a.lv-b.lv:b.rank-a.rank||b.lv-a.lv);
- const heading=section(desk,feeding?'강화 재료':slot?equipSlots[slot]:'장비 가방',list.length+'개');
- if(slot&&!feeding)press(heading,'textAction','전체 보기',()=>workbench());
- if(!list.length){
-   ui(desk,'p','empty',feeding?equipRanks[item.rank]+' 등급 미착용 장비 없음':slot?'보관 중인 '+equipSlots[slot]+' 없음':'보관 중인 장비 없음');
-   press(desk,'minorAction','장비 뽑기  ›',()=>drawDesk());
+ // Keep the bag and its scroll position intact when inspecting another item.
+ function inspect(line){
+   const active=feeding?mat:item;
+   for(const row of rows.querySelectorAll('[data-item]')){
+     const picked=Number(row.dataset.item)===active?.uid;
+     row.setAttribute('aria-pressed',picked);
+     if(feeding)row.querySelector('strong').textContent=picked?'선택됨':'선택 ›';
+   }
+   $('speech').textContent=line||kallaLine(item,slot,feeding,mat,list.length);
+   pane.hidden=actions.hidden=!item;
+   fuel.hidden=!feeding||!list.length;
+   if(!item)return;
+   const base=equipBases[item.base],prev=worn(base.slot),max=item.lv===gearLimit;
+   const final=max&&item.rank===equipRanks.length-1;
+   const other=item.who&&item.who!==selected,wrong=base.owner&&base.owner!==selected;
+   const compare=prev&&prev!==item&&!other&&!wrong;
+   const next=feeding?{...item,lv:item.lv+1}:max&&!final?{...item,rank:item.rank+1,lv:1}:null;
+   pane.replaceChildren();
+   stockIcon(pane,item,false);
+   const info=ui(pane,'div','lootInfo');
+   const meta=ui(info,'div','forgeMeta');
+   ui(meta,'em','',equipRanks[item.rank]+' Lv.'+item.lv).style.color=gradeInk[item.rank];
+   if(next)ui(meta,'span','','→ '+(max?equipRanks[next.rank]+' ':'')+'Lv.'+next.lv);
+   else ui(meta,'span','',item.who?friends[item.who].name+' 착용':base.owner?friends[base.owner].name+' 전용':'공용');
+   ui(info,'b','',base.name);
+   const stat=ui(info,'div','forgeStat');
+   stat.textContent=gearLabel(!next&&compare?prev:item);
+   if(next||compare){
+     const to=next||item;
+     ui(stat,'span',!next&&gearValue(to)<gearValue(prev)?'lower':'',' → '+gearAmount(to));
+   }
+   wearButton.id=feeding?'cancelFeed':'wear';
+   wearButton.textContent=feeding?'취소':item.who===selected?'장착 해제':other?'착용 중':wrong?'전용 장비':compare?'교체':'장착';
+   if(compare&&!feeding&&next)wearButton.textContent+=' ('+gearAmount(prev)+' → '+gearAmount(item)+')';
+   wearButton.disabled=!feeding&&!!(wrong||other);
+   temper.id=feeding?'feed':'temper';
+   temper.textContent=feeding?'재료 소모 · 강화':final?'최대 강화':max?'무료 승급':'장비 강화';
+   temper.disabled=feeding?!mat:final;
+   fuel.replaceChildren();
+   if(feeding){
+     if(mat){
+       stockIcon(fuel,mat);ui(fuel,'span','',equipBases[mat.base].name);ui(fuel,'strong','','소모 예정');
+     }else fuel.textContent='녹일 장비 1개를 선택하세요';
+   }
+   rows.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
  }
- const rows=ui(desk,'div','lootList');
- for(const x of list){
-   const b=equipBases[x.base],active=feeding?x===mat:x===item;
-   const row=lootRow(rows,x,()=>feeding?workbench(item,slot,true,x):workbench(x,slot),
-     active?'선택됨':feeding?'선택 ›':b.owner?friends[b.owner].name+' 전용':'공용');
-   row.dataset.item=x.uid;row.setAttribute('aria-pressed',active);
- }
+ refresh();
 }
 function resonance(skill=selected,focus=null,notice=''){
  const c=profile.campaign,old=c.sockets[skill],book=weaponBook[skill];

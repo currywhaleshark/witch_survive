@@ -156,7 +156,7 @@
 }
 #title .seal{flex-shrink:1;width:min(15cqw,var(--sheetHeight) * .7);margin:0;opacity:.85}
 #start{justify-content:space-evenly}
-#start,#dispatch:enabled,.drawActions [data-roll="5"]:enabled{
+#start,#dispatch:enabled,.drawActions [data-roll="5"]:enabled,.forgeActions .goldAction:enabled{
  display:flex;align-items:center;position:relative;
  height:clamp(46px,min(14.6cqw,7cqh),74px);padding:0 3%;border:1px solid #ffde95;border-radius:5px;
  color:#fff2cc;text-shadow:0 1px 2px #5d190c;
