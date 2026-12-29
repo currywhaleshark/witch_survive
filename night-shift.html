@@ -7149,7 +7149,10 @@ function treasure(type,n,levels){
 }
 function openBox(p){
  const g=game,royal=p.type==='royal',levels={};
- if(p.final&&g.victory)g.victory.collected=true;
+ if(p.final&&g.victory){
+   g.victory.collected=true;
+   g.victory.end=Math.min(g.victory.end,g.t+1);
+ }
  g.boxes++;
  // Prefer two different skills. A single remaining skill can take both ranks.
  let left=royal?2:1;

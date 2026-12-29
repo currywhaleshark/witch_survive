@@ -298,7 +298,7 @@ fs.mkdirSync('check',{recursive:true});
      ok(game.boxes===i+1&&!game.drops.includes(box),'walk to each boss chest');
    }
    ok(state==='play'&&game.victory.collected,'time to collect final reward');
-   for(let i=0;i<300;i++)tick(1/60);
+   for(let i=0;i<60;i++)tick(1/60);
    ok(state==='end'&&game.won&&game.cleared===4&&game.boxes===4,'four bosses');
    start();game.t=1199.999;tick(1/60);ok(!game.won&&state==='end','final timeout');
    return 'items, four bosses, win, timeout and reset OK'
