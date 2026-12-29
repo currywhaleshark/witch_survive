@@ -31,7 +31,7 @@ function load(src){
 }
 const variants=Object.values(VARIANTS).flat();
 readProfile();
-// Preload the result illustrations without blocking play.
+// Preload the pause and result illustrations without blocking play.
 for(const src of ['districts.webp','seal.webp','overtime.webp']){
  load(src).catch(err=>console.warn(err));
  const name=src.split('.')[0];
@@ -74,6 +74,9 @@ $('confirmReset').onclick=()=>{
 function resetInput(){stick=null;keys.clear()}
 function switchTo(next){
  resetInput();state=next;bank=0;last=performance.now();
+ // Keep the same settings control inside the active menu, including keyboard navigation.
+ if(next==='pause')$('heading').after($('settings'));
+ else if($('overlay').contains($('settings')))$('settingsPanel').before($('settings'));
  $('title').hidden=state!=='title';
  $('office').hidden=state!=='office';
  $('hud').hidden=['title','office'].includes(state);
@@ -165,36 +168,53 @@ function button(label,fn,css='primary'){
  return b;
 }
 function resume(){wakeAudio();switchTo('play')}
-function battleRecord(g){
+function districtScene(parent,g){
+ const scene=ui(parent,'span','clearScene');
+ scene.setAttribute('aria-hidden','true');
+ scene.style.setProperty('--location',g.route*25+'%');
+ const figure=$('figure-'+g.hero).cloneNode();
+ figure.removeAttribute('id');
+ scene.append(figure);
+}
+function battleRecord(g,host=$('summary')){
  kitSummary();
- const row=ui($('summary'),'div','runStats');
+ const row=ui(host,'div','runStats');
  const stats=state==='pause'?
    [['체력',Math.ceil(g.hp)+'/'+g.maxHP],['보스',g.cleared+'/'+bosses.length],['상자',g.boxes],['각인전','+'+g.coins]]:
    [['시간',timeText(Math.floor(g.victory?.time??g.t))],['처치',g.kills],['보스',g.cleared+'/'+bosses.length],['상자',g.boxes]];
  for(const [label,value] of stats)ui(ui(row,'span','',label),'b','',value);
  if(g.won)ui(row,'i','seal').setAttribute('aria-hidden','true');
  if(g.team.length){
-   const team=ui($('summary'),'div','allies');
+   const team=ui(host,'div','allies');
    for(const p of g.team){
      const ally=ui(team,'span','',friends[p.id].name+' Lv.'+p.lv);
      ally.prepend(badge(p.id));
      if(p.link)ally.title=friends[p.id].link;
    }
    const pair=pairSkill(g.team);
-   if(pair)ui($('summary'),'div','duoStatus',pair.name+' · '+(g.comboSkill?'자동 공격 '+comboInterval().toFixed(1)+'초':'둘 다 Lv.'+ALLY_MAX+'에 해금'));
+   if(pair)ui(host,'div','duoStatus',pair.name+' · '+(g.comboSkill?'자동 공격 '+comboInterval().toFixed(1)+'초':'둘 다 Lv.'+ALLY_MAX+'에 해금'));
  }
 }
 function pause(){
  if(state!=='play')return;
  const g=game,next=bosses[g.cleared];
- modal('pause',g.district.name,'일시 정지');
- battleRecord(g);
+ modal('pause','Lv.'+g.level,'일시 정지');
+ $('overlay').classList.add('draft');
+ const sheet=ui($('summary'),'div','bookPage pauseSheet');
+ const district=ui(sheet,'div','pauseDistrict');
+ districtScene(district,g);
+ ui(district,'b','',g.district.name);
  if(next){
    const secs=Math.ceil(Math.max(0,(g.boss?g.deadline:next.at)-g.t));
-   ui($('summary'),'div','bossNote',next.name+' · '+timeText(secs)+(g.boss?' 남음':' 후 등장'));
+   ui(district,'span','bossNote',next.name+' · '+timeText(secs)+(g.boss?' 남음':' 후 등장'));
+ }else if(g.victory){
+   ui(district,'span','bossNote',g.victory.collected?'정산까지 '+Math.ceil(g.victory.end-g.t)+'초':'보스 상자에 다가가세요');
  }
- press($('summary'),'action','진화 도감',showGuide);
- button('계속하기',resume);button('마녀 선택',home,'secondary');
+ battleRecord(g,sheet);
+ const links=ui($('summary'),'div','pauseLinks');
+ press(links,'action','진화 도감',showGuide);
+ press(links,'action secondary','마녀 선택',home);
+ button('계속하기',resume);
 }
 $('pause').onclick=pause;
 window.addEventListener('blur',pause);
@@ -255,13 +275,10 @@ function finish(won){
  trackBest();
  modal('end','0'+(g.route+1)+'　'+g.district.name,won?'민원 처리 완료':'야근 확정');
  $('overlay').classList.add('report',won?'cleared':'overtime');
- const scene=ui($('heading'),'span',won?'clearScene':'overtimeScene');
- scene.setAttribute('aria-hidden','true');
- if(won){
-   scene.style.setProperty('--location',g.route*25+'%');
-   scene.append($('figure-'+g.hero).cloneNode());
-   scene.firstChild.removeAttribute('id');
- }else{
+ if(won)districtScene($('heading'),g);
+ else{
+   const scene=ui($('heading'),'span','overtimeScene');
+   scene.setAttribute('aria-hidden','true');
    scene.dataset.hero=g.hero;
    const timedOut=g.t>=LIMIT||g.boss&&g.t>=g.deadline;
    ui($('heading'),'span',timedOut?'reason timeout':'reason',timedOut?'시간 초과':'체력 소진');

@@ -1,5 +1,5 @@
-/* The spellbook is a separate surface from the wooden pause and partner dialogs. */
-#overlay.draft,#overlay.report,#guide::backdrop{
+/* Shared spellbook binding, ribbons and parchment. */
+#overlay.draft,#overlay.report,#guide::backdrop,.settingsDialog::backdrop{
  background:radial-gradient(ellipse at center,#0a111761,#060909bd);
  backdrop-filter:blur(4px);
 }
@@ -7,7 +7,7 @@
  position:relative;isolation:isolate;width:94%;max-height:calc(100% - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
  overscroll-behavior:contain;scrollbar-width:thin;
 }
-.draft .popup,#guide{
+.draft .popup,#guide,.settingsDialog{
  --brass:#e5bf79;
  padding:clamp(16px,2.8cqh,31px) 3.8cqw clamp(15px,2.5cqh,28px);
  background:
@@ -16,18 +16,18 @@
  border:1px solid #f0cc83;border-radius:8px;
  box-shadow:inset 0 0 0 4px #142422,inset 0 0 0 5px #ddb77387,0 0 0 3px #312519,0 16px 44px #070202ab;
 }
-.draft #eyebrow,#guide .bookRibbon{
+.draft #eyebrow,.bookRibbon{
  position:absolute;display:flex;top:0;left:5.6%;height:clamp(42px,14cqw,70px);width:14cqw;
  padding:0 0 1.8cqw;background:linear-gradient(90deg,#712616,#ac4531 55%,#712616);
  border-inline:3px double #edbc7d;
  clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);
  color:#ffe6b2;font:700 clamp(13px,3.9cqw,20px) Georgia;letter-spacing:0;white-space:nowrap;
 }
-.draft #heading,#guideHeading{
+.draft #heading,#guideHeading,.settingsDialog h2{
  margin:0 auto 1.6cqh;font:700 clamp(25px,7.4cqw,37px)/1.3 var(--serif);
  letter-spacing:.055em;text-shadow:0 2px 4px #091813;gap:2.6cqw;
 }
-.draft #heading:before,.draft #heading:after,#guideHeading:before,#guideHeading:after{
+.draft #heading:before,.draft #heading:after,#guideHeading:before,#guideHeading:after,.settingsDialog h2:before,.settingsDialog h2:after{
  width:9cqw;height:3.2cqw;background:var(--brass);
  clip-path:polygon(0 46%,71% 46%,84% 0,100% 50%,84% 100%,71% 54%,0 54%);
 }
@@ -35,7 +35,7 @@
 .draft #summary .slot:empty{background:#0718189c;color:#ead19c}
 .draft #summary .passive .slot:empty{color:#b7eee0}
 .draft #options{gap:clamp(8px,1.35cqh,14px)}
-.draft .card:not(.forgeLink),.guideCard{
+.draft .card:not(.forgeLink),.guideCard,.bookPage{
  --accent:#8b3420;--medal:#5a2816;--dial:clamp(47px,15.5cqw,78px);
  position:relative;isolation:isolate;align-items:center;min-height:clamp(93px,14.3cqh,146px);
  padding:2.7cqw 3.5cqw 2.7cqw 4cqw;gap:4.2cqw;
@@ -43,13 +43,13 @@
  background:linear-gradient(100deg,#97662c29,transparent 48%,#fffbe944),var(--page);
  clip-path:polygon(0 7px,7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px));
 }
-.draft .card:before,.guideCard:before{
+.draft .card:before,.guideCard:before,.bookPage:before{
  content:"";position:absolute;inset:4px;pointer-events:none;border:1px solid #a26b376e;
  border-radius:2px;mask:linear-gradient(135deg,transparent 4px,black 4px);
 }
 .draft .card.boon,.guideCard.boon{--accent:#145747;--medal:#104943}
 .draft .card.ally{--accent:#69416b;--medal:#4b2c47}
-.draft .card>canvas,.guideCard h3 canvas{
+.draft .card>canvas,.guideCard h3 canvas,.soundGlyph{
  width:var(--dial);border-radius:50%;padding:1.65cqw;
  border:2px solid #e0b866;outline:1px solid #59361d;
  background:radial-gradient(ellipse at bottom,var(--medal),#10131b);
@@ -92,11 +92,11 @@
 .draft .card:focus-visible,.draft .card:enabled:hover{box-shadow:inset 0 0 0 4px #70cbbb}
 .draft .card:enabled:active{filter:brightness(.92)}
 .draft #actions:not(:empty){margin-top:clamp(10px,2cqh,22px)}
-.draft .action{
+.draft .action,.settingsDialog .action{
  min-height:44px;border:1px solid #caaf77b8;border-radius:3px;
  color:#ffedc6;background:#112b28ba;font:700 clamp(13px,3.65cqw,18px) var(--serif);
 }
-.draft .action:enabled:hover,.draft .action:focus-visible{background:#33584c}
+.draft .action:enabled:hover,.draft .action:focus-visible,.settingsDialog .action:is(:hover,:focus-visible){background:#33584c}
 .draft .action:nth-child(2){color:#a9ede1;border-color:#72b8ac}
 .draft .action:disabled{opacity:.5}
 .draft.excluding .card:disabled{filter:grayscale(1)}
@@ -179,7 +179,142 @@
  #treasure .chestRewards canvas{width:18px}
 }
 
-/* Bestiary pages share the spellbook binding, ribbon and parchment with the draft. */
+/* Pause keeps the skill slots in their usual place. */
+.paused #settings{
+ top:clamp(7px,2.8cqh - 5px,22px);right:3.5cqw;padding:9px;border:0;border-radius:3px;
+ color:#ffe5ad;background:transparent;
+}
+.paused #settings:hover{background:#ffdf9f18}
+.bookPage{min-height:0;color:var(--ink)}
+.bookPage:before{z-index:1}
+.pauseSheet{padding:0 0 2cqw}
+.pauseDistrict{
+ position:relative;isolation:isolate;display:grid;align-content:center;justify-items:start;
+ min-height:clamp(77px,25cqw,128px);padding:2cqw 5cqw;gap:1.4cqw;
+ text-align:left;color:#fff1cc;text-shadow:0 2px 4px #0a0b09;
+}
+.pauseDistrict .clearScene img{left:82%;width:99%}
+.pauseDistrict b{font:700 clamp(19px,5.55cqw,28px)/1.3 var(--serif)}
+.bossNote{font-weight:600;color:#ffe4b3;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.pauseSheet .runStats{
+ padding:clamp(9px,1.8cqh,19px) 1.5cqw;color:#6e4a2a;
+ font-weight:600;border-radius:0;
+}
+.pauseSheet .runStats b{font:700 clamp(15px,4.4cqw,23px)/1.2 Georgia,serif;font-variant-numeric:tabular-nums}
+.pauseSheet .runStats span:first-child{flex:1.25}
+.pauseSheet .allies{
+ margin:0 4cqw;padding:2.5cqw 0 1cqw;gap:6cqw;border-top:1px solid var(--rule);
+ color:var(--green);font-weight:700;
+}
+.pauseSheet .allies canvas{width:clamp(29px,8.8cqw,45px);outline:1px solid #8a5b28;border-width:2px}
+.pauseSheet .duoStatus{margin:1cqw 2cqw 1.5cqw;color:#76403e;font-size:.98em;letter-spacing:-.035em}
+.pauseLinks,.settingsActions{display:flex;gap:2cqw;margin-top:clamp(10px,1.8cqh,19px)}
+.paused .pauseLinks .action:first-child{color:#baf6e4;border-color:#6cb9a4}
+.paused .pauseLinks .secondary{color:#ffe9c6;border-color:#caaf77b8;letter-spacing:0}
+.paused #options .primary,.settingsActions .primary:not(#confirmReset){
+ background:linear-gradient(#fff1c9,#eab35b);color:#382311;border-color:#fff1be;
+ box-shadow:inset 0 0 0 3px #f4cd87,inset 0 0 0 4px #92612d,0 3px 8px #06060759;
+ font-family:var(--serif);font-weight:700;
+}
+.paused #options .primary:before,.paused #options .primary:after{color:#8e5527}
+.paused #options .primary:hover,.settingsActions .primary:hover{filter:brightness(1.08)}
+
+/* Audio controls and the separate save confirmation. */
+.settingsDialog{
+ margin:auto;width:min(94cqw,480px);max-width:96vw;overflow:auto;overscroll-behavior:contain;
+ max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ touch-action:pan-y;scrollbar-width:thin;
+}
+.settingsDialog h2{margin-bottom:clamp(18px,3cqh,30px)}
+.settingsDialog svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.soundPage{--medal:#186057;--dial:clamp(40px,12cqw,58px);padding:1.3cqw 5cqw}
+.soundRow{
+ display:grid;grid-template-columns:var(--dial) 1fr auto;align-items:center;
+ column-gap:4cqw;padding:clamp(11px,2.2cqh,22px) 0 clamp(5px,1.25cqh,14px);
+}
+.soundRow+.soundRow{border-top:1px solid var(--rule)}
+.soundGlyph{grid-row:1/3;aspect-ratio:1;color:#ffe2a0;padding:2cqw;margin-bottom:1cqw}
+.soundRow label{font:700 clamp(16px,4.85cqw,24px)/1.3 var(--serif)}
+.soundRow output{font:700 clamp(16px,4.5cqw,23px) Georgia;color:var(--green);font-variant-numeric:tabular-nums}
+.soundRow input{
+ --fill:#186455;--knob:radial-gradient(circle,#194a42 0 28%,#ffedb8 31%,#d89943 67%,#86551e);
+ grid-column:2/-1;min-width:0;width:100%;height:44px;margin:0;appearance:none;
+ cursor:pointer;touch-action:none;background:linear-gradient(to right,var(--fill) var(--level),#cdb286 var(--level)) center/100% 7px no-repeat;
+}
+.soundRow input::-webkit-slider-thumb{
+ appearance:none;width:23px;height:23px;border-radius:50%;border:1px solid #764d20;
+ background:var(--knob);box-shadow:0 2px 3px #47221155;
+}
+.soundRow input::-moz-range-thumb{
+ width:21px;height:21px;border-radius:50%;border:1px solid #764d20;
+ background:var(--knob);box-shadow:0 2px 3px #47221155;
+}
+.soundRow input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.muted .soundRow input{--fill:#887156}
+.muted .soundGlyph{filter:grayscale(.85)}
+.muted .soundRow output{color:#73583b}
+.settingsActions button{flex:1;max-width:none;margin:0;min-height:46px}
+.settingsActions .primary,#confirmReset{
+ height:clamp(46px,6.4cqh,62px);border-radius:3px;
+ font:700 clamp(17px,4.6cqw,23px) var(--serif);
+}
+.settingsActions .primary:before,.settingsActions .primary:after{display:none}
+#muteAll,#resetSave{display:flex;align-items:center;justify-content:center;gap:1.6cqw}
+#muteAll svg,#resetSave svg{width:1.28em}
+.muted #muteAll{color:#b4ffea;border-color:#85ccb8;background:#144039}
+.muted .muteSound,#settingsPanel:not(.muted) .enableSound{display:none}
+#settingsPanel{padding-bottom:clamp(7px,1.1cqh,14px)}
+#resetSave{
+ width:100%;min-height:44px;margin:1.6cqh auto 0;border-top:1px solid #c5ab7554;
+ font-size:clamp(13px,3.5cqw,17px);color:#ffbea7;
+}
+#resetSave:hover{color:#ffddc9}
+#resetTitle{font-size:clamp(22px,6.5cqw,32px)}
+#resetTitle:before,#resetTitle:after{width:6.2cqw}
+#resetDetails{padding:5cqw;font-size:clamp(14px,3.85cqw,19px);line-height:1.6}
+#resetDetails p{color:inherit;font-size:inherit}
+#resetDetails p+p{margin-top:1.4cqw}
+#resetDetails #resetWarning{margin-top:3cqw;padding-top:2.5cqw;border-top:1px solid var(--rule);color:var(--red);font-weight:700}
+#resetError,#audioNotice{font-size:clamp(13px,3.6cqw,17px);line-height:1.4;color:#ffb091;margin-top:10px;font-weight:700}
+@media(max-height:510px){
+ .draft.paused .popup,.settingsDialog{padding-block:9px}
+ .draft.paused #heading,.settingsDialog h2,#resetTitle{font-size:21px;margin:0 0 6px}
+ .draft.paused #eyebrow,.settingsDialog .bookRibbon{height:39px}
+ .settingsDialog .bookRibbon svg{width:50%}
+ .paused #settings{top:0}
+ .draft.paused #summary .slots{--tile:clamp(24px,7cqh,30px);margin-bottom:6px}
+ .pauseSheet{padding-bottom:5px}
+ .pauseDistrict{min-height:clamp(53px,17cqh,76px);gap:1px;padding-block:4px}
+ .pauseDistrict b{font-size:17px}
+ .pauseDistrict .clearScene{background-size:auto,100% auto}
+ .pauseDistrict .clearScene img{width:80%;top:45%}
+ .pauseSheet .runStats{padding:5px 0;font-size:12px}
+ .pauseSheet .runStats span{gap:1px}
+ .pauseSheet .runStats b{font-size:15px}
+ .pauseSheet .allies{padding:4px 0;font-size:12px}
+ .pauseSheet .allies canvas{width:24px}
+ .pauseSheet .duoStatus{font-size:12px;margin:0 0 2px}
+ .paused #summary:not(:empty)+#options,.pauseLinks,.settingsActions,#resetSave{margin-top:5px}
+ .paused #options .primary,.settingsActions button,.settingsActions .primary,#confirmReset{height:44px;min-height:44px}
+ .soundPage{--dial:30px;padding:3px 4cqw}
+ .soundRow{grid-template-columns:var(--dial) 4em 1fr 3em;gap:2cqw;padding:clamp(2px,6cqh - 17px,10px) 0;font-size:13px}
+ .soundGlyph{grid-row:auto;padding:4px;margin:0}
+ .soundRow label{font-size:13px}
+ .soundRow output{grid-area:1/4;text-align:right;font-size:14px}
+ .soundRow input{grid-column:3}
+ #resetDetails{padding:3.5cqw 4.5cqw;line-height:1.4;font-size:14px}
+ #resetDetails #resetWarning{margin-top:6px;padding-top:5px}
+}
+@media(max-height:360px){
+ .paused .popup{display:grid;grid-template-columns:2fr 1fr;column-gap:2cqw}
+ .paused #summary{display:contents}
+ .paused #heading,.paused .slots,.pauseSheet{grid-column:1/-1}
+ .paused #summary:not(:empty)+#options{margin:5px 0 0}
+ .paused #options .primary{font-size:16px;letter-spacing:0}
+ .paused #options .primary:before,.paused #options .primary:after{display:none}
+}
+
+/* Evolution guide. */
 #guide{
  width:min(94cqw,480px);max-width:96vw;height:min(90dvh,880px);
  max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
@@ -187,7 +322,7 @@
 }
 #guide[open],#catalog,#guide [role=tabpanel]{display:flex;flex-direction:column}
 #guide header{flex:none;display:grid;align-items:center;min-height:clamp(62px,9cqh,92px)}
-#guide .bookRibbon{justify-content:center;align-items:center}
+.bookRibbon{justify-content:center;align-items:center}
 .bookRibbon svg{width:62%;max-width:38px}
 #guideHeading{display:flex;align-items:center;justify-content:center;margin:0}
 #guideHeading:before,#guideHeading:after{content:""}

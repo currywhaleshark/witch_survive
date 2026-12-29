@@ -212,10 +212,14 @@ const soundtrack=(()=>{
  }
  function updateUI(){
    const enabled=sound&&Object.values(volume).some(Boolean);
-   $('muteAll').textContent=enabled?'전체 음소거':'소리 켜기';
+   $('settingsPanel').classList.toggle('muted',!enabled);
+   $('muteLabel').textContent=enabled?'전체 음소거':'소리 켜기';
    for(const key of Object.keys(volume)){
-     $(key+'Volume').value=volume[key];
-     $(key+'Value').textContent=volume[key]+'%';
+     const input=$(key+'Volume'),percent=volume[key]+'%';
+     input.value=volume[key];
+     input.style.setProperty('--level',percent);
+     input.setAttribute('aria-valuetext',percent);
+     $(key+'Value').textContent=percent;
    }
  }
  function save(){
