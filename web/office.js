@@ -76,7 +76,7 @@ function openOffice(id,line,portrait=id){
  const entering=state!=='office'||$('office').dataset.staff!==id;
  if(state!=='office'){game=null;switchTo('office')}
  $('office').dataset.staff=id;
- $('office').classList.toggle('bookOffice',id==='kang'||id==='porta'||id==='kalla');
+ $('office').classList.toggle('bookOffice',id!=='mare');
  if(entering)soundtrack.greet(id);
  const [name,title]=offices[id];
  $('officeTitle').textContent=title;
@@ -443,42 +443,125 @@ function workbench(item=null,slot='',feeding=false,mat=null){
  }
  refresh();
 }
-function resonance(skill=selected,focus=null,notice=''){
- const c=profile.campaign,old=c.sockets[skill],book=weaponBook[skill];
- const desk=openOffice('ella',notice||'스킬마다 한 조각씩. 빼거나 바꾼 조각은 가방에 돌려줄게.');
- crew(desk,id=>resonance(id));
- const panel=ui(desk,'div','inspection');
- const title=ui(panel,'div','chooseSkill');
- title.append(skillIcon(skill));
- const select=ui(title,'select');select.setAttribute('aria-label','강화할 스킬');select.id='pieceSkill';
- for(const id of [selected,...Object.keys(weaponBook).filter(k=>!witches[k])]){
-   const o=ui(select,'option','',weaponBook[id][0]+(c.sockets[id]?'　'+namePieces[c.sockets[id]].name:''));
-   o.value=id;
+function ellaLine(skill,focus){
+ const {sockets,stock}=profile.campaign,old=sockets[skill];
+ if(focus){
+   if(!fitsSkill(skill,focus))return '어라, 이 소리는 조금 어긋나네요. 「맞는 기술」에서 함께 울릴 기술을 골라 보세요.';
+   if(old===focus)return '귀를 기울여 보세요. 같은 글자가 벌써 이 기술 안에서 울리고 있답니다.';
+   return '이제 이 기술과 소리를 맞춰 볼까요? '+namePieces[focus].name+'에서 참 맑은 소리가 나네요.';
  }
- select.value=skill;select.onchange=()=>resonance(select.value);
- if(old){
-   const row=lootRow(panel,old,null);
-   press(row,'textAction','빼기',()=>{
-     if(slotPiece(skill,null)){sfx('unsocket');resonance(skill,null,'조각을 가방에 돌려놨어.')}
-   }).id='unsocket';
- }else ui(panel,'p','upgradeLine','◇　비어 있는 홈　·　'+(witches[skill]?friends[skill].name+' 전용':'공용 스킬'));
- const supply=Object.keys(c.stock).filter(k=>c.stock[k]);
- supply.sort((a,b)=>(b===focus)-(a===focus)||+fitsSkill(skill,b)-+fitsSkill(skill,a)||namePieces[b].rank-namePieces[a].rank);
- section(desk,'이름조각 가방',supply.reduce((n,k)=>n+c.stock[k],0)+'개');
- if(!supply.length){
-   ui(desk,'p','empty','보유한 이름조각 없음');
-   press(desk,'minorAction','이름조각 뽑기  ›',()=>drawDesk('piece'));
+ if(old)return '들리세요? '+namePieces[old].name+'이 가만히 울리고 있어요. 다른 조각으로 바꿔도 괜찮아요.';
+ if(!Object.values(stock).some(Boolean))return '어서 오세요, 작은 마녀님. 포르타에게서 이름조각을 받아 오시면 제가 조율해 드릴게요.';
+ if(!witches[skill])return '이 기술은 네 분이 함께 쓰시죠? 한 번만 조율해 두면 누구에게나 같은 소리로 울려요.';
+ return '작은 마녀님, 잠깐 숨 좀 고르세요. 가방 속에서 조각들이 저마다 다른 소리로 울리고 있네요.';
+}
+function resonance(skill=selected,focus=null){
+ const {sockets,stock}=profile.campaign,desk=openOffice('ella','');
+ const party=crew(desk,id=>choose(id));
+ party.setAttribute('role','group');party.setAttribute('aria-label','마녀 선택');
+ const rail=ui(desk,'div','skillRail');
+ rail.setAttribute('role','group');rail.setAttribute('aria-label','조율할 기술');
+ const panel=ui(desk,'div','resonanceCard bookPage');
+ const label=ui(panel,'label','tuneSkill');
+ const owner=ui(label,'small'),name=ui(label,'b');
+ const select=ui(label,'select');select.id='pieceSkill';
+ select.setAttribute('aria-label','이름조각을 끼울 기술');
+ select.onchange=()=>choose(select.value);
+ const socket=ui(panel,'div','tunedPiece');
+ socket.setAttribute('role','status');
+ const remove=press(panel,'','빼기',()=>changePiece(null));
+ remove.id='unsocket';
+ const bag=ui(desk,'div','pieceBag gearBag bookPage');
+ const bar=ui(bag,'div','bagBar'),count=ui(bar,'span'),used=ui(bar,'span');
+ const rows=ui(bag,'div','lootList');
+ const common=Object.keys(weaponBook).filter(id=>!witches[id]);
+
+ function choose(id,piece=null){
+   if(witches[id])selected=id;
+   skill=id;focus=piece;
+   render();
  }
- const rows=ui(desk,'div','lootList');
- for(const id of supply){
-   const fit=fitsSkill(skill,id);
-   const row=lootRow(rows,id,()=>{
-     if(slotPiece(skill,id)){
-       sfx('socket');resonance(skill,null,book[0]+' · '+namePieces[id].name+' 장착 완료. 진화 후에도 효과 유지.');
+ function changePiece(id){
+   const old=sockets[skill];
+   if(!desk.contains(bag)||!slotPiece(skill,id))return;
+   sfx(id?'socket':'unsocket');
+   focus=null;
+   const line=!id?namePieces[old].name+'은 가방에 살며시 넣어 두었어요. 다시 듣고 싶으시면 말씀해 주세요.':
+     old?'이제 '+namePieces[id].name+'의 소리가 들리네요. '+namePieces[old].name+'은 가방에 돌려놓았어요.':
+     '아, 이제 소리가 꼭 맞네요. 기술이 진화해도 '+namePieces[id].name+'의 울림은 그대로 남아요.';
+   render(line);
+   rail.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+ }
+ function render(line){
+   const old=sockets[skill],skills=[selected,...common];
+   $('speech').textContent=line||ellaLine(skill,focus);
+   for(const b of party.children)b.setAttribute('aria-pressed',b.dataset.witch===selected);
+   // The icons and the native name picker address the same twelve sockets.
+   if(rail.firstChild?.dataset.skill!==selected){
+     rail.replaceChildren();select.replaceChildren();
+     for(const id of skills){
+       const b=press(rail,'slot','',()=>choose(id));
+       b.dataset.skill=id;b.append(skillIcon(id));
+       ui(select,'option').value=id;
      }
-   },!fit?'적용 불가':id===old?'장착 중':old?'교체':'끼우기');
-   row.dataset.crystal=id;row.disabled=!fit||id===old;
-   row.querySelector('b').append(' ×'+c.stock[id]);
-   if(!fit)ui(row.querySelector('.lootInfo'),'small','','사용 가능 · '+pieceEffect(id).allowed.map(k=>weaponBook[k][0]).join(', '));
+   }
+   skills.forEach((id,i)=>{
+     const b=rail.children[i],piece=sockets[id],title=weaponBook[id][0];
+     b.setAttribute('aria-pressed',id===skill);
+     b.title=title+' · '+(piece?pieceText(piece):'빈 홈');
+     b.setAttribute('aria-label',b.title);
+     if(piece)b.dataset.piece=namePieces[piece].rank;else delete b.dataset.piece;
+     select.options[i].textContent=title+(piece?'　'+namePieces[piece].name:'');
+   });
+   select.value=skill;
+   owner.textContent=witches[skill]?friends[skill].name+' 전용':'공용 기술';
+   name.textContent=weaponBook[skill][0];
+   socket.replaceChildren();remove.hidden=!old;
+   if(old){
+     stockIcon(socket,old);
+     const details=ui(socket,'span');
+     ui(details,'b','',namePieces[old].name).style.color=pieceInk[namePieces[old].rank];
+     ui(details,'small','',pieceEffect(old).label);
+   }else{
+     ui(socket,'span','emptySocket').setAttribute('aria-hidden','true');
+     ui(socket,'b','','빈 홈');
+   }
+   const supply=Object.keys(stock).filter(id=>stock[id]);
+   supply.sort((a,b)=>(b===focus)-(a===focus)||+fitsSkill(skill,b)-+fitsSkill(skill,a)||namePieces[b].rank-namePieces[a].rank);
+   count.textContent='이름조각 '+supply.reduce((n,id)=>n+stock[id],0)+'개';
+   used.textContent='장착 '+skills.filter(id=>sockets[id]).length+' / '+skills.length;
+   const scroll=line?rows.scrollTop:0;
+   rows.replaceChildren();
+   if(!supply.length){
+     const empty=ui(rows,'div','emptyBag');
+     ui(empty,'span','','가방에 이름조각이 없습니다');
+     press(empty,'minorAction','이름조각 뽑기  ›',()=>drawDesk('piece'));
+   }
+   for(const id of supply){
+     const fit=fitsSkill(skill,id),entry=ui(rows,'div','pieceEntry');
+     const action=!fit?'':old===id?'장착 중':old?'교체':'끼우기';
+     const row=lootRow(entry,id,()=>changePiece(id),action);
+     row.dataset.crystal=id;row.disabled=!fit||old===id;
+     row.querySelector('b').append(' ×'+stock[id]);
+     row.setAttribute('aria-label',pieceRanks[namePieces[id].rank]+' '+pieceText(id)+', '+stock[id]+'개, '+(action||'적용 불가'));
+     if(id===focus)entry.classList.add('fromDraw');
+     if(!fit){
+       // Changing the target never spends or equips a piece.
+       const picker=ui(entry,'select','matchingSkill');
+       picker.setAttribute('aria-label',namePieces[id].name+'에 맞는 기술 선택');
+       ui(picker,'option','','맞는 기술 ▾').disabled=true;
+       for(const key of pieceEffect(id).allowed){
+         ui(picker,'option','',(witches[key]?friends[key].name+' · ':'')+weaponBook[key][0]).value=key;
+       }
+       picker.selectedIndex=0;
+       picker.onchange=()=>{
+         choose(picker.value,id);
+         const target=rows.querySelector('[data-crystal]');
+         (target.disabled?select:target).focus({preventScroll:true});
+       };
+     }
+   }
+   rows.scrollTop=scroll;
  }
+ render();
 }
