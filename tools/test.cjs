@@ -365,9 +365,9 @@ fs.mkdirSync('check',{recursive:true});
      hit(m,m.max*2);hit(m,m.max*2);
      ok(!g.elite&&g.drops.length===1&&g.drops[0].type==='elite','one chest per elite');
      pickups();ok(!g.boxes&&g.drops.length===1,'walk to the elite chest');
-     g.upgrade[g.hero]=7;g.upgrade.haste=2;
+     g.upgrade[g.hero]=7;upgradeSkill('haste');upgradeSkill('haste');
      Object.assign(g.drops[0],{x:g.x,y:g.y});pickups();pickups();
-     ok(g.boxes===1&&g.evolutionBoxes===1&&g.coins>=6&&g.coins<=11,'elite chest rewards');
+     ok(g.boxes===1&&g.evolutionBoxes===1&&!g.coins&&g.upgrade.haste===3,'elite chest rewards');
      ok($('treasure').querySelector('canvas')===market.chestArt('elite'),'matching reward icon');
    }
    start();game.t=80;scheduledWaves();game.t=188;scheduledWaves();

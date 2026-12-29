@@ -84,6 +84,7 @@
 .runStats b{font:700 clamp(14px,4.2cqw,21px) Arial;color:var(--ink)}
 .allies,.reason,.bossNote,.rewardTotal{margin:1.5cqh auto}
 .allies span{gap:1.3cqw}
+.duoStatus{color:#abebd9;margin:0 0 1.4cqh;font-weight:bold}
 .rewardTotal{font:bold clamp(16px,4.4cqw,21px) Georgia}
 .rewardTotal small{font:normal 13px "Malgun Gothic",sans-serif}
 #summary .wonItem{background:var(--page);color:var(--ink);border-radius:3px}
@@ -123,6 +124,11 @@
 #catalog section p{grid-column:1/-1;color:#5b4733}
 #catalog div canvas{width:23px;height:23px}
 #catalog span{color:var(--green);font-weight:bold}
+.pairGuide{margin-top:12px;border:1px solid #cba0658c;padding:10px 12px;border-radius:4px}
+.pairGuide>b{color:var(--gold);font:700 18px var(--serif)}
+.pairGuide article{border-top:1px solid #cba06565;padding-top:7px;margin-top:7px}
+#catalog .pairGuide span{display:block;color:#9be3ce;font-size:13px}
+.pairGuide article p{color:#e4c79e}
 @media(max-height:710px){
  .popup{padding:1.9cqh 3.4cqw}
  .card:not(.forgeLink){min-height:66px}

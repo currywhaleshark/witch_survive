@@ -79,9 +79,17 @@ function badge(id){
  c.style.borderColor=friends[id].color;return c;
 }
 function showTeam(){
- $('team').replaceChildren(...game.team.map(p=>{
-   const c=badge(p.id);c.setAttribute('aria-label',friends[p.id].name);if(p.link)c.className='linked';return c;
- }));
+ const g=game,row=$('team');
+ row.replaceChildren();
+ for(const p of g.team){
+   const item=ui(row,'span'),c=badge(p.id);
+   if(p.link)c.className='linked';
+   item.append(c);ui(item,'b','',p.lv);
+   item.setAttribute('aria-label',friends[p.id].name+' Lv.'+p.lv);
+ }
+ g.comboSkill=g.team.every(p=>p.lv===ALLY_MAX)?pairSkill(g.team):null;
+ row.classList.toggle('paired',!!g.comboSkill);
+ row.title=g.comboSkill?.name||'';
 }
 function choice(name,tag,desc,image,fn){
  const b=button('',()=>{if(state==='level'){sfx('select');fn()}},'card');
@@ -91,14 +99,15 @@ function choice(name,tag,desc,image,fn){
 }
 function partners(){
  const g=game;
- modal('level','','짝꿍 선택',g.t>=90?'즉시 연계':'1분 30초부터 연계');
+ modal('level','','짝꿍 선택',g.team.length?'둘 다 Lv.'+ALLY_MAX+' 달성 시 연계기 해금':'1분 30초부터 짝꿍 기술 강화');
  $('overlay').classList.add('partners');
  for(const [id,f] of Object.entries(friends)){
    if(g.hero===id||g.team.some(p=>p.id===id))continue;
    const face=document.createElement('div');
    face.className='partnerFace';
    face.append($('pick-'+id).querySelector('img').cloneNode());
-   const card=choice(f.name,f.skill,f.desc+' → '+f.combo,face,()=>{
+   const pair=pairSkill([...g.team,{id}]);
+   const card=choice(f.name,f.skill,pair?'연계기 · '+pair.name:f.desc+' → '+f.combo,face,()=>{
      g.team.push({id,lv:1,link:g.t>=90,cool:.1,volleys:0});
      showTeam();resume();refresh();soundtrack.greet(id);
    });
@@ -107,6 +116,7 @@ function partners(){
 }
 function initialEncounter(){
  return {stage:0,team:[],speaker:0,nextHpLine:0,nextComment:0,drops:[],fields:[],cans:[],bombs:[],threads:[],rings:[],nextBreach:15,
+  comboSkill:null,comboNext:0,comboCasts:[],
   velocity:0,turn:0,houndIndex:0,ringIndex:0,eliteIndex:0,elite:null,encirclement:null,
   special:Object.fromEntries(Object.entries(SPECIALS).map(([kind,s])=>[kind,s.start])),
   shares:{},nextMagnet:23,nextHeart:42+rand()*15,banner:0,toast:0,restUntil:0,shellReady:0};
@@ -287,7 +297,7 @@ function enemyStep(m,dt){
  m.flash-=dt;m.slow-=dt;m.recover-=dt;
  if(d>Math.max(H*.9,580)&&!boss&&!elite){m.hp=0;return}
  if(m.poison>0){m.poison-=dt;m.dot-=dt;if(m.dot<=0){m.dot=.6;hit(m,1);if(m.hp<=0)return}}
- let speed=m.speed*(m.slow>0?.48:1),dir=a;
+ let speed=m.speed*(m.slow>0?.48:m.comboSlowUntil>g.t?.7:1),dir=a;
  const rushSpeed=boss?410:k==='hound'?HOUND_SPEED:360;
  if(m.formation&&m.formation!==g.encirclement)m.formation=null;
  const charging=m.dash>0;

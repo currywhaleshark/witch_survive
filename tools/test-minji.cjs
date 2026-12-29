@@ -74,12 +74,13 @@ const fs=require('node:fs');
     ok(periods.at(-1)<periods[0]&&g.sewing.stacks===8,'accelerate and cap');
     refresh();
     ok($('slots').querySelector('.dual')&&$('slots').style.getPropertyValue('--flurry')==='100%','stack meter');
-    ok(ring.every(m=>m.hp===ring[0].hp&&m.hp<4800),'continuous damage');
+    const hits=1+swings.length-(g.sewing.swing&&!g.sewing.swing.struck?1:0);
+    ok(ring.every(m=>Math.abs(5000-m.hp-hits*23*.65)<1e-6),'one hit per connected swing');
     g.mobs=[];
     for(let i=0;i<170;i++)tick(1/60);
     ok(!g.sewing.stacks,'stacks expire out of contact');
     dummy(0,70);tick(1/60);
-    ok(g.sewing.stacks===0&&Math.abs(g.fire-.256*g.cooldown)<.0001,'reset attack speed '+[g.fire,g.cooldown,g.sewing.stacks]);
+    ok(g.sewing.stacks===0&&Math.abs(g.fire-.272*g.cooldown)<.0001,'reset attack speed '+[g.fire,g.cooldown,g.sewing.stacks]);
     for(const id of Object.keys(witches)){
       home();selectWitch(id);start();
       const gameState=game;

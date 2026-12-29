@@ -84,7 +84,7 @@ const {pathToFileURL}=require('node:url');
   await snap('evolve');
   await page.tap('[data-evolve=gear-haste]');
   await page.waitForFunction(()=>$('heading').textContent==='강화 선택');
-  assert.deepEqual(await page.evaluate(()=>[game.evolved.gear,game.weapons.length,game.upgrade.haste,readyPaths('gear').length,game.level,game.boxes]),['haste',4,2,0,21,1]);
+  assert.deepEqual(await page.evaluate(()=>[game.evolved.gear,game.weapons.length,Object.values(game.upgrade).reduce((a,b)=>a+b),readyPaths('gear').length,game.level,game.boxes]),['haste',4,19,0,21,1]);
   await page.setViewportSize({width:320,height:568});
   await page.evaluate(()=>showOffers(['pierce','artillery','flask']));
   assert.ok(await page.evaluate(()=>{

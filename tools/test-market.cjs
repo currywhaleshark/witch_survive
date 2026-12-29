@@ -16,13 +16,13 @@ const url=pathToFileURL('night-shift.html').href;
       g.mobs=[];g.hp=60;g.maxHP=120;g.power=1.25;g.upgrade.power=2;
       const m=spawn(0,107);m.hp=m.max=100;
       hit(m,2);hit(m,3);
-      g.upgrade.crit=10;hit(m,4);
+      g.gear.ring=100;hit(m,4);
       refresh();draw();state='capture';
       const bar=$('playerHealth'),bounds=bar.getBoundingClientRect();
       const fieldBounds=field.getBoundingClientRect();
       const [normal,crit]=g.damageNumbers;
       const checks={
-        amounts:Math.abs(normal.amount-7.75)<.001&&Math.abs(crit.amount-12.4)<.001&&
+        amounts:Math.abs(normal.amount-7)<.001&&Math.abs(crit.amount-11.2)<.001&&
           Math.abs(100-m.hp-normal.amount-crit.amount)<.001,
         separate:!normal.crit&&crit.crit&&(Math.abs(normal.x-crit.x)>=40||Math.abs(normal.textY-crit.textY)>=25),
         health:$('hp').style.width==='50%'&&bar.getAttribute('aria-valuenow')==='60'&&bar.getAttribute('aria-valuemax')==='120',

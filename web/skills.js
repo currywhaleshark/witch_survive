@@ -1,17 +1,25 @@
 'use strict';
 // Only the four signature weapons are restricted to their original witch.
 // Evolution keys are passive ids, so cards, the HUD and combat share a recipe.
-const WEAPON_SLOTS=4,PASSIVE_SLOTS=3,WEAPON_MAX=7,PASSIVE_MAX=3,REQUIRED_RANK=2;
+const WEAPON_SLOTS=4,PASSIVE_SLOTS=3,WEAPON_MAX=7,PASSIVE_MAX=7,ALLY_MAX=4,REQUIRED_RANK=2;
+const passiveStep={haste:5,area:6,duration:10,crit:5,power:6,speed:4,pull:15};
 const passiveBook={
- haste:['속사','firearm',13,'무기 사용 간격 −10%'],
- pierce:['관통','firearm',12,'산탄·바늘 관통 / 유리 튕김 +1'],
- area:['범위','firearm',2,'공격 반경 +12%'],
- duration:['지속','automation',12,'소환·장판·속박·독 +20%'],
- crit:['치명타','automation',5,'발동 확률 +10%p · 피해 2배'],
- power:['마력','abilities',16,'모든 공격 피해 +12%'],
- speed:['이동','abilities',15,'이동 속도 +8%'],
- pull:['흡인','automation',14,'별·각인전 수집 반경 +30']
+ haste:['속사','firearm',13,'무기 사용 간격 −'+passiveStep.haste+'%'],
+ pierce:['관통','firearm',12,'산탄·바늘 관통 / 유리 튕김'],
+ area:['범위','firearm',2,'공격 반경 +'+passiveStep.area+'%'],
+ duration:['지속','automation',12,'소환·장판·속박·독 +'+passiveStep.duration+'%'],
+ crit:['치명타','automation',5,'발동 확률 +'+passiveStep.crit+'%p · 피해 2배'],
+ power:['마력','abilities',16,'모든 공격 피해 +'+passiveStep.power+'%'],
+ speed:['이동','abilities',15,'이동 속도 +'+passiveStep.speed+'%'],
+ pull:['흡인','automation',14,'별·각인전 수집 반경 +'+passiveStep.pull]
 };
+function passiveRate(id){return game.upgrade[id]*passiveStep[id]/100}
+function weaponIntervalScale(){return (1-passiveRate('haste'))*game.tempo}
+// Each pair of ranks guarantees one extra hit. Roll only at the fractional limit.
+function canPierce(extra){
+ const ranks=game.upgrade.pierce;
+ return 2*extra<=ranks||2*extra===ranks+1&&rand()<.5;
+}
 const weaponBook={
  gear:['산탄포','firearm',0,'전방에 부채꼴로 산탄 발사',{
    pierce:['파쇄포','관통 +2회 · 첫 명중 시 파편 발사'],
@@ -120,6 +128,7 @@ function kitSummary(){
 function showGuide(){
  const g=game,list=$('catalog');
  list.innerHTML='<p>무기 Lv.7 + 패시브 Lv.2<br>정예·중간 보스 상자에서 진화</p>';
+ showComboGuide(list);
  const offered=[...$('options').querySelectorAll('[data-skill]')].map(b=>b.dataset.skill);
  const ids=new Set([...g.weapons,...offered.filter(id=>weaponBook[id]),...Object.keys(weaponBook).filter(id=>!witches[id])]);
  for(const id of ids){
@@ -145,7 +154,11 @@ function upgradeSkill(id){
  const g=game;
  if(id==='heal'){g.hp=Math.min(g.maxHP,g.hp+35);sfx('heal');return}
  if(id==='coins'){bankCoins(8);sfx('coin');return}
- if(id.startsWith('ally-')){g.team.find(p=>p.id===id.slice(5)).lv++;return}
+ if(id.startsWith('ally-')){
+   const p=g.team.find(p=>p.id===id.slice(5));
+   if(p&&p.lv<ALLY_MAX){p.lv++;showTeam()}
+   return;
+ }
  const weapon=!!weaponBook[id],list=weapon?g.weapons:g.passives;
  if(!g.upgrade[id]){
    if(list.length>=(weapon?WEAPON_SLOTS:PASSIVE_SLOTS))return;
@@ -153,7 +166,7 @@ function upgradeSkill(id){
  }
  if(g.upgrade[id]>=(weapon?WEAPON_MAX:PASSIVE_MAX))return;
  g.upgrade[id]++;
- if(id==='pull')g.pull+=30;
+ if(id==='pull')g.pull+=passiveStep.pull;
  drawSlots($('slots'));
  if(weapon?readyPaths(id).length:g.upgrade[id]===REQUIRED_RANK&&g.weapons.some(w=>readyPaths(w).includes(id))){
    announce('상자 진화 가능');
@@ -167,7 +180,7 @@ function availableSkills(){
      if(lv?lv<WEAPON_MAX:!witches[id]&&g.weapons.length<WEAPON_SLOTS)ids.push(id);
    }else if(lv?lv<PASSIVE_MAX:g.passives.length<PASSIVE_SLOTS)ids.push(id);
  }
- for(const p of g.team)if(p.lv<4)ids.push('ally-'+p.id);
+ for(const p of g.team)if(p.lv<ALLY_MAX)ids.push('ally-'+p.id);
  if(g.hp<g.maxHP-20)ids.push('heal');
  if(!ids.length)ids.push('coins');
  return ids;
@@ -191,12 +204,17 @@ function describeCard(id){
  if(id.startsWith('ally-')){
    const p=g.team.find(o=>o.id===id.slice(5)),f=friends[p.id];
    const text={gear:'출격 속도·범위·피해 ↑',glass:'범위·피해 ↑',thread:'연사 속도·피해 ↑',spore:'범위·피해 ↑'};
-   return [f.skill,f.name+' '+(p.lv+1)+'/4',text[p.id],badge(p.id)];
+   const activates=p.lv+1===ALLY_MAX&&g.team.some(o=>o!==p&&o.lv===ALLY_MAX);
+   return [f.skill,f.name+' '+(p.lv+1)+'/'+ALLY_MAX,activates?'연계기 해금 · '+pairSkill(g.team).name:text[p.id],badge(p.id)];
  }
  if(id==='heal')return ['긴급 수리','','체력 +35',skillIcon('power')];
  if(id==='coins')return ['추가 수당','','각인전 +8',skillIcon('mine')];
  const weapon=weaponBook[id],book=weapon||passiveBook[id];
  const tag=(weapon?'무기':'패시브')+' '+(n===1?'신규':n+'/'+(weapon?WEAPON_MAX:PASSIVE_MAX));
+ if(id==='pierce'){
+   const guaranteed=Math.floor(n/2);
+   return [book[0],tag,book[3]+' · '+(guaranteed?'+'+guaranteed+'회 ':'')+(n%2?'50%로 +1회':'확정'),skillIcon(id)];
+ }
  return [book[0],tag,weapon&&n>1?weaponUpgradeText(id,n):book[3],skillIcon(id)];
 }
 function action(text,fn,disabled=false){

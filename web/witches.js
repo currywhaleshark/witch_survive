@@ -151,7 +151,7 @@ function witchFire(target){
  if(path==='crit')target=strongest(255*mod.area)||target;
  g.aim=angle(g,target);
  if(!g.walk)g.face=g.aim;
- const tempo=(1-.1*u.haste)*g.cooldown*g.tempo*mod.haste;
+ const tempo=weaponIntervalScale()*g.cooldown*mod.haste;
  if(g.sewing)return startCut(g,damage,tempo);
  g.fire=({gear:.63,glass:.66,spore:.61})[hero]*tempo*(rapid?.32:1);
  g.shot=.12;
@@ -177,7 +177,7 @@ function redirect(b,m){
  const a=angle(b,m);b.dx=Math.cos(a);b.dy=Math.sin(a);
 }
 function moveSpecials(dt){
- const g=game,u=g.upgrade,e=g.evolved;
+ const g=game,e=g.evolved;
  for(const b of g.specialShots){
    const scissors=b.type==='boomerang',glass=b.type==='glass';
    market?.trace(b);
@@ -196,7 +196,7 @@ function moveSpecials(dt){
        hit(m,b.damage*(b.returning&&e.boomerang==='speed'?3:1),'thread');
      }else if(glass){
        hit(m,b.damage*(e.glass==='crit'&&b.hits.length===1?2.4:1));
-       if(b.hits.length>=2+u.pierce+g.mods.glass.pierce+(e.glass==='pierce'?4:0)){b.dead=true;break}
+       if(!canPierce(b.hits.length-1-g.mods.glass.pierce-(e.glass==='pierce'?4:0))){b.dead=true;break}
        let close=null,range=(e.glass==='pierce'?245:150)*g.mods.glass.area;
        for(const other of g.mobs){
          if(other.hp<=0||b.hits.includes(other))continue;
@@ -387,7 +387,7 @@ function witchSkills(dt){
  for(const id of g.weapons){
    if(id===g.hero)continue;
    g.clocks[id]=(g.clocks[id]||0)-dt;
-   if(g.clocks[id]<=0)g.clocks[id]=castSkill(id,g.upgrade[id])*(1-.1*g.upgrade.haste)*g.mods[id].haste*g.tempo;
+   if(g.clocks[id]<=0)g.clocks[id]=castSkill(id,g.upgrade[id])*weaponIntervalScale()*g.mods[id].haste;
  }
  if(g.volley&&g.needleWait<=0){
    const mod=g.mods.needle,focus=g.evolved.needle==='crit',m=focus?strongest(295*mod.area):nearest(g,270*mod.area);

@@ -62,27 +62,33 @@ function runBonuses(){
    cooldown:1-profile.speed*.04,pull:profile.pull*12+gear.head,nextCoin:4,
    slowUntil:0,bleedUntil:0,treasureUntil:0,magnetUntil:0,boss:null};
 }
-function treasure(type,n,bonus){
+function treasure(type,n,levels){
  const notice=$('treasure'),title=type==='royal'?'보스 상자':'정예 상자';
- notice.setAttribute('aria-label',title+' 각인전 +'+n+' '+bonus);
+ const gains=Object.entries(levels).map(([id,count])=>skillName(id)+' +'+count+' · Lv.'+game.upgrade[id]);
+ notice.setAttribute('aria-label',[title,...gains,n?'각인전 +'+n:''].join(' '));
  notice.replaceChildren();
- ui(notice,'span','money','+'+n);
- if(bonus)ui(notice,'b','',bonus);
+ const rewards=ui(notice,'div');
+ for(const gain of gains)ui(rewards,'b','',gain);
+ if(n)ui(rewards,'span','money','+'+n);
  if(market)notice.prepend(market.chestArt(type));
  game.treasureUntil=game.t+2.9;
 }
 function openBox(p){
- const g=game,royal=p.type==='royal',n=royal?25:6+Math.floor(rand()*6);
- bankCoins(n);g.boxes++;
- let reward='';
- if(!p.final){
-   const roll=rand();
-   if(roll<.4){g.power+=.08;reward='공격력 +8%'}
-   else if(roll<.7){g.maxHP+=10;g.hp+=10;reward='최대 체력 +10'}
-   else{g.cooldown*=.95;reward='공격 간격 −5%'}
-   if(royal){g.power+=.1;reward=roll<.4?'공격력 +18%':reward+' · 공격력 +10%'}
+ const g=game,royal=p.type==='royal',levels={};
+ g.boxes++;
+ // Prefer two different skills. A single remaining skill can take both ranks.
+ let left=royal?2:1;
+ while(!p.final&&left){
+   const pool=[...g.weapons,...g.passives].filter(id=>g.upgrade[id]<(weaponBook[id]?WEAPON_MAX:PASSIVE_MAX));
+   if(!pool.length)break;
+   const id=randomFrom(pool.length>1?pool.filter(key=>!levels[key]):pool);
+   upgradeSkill(id);
+   levels[id]=(levels[id]||0)+1;
+   left--;
  }
- treasure(p.type,n,reward);
+ const coins=royal?[0,12,25][left]:left?6+Math.floor(rand()*6):0;
+ if(coins)bankCoins(coins);
+ treasure(p.type,coins,levels);
  market?.cue(g,p.type);
  burst(p,'#ffdc63',22);if(!p.final)sfx(royal?'royal':'box');
  if(!p.final&&evolutionOptions().length)g.evolutionBoxes++;

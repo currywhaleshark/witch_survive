@@ -84,7 +84,7 @@ function switchTo(next){
  $('options').replaceChildren();
  soundtrack.sync();
 }
-// Budget for 27 weapon upgrades, passive ranks and allies in a 20-minute run.
+// Chest upgrades supplement XP over the 20-minute run.
 function xpNeeded(level){return Math.round(8+Math.min(1.8*level*level,6*level+.2*level*level))}
 function start(){
  wakeAudio();
@@ -170,6 +170,8 @@ function battleRecord(g){
      ally.prepend(badge(p.id));
      if(p.link)ally.title=friends[p.id].link;
    }
+   const pair=pairSkill(g.team);
+   if(pair)ui($('summary'),'div','duoStatus',pair.name+' · '+(g.comboSkill?'자동 공격 '+comboInterval().toFixed(1)+'초':'둘 다 Lv.'+ALLY_MAX+'에 해금'));
  }
 }
 function pause(){
@@ -261,8 +263,8 @@ function burst(m,color,n){
 const impactCue={gear:'hit',glass:'glassHit',thread:'snipHit',spore:'seedHit'};
 function hit(m,power,style=game.hero){
  if(m.hp<=0)return;
- const u=game.upgrade,chance=u.crit*.1+game.gear.ring/100,critical=chance>0&&rand()<chance;
- const damage=power*game.power*(1+.12*u.power)*(critical?2:1);
+ const chance=passiveRate('crit')+game.gear.ring/100,critical=chance>0&&rand()<chance;
+ const damage=power*game.power*(1+passiveRate('power'))*(critical?2:1);
  m.hp-=damage;m.flash=.075;
  market?.showDamage(game,m,damage,critical);
  if(distance(m,game)<220)sfx(critical?'crit':m.hp>0?impactCue[style]:'break');
@@ -352,15 +354,15 @@ function moveShots(dt){
      if(b.shatter&&!b.hits.length)spray(m,Math.atan2(b.dy,b.dx),4,PI,{damage:b.damage*.7,fragment:true,lift:b.lift});
      displace(m,Math.atan2(b.dy,b.dx),b.needle||b.turret?2:5);
      b.hits.push(m);
-     const pass=b.fragment?0:(b.pierce||0)+(b.turret?0:g.upgrade.pierce+(b.shatter?2:0));
-     if(b.hits.length>pass){b.life=0;break}
+     const extra=b.hits.length-(b.pierce||0)-(b.shatter?2:0);
+     if(b.fragment||(b.turret?extra>0:!canPierce(extra))){b.life=0;break}
    }
  }
  g.shots=g.shots.filter(b=>b.life>0);
 }
 function tick(dt){
- const g=game,u=g.upgrade;
- g.area=1+.12*u.area;g.duration=1+.2*u.duration;
+ const g=game;
+ g.area=1+passiveRate('area');g.duration=1+passiveRate('duration');
  g.t+=dt;
  if(g.t>=LIMIT-1e-7||g.boss&&g.t>=g.deadline-1e-7){g.t=g.boss?g.deadline:LIMIT;refresh();finish(false);return}
  const held=(a,b)=>Number(keys.has(a)||keys.has(b));
@@ -372,7 +374,7 @@ function tick(dt){
    const heading=Math.atan2(dy,dx),delta=heading-g.face;
    const turn=g.walk?Math.atan2(Math.sin(delta),Math.cos(delta))/dt:0;
    g.turn+=(Math.max(-1.5,Math.min(1.5,turn))-g.turn)*Math.min(1,dt*6);
-   g.velocity=Math.min(1,speed)*154*(1+.08*u.speed+g.gear.shoes/100)*(g.t<g.slowUntil?.7:1);
+   g.velocity=Math.min(1,speed)*154*(1+passiveRate('speed')+g.gear.shoes/100)*(g.t<g.slowUntil?.7:1);
    const fromX=g.x,fromY=g.y;
    g.x+=dx/speed*g.velocity*dt;g.y+=dy/speed*g.velocity*dt;
    if(market?.resolve(g.shops,g,market.PLAYER_R))g.velocity=hypot(g.x-fromX,g.y-fromY)/dt;
@@ -400,6 +402,7 @@ function tick(dt){
  hazards(dt);
  if(!g.hp){refresh();finish(false);return}
  support(dt);
+ updateCombo(g);
  if(g.sewing)advanceCut(g);
  const target=g.sewing?(g.fire<=0&&nearest(g,scissorsReach(g),true)):nearest(g,215*g.mods[g.hero].area);
  if(g.firearm)trackFirearm(g,target,dt);
@@ -523,6 +526,7 @@ function draw(){
    if(p.life<.2){ctx.fillStyle='#ffdc7a';ctx.fillRect(p.x-2,p.y-p.life*850-28,4,28)}
  }
  terrainFX(g);
+ for(const cast of g.comboCasts)drawCombo(cast);
  market?.magic(ctx,g,HERO_SCALE,market.reduceMotion);
  if(g.flasks.length)market?.flaskGround(ctx,g);
  market?.threatFloor(ctx,g,ENEMY_MINE,market.reduceMotion);

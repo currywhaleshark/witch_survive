@@ -133,7 +133,7 @@ const fs=require('node:fs');
      start();game.mobs=[];game.spawn=game.fire=game.need=1e6;
      const m=spawn(0,130);m.hp=100;
      const n=audit.starts.length;
-     hit(m,1);game.upgrade.crit=10;hit(m,1);
+     hit(m,1);game.gear.ring=100;hit(m,1);
      const events=audit.starts.slice(n);
      return events.length===2&&matchesCue(events[0],'hit')&&matchesCue(events[1],'crit');
    }));
