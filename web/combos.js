@@ -14,14 +14,24 @@ function pairSkill(team){
 }
 function comboInterval(){return COMBO_INTERVAL*weaponIntervalScale()}
 function showComboGuide(list){
- const g=game,box=ui(list,'aside','pairGuide');
- ui(box,'b','','짝꿍 연계기');
- ui(box,'p','','둘 다 Lv.'+ALLY_MAX+' 달성 시 자동 공격 · 현재 간격 '+comboInterval().toFixed(1)+'초');
- for(const skill of pairSkills){
-   if(skill.ids.includes(g.hero)||g.team.some(p=>!skill.ids.includes(p.id)))continue;
-   const pair=ui(box,'article');
-   ui(pair,'span','',skill.ids.map(id=>friends[id].name).join(' + '));
-   ui(pair,'b','',skill.name);
+ const g=game,compatible=skill=>g.team.every(p=>skill.ids.includes(p.id));
+ const skills=pairSkills.filter(skill=>!skill.ids.includes(g.hero));
+ skills.sort((a,b)=>Number(compatible(b))-Number(compatible(a)));
+ list.classList.add('pairGuide');
+ for(const skill of skills){
+   const pair=ui(list,'article','guideCard');
+   const locked=!compatible(skill),active=g.comboSkill===skill;
+   if(locked)pair.classList.add('unavailable');
+   const heading=ui(pair,'h3','',skill.name);
+   if(active)ui(heading,'small','','연계 중');
+   else if(locked)ui(heading,'small','','편성 불가');
+   const team=ui(pair,'div','guideTeam');
+   for(const id of skill.ids){
+     const member=g.team.find(p=>p.id===id);
+     const who=ui(team,'span');
+     who.append(badge(id),friends[id].name);
+     if(member)ui(who,'small','','Lv.'+member.lv);
+   }
    ui(pair,'p','',skill.desc);
  }
 }

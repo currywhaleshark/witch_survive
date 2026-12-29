@@ -165,7 +165,9 @@ const {pathToFileURL}=require('node:url');
   await p.evaluate(()=>{state='play';pause()});
   await snap('pause');
   await p.tap('#summary .action');
-  assert.equal(await p.locator('.pairGuide article').count(),1);
+  await p.tap('#pairsTab');
+  assert.equal(await p.locator('.pairGuide article:not(.unavailable):visible').count(),1);
+  assert.equal(await p.locator('.pairGuide article:first-child small').first().textContent(),'연계 중');
   await snap('guide');
   await p.evaluate(()=>{
    check(game.t===209&&Math.abs(game.comboNext-210.82)<1e-6,'pause');

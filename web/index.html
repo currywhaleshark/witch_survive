@@ -110,8 +110,27 @@
     </form>
   </dialog>
   <dialog id="guide" aria-labelledby="guideHeading">
-    <header><b id="guideHeading">진화 도감</b><form method="dialog"><button>닫기</button></form></header>
-    <div id="catalog"></div>
+    <header>
+      <span class="bookRibbon" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+          <path d="M16 9Q11 5 3 7v17q7-2 13 2 6-4 13-2V7q-8-2-13 2v17"/>
+          <path d="M9.5 10l1.2 4.3 3.3 1.2-3.3 1.2L9.5 21l-1.2-4.3L5 15.5l3.3-1.2Z" fill="currentColor" stroke="none"/>
+          <path d="M19 12l7-1m-7 5 7-1m-7 5 5-1"/>
+        </svg>
+      </span>
+      <h2 id="guideHeading">진화 도감</h2>
+      <form method="dialog"><button id="closeGuide" aria-label="도감 닫기" autofocus></button></form>
+    </header>
+    <div id="guideTabs" role="tablist" aria-label="도감 분류">
+      <button role="tab" id="weaponsTab" aria-controls="weaponGuide" aria-selected="true">무기</button>
+      <button role="tab" id="passivesTab" aria-controls="passiveGuide" aria-selected="false" tabindex="-1">패시브</button>
+      <button role="tab" id="pairsTab" aria-controls="partnerGuide" aria-selected="false" tabindex="-1">짝꿍 연계기</button>
+    </div>
+    <div id="catalog">
+      <div role="tabpanel" id="weaponGuide" aria-labelledby="weaponsTab"></div>
+      <div role="tabpanel" id="passiveGuide" aria-labelledby="passivesTab" hidden></div>
+      <div role="tabpanel" id="partnerGuide" aria-labelledby="pairsTab" hidden></div>
+    </div>
   </dialog>
 </main>
 <script src="market.bundle.js"></script>

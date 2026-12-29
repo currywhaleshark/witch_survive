@@ -124,30 +124,99 @@ function kitSummary(){
  const row=document.createElement('div');row.className='slots';drawSlots(row);
  $('summary').prepend(row);
 }
-function showGuide(){
- const g=game,list=$('catalog');
- list.innerHTML='<p>무기 Lv.7 + 패시브 Lv.2<br>정예·중간 보스 상자에서 진화</p>';
- showComboGuide(list);
- const offered=[...$('options').querySelectorAll('[data-skill]')].map(b=>b.dataset.skill);
- const ids=new Set([...g.weapons,...offered.filter(id=>weaponBook[id]),...Object.keys(weaponBook).filter(id=>!witches[id])]);
- for(const id of ids){
-   const w=weaponBook[id],part=document.createElement('section');
-   const status=g.evolved[id]?'진화 완료':g.upgrade[id]?'Lv.'+g.upgrade[id]:g.excluded.has(id)?'제외':offered.includes(id)?'선택 가능':'';
-   const heading=document.createElement('h3');
-   heading.append(skillIcon(id),w[0]);
-   const rank=document.createElement('small');rank.textContent=status;heading.append(rank);
-   part.append(heading);
-   if(profile.campaign.sockets[id])part.insertAdjacentHTML('beforeend',socketLine(id));
-   for(const [p,[name,desc]] of Object.entries(w[4])){
-     const el=document.createElement('div'),n=g.upgrade[p];
-     if(g.evolved[id]===p||!g.evolved[id]&&n>=REQUIRED_RANK)el.className='matched';
-     const need=passiveBook[p][0]+(n?' Lv.'+n:g.excluded.has(p)||g.passives.length===PASSIVE_SLOTS?' ×':'');
-     el.innerHTML='<b>'+name+'</b><span>'+need+'</span><p>'+desc+'</p>';
-     el.prepend(skillIcon(p));part.append(el);
-   }
-   list.append(part);
+function selectGuideTab(tab){
+ for(const button of $('guideTabs').children){
+   const active=button===tab;
+   button.setAttribute('aria-selected',active);
+   button.tabIndex=active?0:-1;
+   $(button.getAttribute('aria-controls')).hidden=!active;
  }
- $('guide').showModal();list.scrollTop=0;
+}
+function guidePage(id,rule,source){
+ const page=$(id);
+ page.replaceChildren();
+ const line=ui(page,'p','guideRule',rule);
+ if(source)ui(line,'span','',source);
+ const list=ui(page,'div','guideList');
+ list.tabIndex=0;
+ list.setAttribute('aria-label',$(page.getAttribute('aria-labelledby')).textContent);
+ return list;
+}
+function guideBlocked(id){
+ const g=game,full=weaponBook[id]?g.weapons.length>=WEAPON_SLOTS:g.passives.length>=PASSIVE_SLOTS;
+ return !g.upgrade[id]&&(g.excluded.has(id)||full);
+}
+function guideRank(id,offers){
+ const g=game;
+ if(g.evolved[id])return '진화 완료';
+ if(g.upgrade[id])return 'Lv.'+g.upgrade[id];
+ if(g.excluded.has(id))return '제외';
+ if(guideBlocked(id))return '빈칸 없음';
+ return offers.has(id)?'선택 가능':'';
+}
+function guideRoute(card,w,p,partner,offers){
+ const g=game,[name,desc]=weaponBook[w][4][p];
+ const done=g.evolved[w]===p,ready=readyPaths(w).includes(p);
+ const other=g.evolved[w]&&!done;
+ const rank=other&&partner===w?'다른 진화':guideRank(partner,offers);
+ const row=ui(card,'details','guideRoute');
+ row.dataset.recipe=w+'-'+p;
+ if(done||ready)row.classList.add('matched');
+ if(other||guideBlocked(w)||guideBlocked(p))row.classList.add('unavailable');
+ const line=ui(row,'summary');
+ const source=ui(line,'span','guideSource');
+ source.append(skillIcon(partner,null));
+ ui(source,'span','',(weaponBook[partner]||passiveBook[partner])[0]);
+ if(rank)ui(source,'small','',rank);
+ ui(line,'i','guideArrow').setAttribute('aria-hidden','true');
+ const result=ui(line,'strong','',name);
+ if(done||ready){
+   const mark=ui(result,'i',done?'guideCheck':'unlockStar');
+   mark.setAttribute('role','img');
+   mark.setAttribute('aria-label',done?'진화 완료':'상자 진화 가능');
+ }
+ ui(row,'p','',desc);
+ row.ontoggle=()=>{if(row.open)row.scrollIntoView({block:'nearest'})};
+}
+function showGuide(){
+ const g=game;
+ const offers=new Set([...$('options').querySelectorAll('[data-skill]')].map(b=>b.dataset.skill));
+ const weapons=[...g.weapons,...Object.keys(weaponBook).filter(w=>!witches[w]&&!g.upgrade[w])];
+ const passives=[...g.passives,...Object.keys(passiveBook).filter(p=>!g.upgrade[p])];
+ // Promote current choices without changing slot order in the run.
+ const priority=id=>offers.has(id)?0:g.upgrade[id]?1:2;
+ for(const ids of [weapons,passives])ids.sort((a,b)=>priority(a)-priority(b));
+ const rule='무기 Lv.'+WEAPON_MAX+' + 패시브 Lv.'+REQUIRED_RANK;
+ for(const [page,ids] of [['weaponGuide',weapons],['passiveGuide',passives]]){
+   const list=guidePage(page,rule,'정예·중간 보스 상자');
+   for(const id of ids){
+     const weapon=weaponBook[id],book=weapon||passiveBook[id];
+     const card=ui(list,'section',weapon?'guideCard':'guideCard boon');
+     card.dataset.skillId=id;
+     const h=ui(card,'h3');
+     h.append(skillIcon(id,null),book[0]);
+     const rank=guideRank(id,offers);
+     if(offers.has(id)&&g.upgrade[id])ui(h,'em','','강화 후보');
+     if(rank)ui(h,'small','',rank);
+     if(weapon&&profile.campaign.sockets[id])h.insertAdjacentHTML('afterend',socketLine(id));
+     if(weapon){
+       for(const p of Object.keys(weapon[4]))guideRoute(card,id,p,p,offers);
+     }else{
+       for(const w of weapons)if(weaponBook[w][4][id])guideRoute(card,w,id,w,offers);
+     }
+   }
+ }
+ showComboGuide(guidePage('partnerGuide','둘 다 Lv.'+ALLY_MAX+' · '+comboInterval().toFixed(1)+'초마다 자동 공격'));
+ const tabs=[...$('guideTabs').children];
+ for(const tab of tabs)tab.onclick=()=>selectGuideTab(tab);
+ $('guideTabs').onkeydown=e=>{
+   const i=tabs.indexOf(e.target);
+   const next={ArrowLeft:(i+tabs.length-1)%tabs.length,ArrowRight:(i+1)%tabs.length,Home:0,End:tabs.length-1}[e.key];
+   if(next===undefined)return;
+   e.preventDefault();selectGuideTab(tabs[next]);tabs[next].focus();
+ };
+ selectGuideTab(!weapons.some(id=>offers.has(id))&&passives.some(id=>offers.has(id))?$('passivesTab'):$('weaponsTab'));
+ $('guide').showModal();
 }
 function upgradeSkill(id){
  const g=game;
@@ -271,7 +340,9 @@ function noteChoice(card,hint){
  }
 }
 function action(text,fn,disabled=false){
- const b=button(text,fn,'action');b.disabled=disabled;$('actions').append(b);return b;
+ // Wait for the complete click before replacing the action bar or opening the guide.
+ // On touch, changing it on pointerup can send the same tap to the next button.
+ return press($('actions'),'action',text,fn,disabled);
 }
 function showOffers(ids,excluding=false){
  const g=game;

@@ -51,10 +51,38 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
   await layouts('draft');
   await tap('#actions button:nth-child(2)');
   assert.match(await p.textContent('#catalog'),/무기 Lv.7 \+ 패시브 Lv.2/);
-  await tap('#guide button');
+  const selectedTab=()=>p.locator('#guideTabs [aria-selected=true]').getAttribute('id');
+  assert.equal(await selectedTab(),'weaponsTab');
+  assert.equal(await p.locator('#guide details[open]').count(),0);
+  assert.equal(await p.locator('#weaponGuide .guideCard').count(),12);
+  assert.equal(await p.locator('#passiveGuide .guideCard').count(),8);
+  assert.equal(await p.locator('#weaponGuide .guideRoute').count(),24);
+  assert.equal(await p.locator('#passiveGuide .guideRoute').count(),24);
+  assert.equal(await p.locator('#weaponGuide [data-recipe=gear-pierce] .unlockStar').count(),1);
+  await snap('guide');
+  await tap('#weaponGuide [data-recipe=gear-haste] summary');
+  assert.ok(await p.isVisible('#weaponGuide [data-recipe=gear-haste] p'));
+  await snap('guide-open');
+  await tap('#passivesTab');
+  assert.equal(await p.locator('#passiveGuide .guideCard:first-child').getAttribute('data-skill-id'),'haste');
+  await snap('guide-passives');
+  await p.focus('#passivesTab');await p.keyboard.press('ArrowRight');
+  assert.equal(await selectedTab(),'pairsTab');
+  assert.equal(await p.locator('.pairGuide article.unavailable').count(),2);
+  assert.match(await p.textContent('.pairGuide article:first-child'),/반사 시침/);
+  await snap('guide-pairs');
+  await p.keyboard.press('Home');
+  assert.ok(await p.isVisible('#weaponGuide [data-recipe=gear-haste] p'));
+  await p.keyboard.press('Escape');
+  assert.ok(!(await p.isVisible('#guide')));
+  assert.deepEqual(await p.evaluate(()=>[state,game.t,game.upgrade.haste,game.banishes]),['level',519,1,1]);
+  await tap('#actions button:nth-child(2)');
+  assert.equal(await p.locator('#guide details[open]').count(),0);
+  await tap('#closeGuide');
   await tap('#actions button:nth-child(3)');
   assert.ok(await p.isDisabled(haste));
   await tap('#actions button');
+  assert.ok(!(await p.isVisible('#guide')));
   await p.focus(haste);await p.keyboard.press('Enter');
   assert.equal(await p.evaluate(()=>game.upgrade.haste),2);
   assert.equal(await p.evaluate(()=>upgradeHint('haste').ready),false);
@@ -71,6 +99,24 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
   assert.doesNotMatch(await p.textContent('#options'),/Lv\.|필요|단계 남음|진화 조건|무기 \d\/7/);
   assert.equal(await routes('area').locator('.unlockStar').count(),0);
   await layouts('passive');
+  await tap('#actions button:nth-child(2)');
+  assert.equal(await selectedTab(),'passivesTab');
+  assert.match(await p.textContent('#passiveGuide [data-recipe=shear-duration]'),/큰가위 베기.*시침 가위/);
+  for(const [width,height,kind] of [[320,568,'small'],[844,390,'wide'],[1280,900,'desktop']]){
+   await p.setViewportSize({width,height});
+   for(const tab of ['passives','pairs','weapons']){
+    await tap('#'+tab+'Tab');await snap('guide-'+tab+'-'+kind);
+    assert.ok(await p.evaluate(()=>{
+     const d=$('guide').getBoundingClientRect(),list=document.querySelector('#guide [role=tabpanel]:not([hidden]) .guideList');
+     return d.top>=0&&d.bottom<=innerHeight+1&&list.clientHeight>=146
+      &&[list,...list.querySelectorAll('h3,summary,.guideTeam')].every(el=>el.scrollWidth<=el.clientWidth+1);
+    }),tab+' '+kind+' fit');
+   }
+  }
+  await p.setViewportSize({width:390,height:844});
+  await tap('#weaponGuide .guideCard:last-child details:last-child summary');
+  assert.ok(await p.evaluate(()=>$('weaponGuide').querySelector('.guideList').scrollTop>0));
+  await tap('#closeGuide');
   await p.evaluate(()=>{
    game.evolved.shear='area';
    upgradeSkill('flask');upgradeSkill('snare');upgradeSkill('snare');
@@ -79,6 +125,10 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
   assert.equal(await routes('duration').count(),2);
   assert.equal(await routes('duration').locator('.unlockStar').count(),2);
   assert.doesNotMatch(await p.textContent('#options'),/큰가위 베기|시침 가위/);
+  await tap('#actions button:nth-child(2)');
+  assert.equal(await p.locator('#passiveGuide [data-recipe=shear-area] .guideCheck').count(),1);
+  assert.equal(await p.locator('#passiveGuide [data-recipe=shear-duration].unavailable').count(),1);
+  await tap('#closeGuide');
   await p.evaluate(()=>{
    start();
    for(let i=0;i<6;i++)upgradeSkill('shear');

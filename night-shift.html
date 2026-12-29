@@ -107,7 +107,7 @@ p b{color:var(--cyan)}
  color:var(--paper);word-break:keep-all;
 }
 #overlay{background:#0c070990;display:grid;place-items:center;text-align:center;backdrop-filter:blur(3px)}
-.popup,#guide,.settingsDialog{background:var(--wood);border:1px solid #d6ac72;border-radius:6px;box-shadow:inset 0 0 0 4px #23130ee0,inset 0 0 0 5px #af875779,0 12px 45px #090404ce}
+.popup,.settingsDialog{background:var(--wood);border:1px solid #d6ac72;border-radius:6px;box-shadow:inset 0 0 0 4px #23130ee0,inset 0 0 0 5px #af875779,0 12px 45px #090404ce}
 .popup{width:92%;max-height:96%;padding:2.4cqh 3.9cqw;overflow:auto;touch-action:pan-y}
 #eyebrow{font:bold clamp(13px,3.55cqw,17px) Georgia;letter-spacing:.05em}
 #eyebrow:empty{display:none}
@@ -139,7 +139,7 @@ p b{color:var(--cyan)}
 .partners .card b{font-size:clamp(20px,5.65cqw,27px)}
 .partners .card em{grid-column:2;margin-left:1cqw;font-size:clamp(12px,3.5cqw,17px)}
 #actions:not(:empty){display:flex;gap:2cqw;justify-content:center;margin-top:1.7cqh}
-.action,.forgeLink,#guide button{background:#5036285c;color:var(--paper);font-size:clamp(13px,3.55cqw,17px);border:1px solid #c89b67a1;border-radius:3px;min-height:44px;padding:5px}
+.action,.forgeLink{background:#5036285c;color:var(--paper);font-size:clamp(13px,3.55cqw,17px);border:1px solid #c89b67a1;border-radius:3px;min-height:44px;padding:5px}
 .action{flex:1;max-width:75%}
 .action:disabled{opacity:.45}
 #summary .action{width:100%;max-width:none}
@@ -156,12 +156,6 @@ p b{color:var(--cyan)}
 .duoStatus{color:#abebd9;margin:0 0 1.4cqh;font-weight:bold}
 .rewardTotal{font:bold clamp(16px,4.4cqw,21px) Georgia}
 .rewardTotal small{font:normal 13px "Malgun Gothic",sans-serif}
-#guide{width:min(94cqw,470px);height:min(85dvh,820px);max-width:96vw;max-height:92dvh;padding:0;overflow:hidden}
-#guide[open]{display:flex;flex-direction:column}
-#guide::backdrop{background:#0d0705c9}
-#guide header{display:flex;align-items:center;justify-content:space-between;flex:none;padding:10px 15px;border-bottom:1px solid #9e8055}
-#guide header b{font:700 22px var(--serif)}
-#guide button{padding:6px 14px;min-height:38px}
 .settingsDialog{width:min(90cqw,380px);margin:auto;padding:clamp(16px,5.8cqw,24px);max-height:94dvh;overflow:auto;touch-action:pan-y}
 .settingsDialog::backdrop{background:#0d0705b8;backdrop-filter:blur(4px)}
 .soundHeader,.settingsDialog label{display:flex;justify-content:space-between;align-items:center}
@@ -178,24 +172,6 @@ p b{color:var(--cyan)}
 .settingsActions .primary,#confirmReset{height:46px;min-height:46px;margin:0;border-radius:4px}
 .settingsActions .primary:before,.settingsActions .primary:after{display:none}
 #resetSave{color:#ffaf93}
-#catalog{padding:12px 14px 20px;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;line-height:1.5}
-#catalog p{color:inherit;font-size:14px}
-#catalog>p{text-align:center}
-#catalog section{background:var(--page);color:var(--ink);margin-top:12px;border-radius:4px;overflow:hidden}
-#catalog h3{margin:0;background:#6130181c;border-bottom:1px solid var(--rule);font:700 17px var(--serif);display:flex;align-items:center;gap:8px;padding:6px 9px}
-#catalog canvas{position:static;width:30px;height:30px;background:#2c2017;border-radius:4px}
-#catalog small{margin-left:auto;color:var(--red);font-size:13px}
-#catalog section div{display:grid;grid-template-columns:auto 1fr auto;gap:4px 7px;align-items:center;padding:10px;font-size:14px}
-#catalog section div+div{border-top:1px solid var(--rule)}
-#catalog div.matched{background:#60967136}
-#catalog section p{grid-column:1/-1;color:#5b4733}
-#catalog div canvas{width:23px;height:23px}
-#catalog span{color:var(--green);font-weight:bold}
-.pairGuide{margin-top:12px;border:1px solid #cba0658c;padding:10px 12px;border-radius:4px}
-.pairGuide>b{color:var(--gold);font:700 18px var(--serif)}
-.pairGuide article{border-top:1px solid #cba06565;padding-top:7px;margin-top:7px}
-#catalog .pairGuide span{display:block;color:#9be3ce;font-size:13px}
-.pairGuide article p{color:#e4c79e}
 @media(max-height:710px){
  .popup{padding:1.9cqh 3.4cqw}
  .card:not(.forgeLink){min-height:66px}
@@ -694,7 +670,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 }
 </style>
 <style>/* The spellbook is a separate surface from the wooden pause and partner dialogs. */
-#overlay.draft,#overlay.report{
+#overlay.draft,#overlay.report,#guide::backdrop{
  background:radial-gradient(ellipse at center,#0a111761,#060909bd);
  backdrop-filter:blur(4px);
 }
@@ -702,7 +678,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  position:relative;isolation:isolate;width:94%;max-height:calc(100% - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
  overscroll-behavior:contain;scrollbar-width:thin;
 }
-.draft .popup{
+.draft .popup,#guide{
  --brass:#e5bf79;
  padding:clamp(16px,2.8cqh,31px) 3.8cqw clamp(15px,2.5cqh,28px);
  background:
@@ -711,18 +687,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  border:1px solid #f0cc83;border-radius:8px;
  box-shadow:inset 0 0 0 4px #142422,inset 0 0 0 5px #ddb77387,0 0 0 3px #312519,0 16px 44px #070202ab;
 }
-.draft #eyebrow{
+.draft #eyebrow,#guide .bookRibbon{
  position:absolute;display:flex;top:0;left:5.6%;height:clamp(42px,14cqw,70px);width:14cqw;
  padding-bottom:1.8cqw;background:linear-gradient(90deg,#712616,#ac4531 55%,#712616);
  border-inline:3px double #edbc7d;
  clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);
  color:#ffe6b2;font:700 clamp(13px,3.9cqw,20px) Georgia;letter-spacing:0;white-space:nowrap;
 }
-.draft #heading{
+.draft #heading,#guideHeading{
  margin:0 auto 1.6cqh;font:700 clamp(25px,7.4cqw,37px)/1.3 var(--serif);
  letter-spacing:.055em;text-shadow:0 2px 4px #091813;gap:2.6cqw;
 }
-.draft #heading:before,.draft #heading:after{
+.draft #heading:before,.draft #heading:after,#guideHeading:before,#guideHeading:after{
  width:9cqw;height:3.2cqw;background:var(--brass);
  clip-path:polygon(0 46%,71% 46%,84% 0,100% 50%,84% 100%,71% 54%,0 54%);
 }
@@ -730,7 +706,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .draft #summary .slot:empty{background:#0718189c;color:#ead19c}
 .draft #summary .passive .slot:empty{color:#b7eee0}
 .draft #options{gap:clamp(8px,1.35cqh,14px)}
-.draft .card:not(.forgeLink){
+.draft .card:not(.forgeLink),.guideCard{
  --accent:#8b3420;--medal:#5a2816;--dial:clamp(47px,15.5cqw,78px);
  position:relative;isolation:isolate;align-items:center;min-height:clamp(93px,14.3cqh,146px);
  padding:2.7cqw 3.5cqw 2.7cqw 4cqw;gap:4.2cqw;
@@ -738,13 +714,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  background:linear-gradient(100deg,#97662c29,transparent 48%,#fffbe944),var(--page);
  clip-path:polygon(0 7px,7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px));
 }
-.draft .card:before{
+.draft .card:before,.guideCard:before{
  content:"";position:absolute;inset:4px;pointer-events:none;border:1px solid #a26b376e;
  border-radius:2px;mask:linear-gradient(135deg,transparent 4px,black 4px);
 }
-.draft .card.boon{--accent:#145747;--medal:#104943}
+.draft .card.boon,.guideCard.boon{--accent:#145747;--medal:#104943}
 .draft .card.ally{--accent:#69416b;--medal:#4b2c47}
-.draft .card>canvas{
+.draft .card>canvas,.guideCard h3 canvas{
  width:var(--dial);border-radius:50%;padding:1.65cqw;
  border:2px solid #e0b866;outline:1px solid #59361d;
  background:radial-gradient(ellipse at bottom,var(--medal),#10131b);
@@ -805,6 +781,117 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  .draft #summary .slots{--tile:clamp(24px,8cqw,33px);margin-bottom:10px}
  .draft .card:not(.forgeLink){min-height:82px;--dial:clamp(40px,13.7cqw,56px);padding-block:8px}
  .draft .card>span{row-gap:3px}
+}
+
+/* Bestiary pages share the spellbook binding, ribbon and parchment with the draft. */
+#guide{
+ width:min(94cqw,480px);max-width:96vw;height:min(90dvh,880px);
+ max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ padding:0;overflow:hidden;--gutter:3.7cqw;
+}
+#guide[open],#catalog,#guide [role=tabpanel]{display:flex;flex-direction:column}
+#guide header{flex:none;display:grid;align-items:center;min-height:clamp(62px,9cqh,92px)}
+#guide .bookRibbon{justify-content:center;align-items:center}
+.bookRibbon svg{width:62%;max-width:38px}
+#guideHeading{display:flex;align-items:center;justify-content:center;margin:0}
+#guideHeading:before,#guideHeading:after{content:""}
+#guideHeading:after{transform:scaleX(-1)}
+#guide header form{position:absolute;right:3.5cqw;margin:0}
+#closeGuide{display:grid;place-items:center;width:44px;height:44px;padding:0;color:#fbe4b2}
+#closeGuide:before,#closeGuide:after{
+ content:"";grid-area:1/1;width:52%;height:2px;background:currentColor;rotate:45deg;
+}
+#closeGuide:after{rotate:-45deg}
+#closeGuide:hover{color:white;background:#ffdf9f18}
+#guideTabs{display:flex;flex:none;gap:1.3cqw;margin:0 var(--gutter)}
+#guideTabs button{
+ flex:1;min-height:44px;padding:0;border:1px solid #b29668;border-radius:3px;
+ font:700 clamp(14px,3.9cqw,19px) var(--serif);color:#d6e7d6;background:#102b28ed;
+}
+#guideTabs [aria-selected=true]{
+ color:#492d18;background:var(--page);border-color:#ffe0a4;
+ box-shadow:inset 0 0 0 2px #f4d79f,inset 0 0 0 3px #a37737;
+}
+#guideTabs button:hover{filter:brightness(1.13)}
+#catalog,#guide [role=tabpanel]{flex:1;min-height:0}
+#catalog{margin-bottom:10px}
+#catalog canvas{position:static;flex:none;aspect-ratio:1;height:auto}
+#guide .guideRule{
+ margin:0 var(--gutter);padding:clamp(9px,1.6cqh,17px) 0;
+ display:flex;align-items:center;justify-content:center;gap:2cqw;text-align:center;
+ font-size:clamp(12px,3.3cqw,16px);font-weight:600;color:#ffedc7;letter-spacing:-.03em;
+}
+.guideRule span{padding-left:2cqw;border-left:1px solid #ad945e;color:#b6e5d8}
+.guideList{
+ min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;
+ padding:0 var(--gutter) 4px;scroll-padding-block:12px;scrollbar-width:thin;scrollbar-color:#ad915e transparent;
+}
+.guideList:focus-visible{outline:1px solid var(--cyan);outline-offset:-7px}
+.guideCard{
+ --dial:clamp(29px,8.2cqw,41px);padding:0 3.4cqw 5px;min-height:0;
+ color:var(--ink);font-size:clamp(13px,3.6cqw,18px);letter-spacing:-.03em;
+}
+.guideCard+.guideCard{margin-top:clamp(8px,1.25cqh,14px)}
+.guideCard h3{
+ min-height:clamp(52px,14.6cqw,72px);margin:0 -3.4cqw;padding:2px 4.1cqw 0 4.4cqw;
+ display:flex;align-items:center;gap:2.5cqw;background:#bc7c2420;
+ font:700 clamp(16px,4.65cqw,23px) var(--serif);
+}
+.guideCard.boon h3{background:#44826a22}
+.guideCard h3 canvas{padding:.6cqw}
+.guideCard h3 small,.guideCard h3 em{
+ margin-left:auto;font:700 clamp(12px,3.33cqw,17px) var(--serif);color:var(--accent);
+}
+.guideCard h3 em+small{margin-left:0}
+.guideCard .inscription{display:block;margin:5px 0;color:var(--green);font-size:.95em}
+.guideRoute{border-top:1px solid #91622759}
+.guideRoute summary{
+ display:grid;grid-template-columns:minmax(0,1.15fr) 4cqw minmax(0,1fr) 12px;
+ align-items:center;gap:1.55cqw;padding:5px 1.1cqw 5px .5cqw;
+ min-height:clamp(44px,11cqw,56px);cursor:pointer;overflow-wrap:anywhere;
+}
+.guideRoute summary::-webkit-details-marker{display:none}
+.guideRoute summary:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+.guideRoute summary:hover,.guideRoute[open]{background:#ab712117}
+.guideSource{
+ display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:1.55cqw;
+ color:var(--green);font-weight:600;line-height:1.22;
+}
+.guideSource canvas{
+ grid-row:1/3;width:clamp(24px,6.9cqw,34px);background:#113d37;border:1px solid #815421;border-radius:28%;
+}
+.guideSource:not(:has(small)) canvas{grid-row:1}
+.boon .guideSource canvas{background:#341f16;border-radius:4px}
+.guideSource small{grid-column:2;font-weight:500;font-size:max(11px,.87em);color:#755537;white-space:nowrap}
+.guideArrow{
+ background:#997343;height:9px;
+ clip-path:polygon(0 42%,76% 42%,57% 0,72% 0,100% 50%,72% 100%,57% 100%,76% 58%,0 58%);
+}
+.guideRoute summary:after{
+ content:"";justify-self:end;width:7px;height:7px;border:solid #866035;border-width:0 2px 2px 0;
+ transform:translateY(-2px) rotate(45deg);
+}
+.guideRoute[open] summary:after{transform:translateY(2px) rotate(225deg)}
+.guideRoute strong{display:flex;align-items:center;gap:.8cqw;font:700 1.04em/1.25 var(--serif)}
+.guideRoute.matched strong{color:var(--red)}
+.guideRoute.matched{background:#ffbf2926}
+.guideRoute.matched strong i{order:-1}
+.guideCheck{flex:none;width:.9em;height:.5em;border:solid var(--green);border-width:0 0 3px 3px;rotate:-45deg;translate:0 -2px}
+.guideCard p{color:#523a25;font-size:inherit;line-height:1.5;padding:0 1cqw 2.1cqw;overflow-wrap:anywhere}
+.unavailable summary,.pairGuide .unavailable h3{filter:grayscale(.8);opacity:.74}
+.pairGuide .guideCard{padding-bottom:1.7cqw;--accent:var(--green)}
+.pairGuide h3{min-height:clamp(44px,11.6cqw,60px);padding-inline:4.4cqw}
+.guideTeam{display:flex;align-items:center;gap:2.4cqw;margin:3cqw 0}
+.guideTeam span{display:flex;align-items:center;gap:1.3cqw;flex:1;font-weight:700;white-space:nowrap}
+.guideTeam span+span:before{content:"+";color:#8c5d2f;font:700 1.4em Georgia;margin-right:1cqw}
+.guideTeam canvas{width:clamp(34px,10.2cqw,52px);border-radius:50%;border:2px solid;outline:1px solid #906434;background:#3b2519}
+.guideTeam small{color:var(--green);font-size:.9em}
+@media(max-height:560px){
+ #guide{height:96dvh}
+ #guide header{min-height:49px}
+ #guideHeading{font-size:22px}
+ #guide .bookRibbon{height:44px}
+ #guide .guideRule{padding-block:6px}
 }
 
 /* The two outcomes share the report layout. */
@@ -1118,8 +1205,27 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </form>
   </dialog>
   <dialog id="guide" aria-labelledby="guideHeading">
-    <header><b id="guideHeading">진화 도감</b><form method="dialog"><button>닫기</button></form></header>
-    <div id="catalog"></div>
+    <header>
+      <span class="bookRibbon" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+          <path d="M16 9Q11 5 3 7v17q7-2 13 2 6-4 13-2V7q-8-2-13 2v17"/>
+          <path d="M9.5 10l1.2 4.3 3.3 1.2-3.3 1.2L9.5 21l-1.2-4.3L5 15.5l3.3-1.2Z" fill="currentColor" stroke="none"/>
+          <path d="M19 12l7-1m-7 5 7-1m-7 5 5-1"/>
+        </svg>
+      </span>
+      <h2 id="guideHeading">진화 도감</h2>
+      <form method="dialog"><button id="closeGuide" aria-label="도감 닫기" autofocus></button></form>
+    </header>
+    <div id="guideTabs" role="tablist" aria-label="도감 분류">
+      <button role="tab" id="weaponsTab" aria-controls="weaponGuide" aria-selected="true">무기</button>
+      <button role="tab" id="passivesTab" aria-controls="passiveGuide" aria-selected="false" tabindex="-1">패시브</button>
+      <button role="tab" id="pairsTab" aria-controls="partnerGuide" aria-selected="false" tabindex="-1">짝꿍 연계기</button>
+    </div>
+    <div id="catalog">
+      <div role="tabpanel" id="weaponGuide" aria-labelledby="weaponsTab"></div>
+      <div role="tabpanel" id="passiveGuide" aria-labelledby="passivesTab" hidden></div>
+      <div role="tabpanel" id="partnerGuide" aria-labelledby="pairsTab" hidden></div>
+    </div>
   </dialog>
 </main>
 <script>/* The MIT License
@@ -5761,14 +5867,24 @@ function pairSkill(team){
 }
 function comboInterval(){return COMBO_INTERVAL*weaponIntervalScale()}
 function showComboGuide(list){
- const g=game,box=ui(list,'aside','pairGuide');
- ui(box,'b','','짝꿍 연계기');
- ui(box,'p','','둘 다 Lv.'+ALLY_MAX+' 달성 시 자동 공격 · 현재 간격 '+comboInterval().toFixed(1)+'초');
- for(const skill of pairSkills){
-   if(skill.ids.includes(g.hero)||g.team.some(p=>!skill.ids.includes(p.id)))continue;
-   const pair=ui(box,'article');
-   ui(pair,'span','',skill.ids.map(id=>friends[id].name).join(' + '));
-   ui(pair,'b','',skill.name);
+ const g=game,compatible=skill=>g.team.every(p=>skill.ids.includes(p.id));
+ const skills=pairSkills.filter(skill=>!skill.ids.includes(g.hero));
+ skills.sort((a,b)=>Number(compatible(b))-Number(compatible(a)));
+ list.classList.add('pairGuide');
+ for(const skill of skills){
+   const pair=ui(list,'article','guideCard');
+   const locked=!compatible(skill),active=g.comboSkill===skill;
+   if(locked)pair.classList.add('unavailable');
+   const heading=ui(pair,'h3','',skill.name);
+   if(active)ui(heading,'small','','연계 중');
+   else if(locked)ui(heading,'small','','편성 불가');
+   const team=ui(pair,'div','guideTeam');
+   for(const id of skill.ids){
+     const member=g.team.find(p=>p.id===id);
+     const who=ui(team,'span');
+     who.append(badge(id),friends[id].name);
+     if(member)ui(who,'small','','Lv.'+member.lv);
+   }
    ui(pair,'p','',skill.desc);
  }
 }
@@ -6101,30 +6217,99 @@ function kitSummary(){
  const row=document.createElement('div');row.className='slots';drawSlots(row);
  $('summary').prepend(row);
 }
-function showGuide(){
- const g=game,list=$('catalog');
- list.innerHTML='<p>무기 Lv.7 + 패시브 Lv.2<br>정예·중간 보스 상자에서 진화</p>';
- showComboGuide(list);
- const offered=[...$('options').querySelectorAll('[data-skill]')].map(b=>b.dataset.skill);
- const ids=new Set([...g.weapons,...offered.filter(id=>weaponBook[id]),...Object.keys(weaponBook).filter(id=>!witches[id])]);
- for(const id of ids){
-   const w=weaponBook[id],part=document.createElement('section');
-   const status=g.evolved[id]?'진화 완료':g.upgrade[id]?'Lv.'+g.upgrade[id]:g.excluded.has(id)?'제외':offered.includes(id)?'선택 가능':'';
-   const heading=document.createElement('h3');
-   heading.append(skillIcon(id),w[0]);
-   const rank=document.createElement('small');rank.textContent=status;heading.append(rank);
-   part.append(heading);
-   if(profile.campaign.sockets[id])part.insertAdjacentHTML('beforeend',socketLine(id));
-   for(const [p,[name,desc]] of Object.entries(w[4])){
-     const el=document.createElement('div'),n=g.upgrade[p];
-     if(g.evolved[id]===p||!g.evolved[id]&&n>=REQUIRED_RANK)el.className='matched';
-     const need=passiveBook[p][0]+(n?' Lv.'+n:g.excluded.has(p)||g.passives.length===PASSIVE_SLOTS?' ×':'');
-     el.innerHTML='<b>'+name+'</b><span>'+need+'</span><p>'+desc+'</p>';
-     el.prepend(skillIcon(p));part.append(el);
-   }
-   list.append(part);
+function selectGuideTab(tab){
+ for(const button of $('guideTabs').children){
+   const active=button===tab;
+   button.setAttribute('aria-selected',active);
+   button.tabIndex=active?0:-1;
+   $(button.getAttribute('aria-controls')).hidden=!active;
  }
- $('guide').showModal();list.scrollTop=0;
+}
+function guidePage(id,rule,source){
+ const page=$(id);
+ page.replaceChildren();
+ const line=ui(page,'p','guideRule',rule);
+ if(source)ui(line,'span','',source);
+ const list=ui(page,'div','guideList');
+ list.tabIndex=0;
+ list.setAttribute('aria-label',$(page.getAttribute('aria-labelledby')).textContent);
+ return list;
+}
+function guideBlocked(id){
+ const g=game,full=weaponBook[id]?g.weapons.length>=WEAPON_SLOTS:g.passives.length>=PASSIVE_SLOTS;
+ return !g.upgrade[id]&&(g.excluded.has(id)||full);
+}
+function guideRank(id,offers){
+ const g=game;
+ if(g.evolved[id])return '진화 완료';
+ if(g.upgrade[id])return 'Lv.'+g.upgrade[id];
+ if(g.excluded.has(id))return '제외';
+ if(guideBlocked(id))return '빈칸 없음';
+ return offers.has(id)?'선택 가능':'';
+}
+function guideRoute(card,w,p,partner,offers){
+ const g=game,[name,desc]=weaponBook[w][4][p];
+ const done=g.evolved[w]===p,ready=readyPaths(w).includes(p);
+ const other=g.evolved[w]&&!done;
+ const rank=other&&partner===w?'다른 진화':guideRank(partner,offers);
+ const row=ui(card,'details','guideRoute');
+ row.dataset.recipe=w+'-'+p;
+ if(done||ready)row.classList.add('matched');
+ if(other||guideBlocked(w)||guideBlocked(p))row.classList.add('unavailable');
+ const line=ui(row,'summary');
+ const source=ui(line,'span','guideSource');
+ source.append(skillIcon(partner,null));
+ ui(source,'span','',(weaponBook[partner]||passiveBook[partner])[0]);
+ if(rank)ui(source,'small','',rank);
+ ui(line,'i','guideArrow').setAttribute('aria-hidden','true');
+ const result=ui(line,'strong','',name);
+ if(done||ready){
+   const mark=ui(result,'i',done?'guideCheck':'unlockStar');
+   mark.setAttribute('role','img');
+   mark.setAttribute('aria-label',done?'진화 완료':'상자 진화 가능');
+ }
+ ui(row,'p','',desc);
+ row.ontoggle=()=>{if(row.open)row.scrollIntoView({block:'nearest'})};
+}
+function showGuide(){
+ const g=game;
+ const offers=new Set([...$('options').querySelectorAll('[data-skill]')].map(b=>b.dataset.skill));
+ const weapons=[...g.weapons,...Object.keys(weaponBook).filter(w=>!witches[w]&&!g.upgrade[w])];
+ const passives=[...g.passives,...Object.keys(passiveBook).filter(p=>!g.upgrade[p])];
+ // Promote current choices without changing slot order in the run.
+ const priority=id=>offers.has(id)?0:g.upgrade[id]?1:2;
+ for(const ids of [weapons,passives])ids.sort((a,b)=>priority(a)-priority(b));
+ const rule='무기 Lv.'+WEAPON_MAX+' + 패시브 Lv.'+REQUIRED_RANK;
+ for(const [page,ids] of [['weaponGuide',weapons],['passiveGuide',passives]]){
+   const list=guidePage(page,rule,'정예·중간 보스 상자');
+   for(const id of ids){
+     const weapon=weaponBook[id],book=weapon||passiveBook[id];
+     const card=ui(list,'section',weapon?'guideCard':'guideCard boon');
+     card.dataset.skillId=id;
+     const h=ui(card,'h3');
+     h.append(skillIcon(id,null),book[0]);
+     const rank=guideRank(id,offers);
+     if(offers.has(id)&&g.upgrade[id])ui(h,'em','','강화 후보');
+     if(rank)ui(h,'small','',rank);
+     if(weapon&&profile.campaign.sockets[id])h.insertAdjacentHTML('afterend',socketLine(id));
+     if(weapon){
+       for(const p of Object.keys(weapon[4]))guideRoute(card,id,p,p,offers);
+     }else{
+       for(const w of weapons)if(weaponBook[w][4][id])guideRoute(card,w,id,w,offers);
+     }
+   }
+ }
+ showComboGuide(guidePage('partnerGuide','둘 다 Lv.'+ALLY_MAX+' · '+comboInterval().toFixed(1)+'초마다 자동 공격'));
+ const tabs=[...$('guideTabs').children];
+ for(const tab of tabs)tab.onclick=()=>selectGuideTab(tab);
+ $('guideTabs').onkeydown=e=>{
+   const i=tabs.indexOf(e.target);
+   const next={ArrowLeft:(i+tabs.length-1)%tabs.length,ArrowRight:(i+1)%tabs.length,Home:0,End:tabs.length-1}[e.key];
+   if(next===undefined)return;
+   e.preventDefault();selectGuideTab(tabs[next]);tabs[next].focus();
+ };
+ selectGuideTab(!weapons.some(id=>offers.has(id))&&passives.some(id=>offers.has(id))?$('passivesTab'):$('weaponsTab'));
+ $('guide').showModal();
 }
 function upgradeSkill(id){
  const g=game;
@@ -6248,7 +6433,9 @@ function noteChoice(card,hint){
  }
 }
 function action(text,fn,disabled=false){
- const b=button(text,fn,'action');b.disabled=disabled;$('actions').append(b);return b;
+ // Wait for the complete click before replacing the action bar or opening the guide.
+ // On touch, changing it on pointerup can send the same tap to the next button.
+ return press($('actions'),'action',text,fn,disabled);
 }
 function showOffers(ids,excluding=false){
  const g=game;
