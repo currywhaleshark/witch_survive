@@ -80,7 +80,7 @@ const soundtrack=(()=>{
  }
  function sync(){
    if(!ctx)return;
-   const preview=$('soundPanel').open;
+   const preview=$('settingsPanel').open;
    const enabled=sound&&!document.hidden;
    const playing=state==='play'||state==='level';
    if(!enabled||!volume.voice||line&&line.screen!==state||pending&&pending.screen!==state)stopLine();
@@ -206,8 +206,6 @@ const soundtrack=(()=>{
  }
  function updateUI(){
    const enabled=sound&&Object.values(volume).some(Boolean);
-   $('sound').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9H7L12 5V19L7 15H3Z"/><path d="'+(enabled?'M16 9Q19 12 16 15 M19 6Q25 12 19 18':'M16 9L22 15 M22 9L16 15')+'"/></svg>';
-   $('sound').setAttribute('aria-label',enabled?'소리 설정':'소리 설정 · 음소거 중');
    $('muteAll').textContent=enabled?'전체 음소거':'소리 켜기';
    for(const key of Object.keys(volume)){
      $(key+'Volume').value=volume[key];
@@ -231,8 +229,8 @@ const soundtrack=(()=>{
      }
    }catch{}
    updateUI();
-   $('sound').onclick=()=>{stopLine();$('soundPanel').showModal();wake()};
-   $('soundPanel').onclose=()=>{stopLine();sync()};
+   $('settings').onclick=()=>{stopLine();$('settingsPanel').showModal();wake()};
+   $('settingsPanel').onclose=()=>{stopLine();sync()};
    $('muteAll').onclick=()=>{
      if(!Object.values(volume).some(Boolean)){Object.assign(volume,defaults);sound=true}
      else sound=!sound;
@@ -252,7 +250,7 @@ const soundtrack=(()=>{
        for(const source of voices)source.stop();
        ctx.suspend().catch(()=>{});
      }
-     else if(state==='level'||$('soundPanel').open)wake();
+     else if(state==='level'||$('settingsPanel').open)wake();
    });
  }
  return {init,wake,sync,play,greet,partner};

@@ -15,7 +15,7 @@ const profile={coins:0};
 let saved=true;
 function readProfile(){
  let data;
- try{data=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')}catch{saved=false}
+ try{data=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');saved=true}catch{saved=false}
  const amount=key=>Number.isSafeInteger(data?.[key])&&data[key]>=0?data[key]:0;
  profile.coins=amount('coins');
  for(const [key] of engravings)profile[key]=Math.min(prices.length,amount(key));

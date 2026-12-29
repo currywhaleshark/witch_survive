@@ -9,8 +9,9 @@ const angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
 const distance=(a,b)=>hypot(a.x-b.x,a.y-b.y);
 const img={}, keys=new Set();
 let state='title', game, stick, W=400,H=800,scale=1, sound=true, last=0, bank=0;
+const BEST_KEY='nightMarketBest';
 let best=0;
-try {best=Number(localStorage.nightMarketBest)||0; sound=localStorage.nightMarketAudio!=='off'} catch {}
+try {best=Number(localStorage.getItem(BEST_KEY))||0; sound=localStorage.nightMarketAudio!=='off'} catch {}
 const trackBest=()=> $('record').textContent=best?'최고 '+best+'마리 처치':'';
 trackBest();
 function resize(){
@@ -36,10 +37,34 @@ Promise.all(['stock.webp','porta.webp','kalla.webp','ella.webp','kang.webp','her
  document.documentElement.style.setProperty('--coin','url("'+img.coin.src+'")');
  $('wallet').textContent=profile.coins;
  makeStreet();initRoster();initOffice();
+ $('settings').disabled=false;
  $('dispatchLabel').textContent='출동 준비';$('start').disabled=false;
  market?.ready();
 }).catch(err=>{$('dispatchLabel').textContent='로드 실패 · 새로고침';console.error(err)});
 soundtrack.init();
+$('resetSave').onclick=()=>{
+ $('resetBattle').hidden=state!=='pause';
+ $('resetError').hidden=true;
+ $('resetDialog').showModal();
+};
+let resetTimer;
+$('confirmReset').onclick=()=>{
+ try{
+   localStorage.removeItem(SAVE_KEY);
+   localStorage.removeItem(BEST_KEY);
+ }catch{
+   $('resetError').hidden=false;
+   return;
+ }
+ readProfile();
+ best=0;trackBest();
+ $('resetDialog').close();
+ $('settingsPanel').close();
+ home();
+ $('resetNotice').hidden=false;
+ clearTimeout(resetTimer);
+ resetTimer=setTimeout(()=>{$('resetNotice').hidden=true},2200);
+};
 function resetInput(){stick=null;keys.clear()}
 function switchTo(next){
  resetInput();state=next;bank=0;last=performance.now();
@@ -53,7 +78,7 @@ function switchTo(next){
  $('overlay').firstElementChild.scrollTop=0;
  $('treasure').hidden=true;
  $('overlay').hidden=['title','play','office'].includes(state);
- $('sound').hidden=!['title','pause'].includes(state);
+ $('settings').hidden=!['title','pause'].includes(state);
  $('tip').hidden=true;
  if(next==='title')$('wave').hidden=true;
  $('options').replaceChildren();
@@ -166,7 +191,7 @@ window.addEventListener('pagehide',pause);
 function finish(won){
  const g=game;g.won=won;
  if(won)clearDistrict(g);
- if(g.kills>best){best=g.kills;try{localStorage.nightMarketBest=best}catch{}}
+ if(g.kills>best){best=g.kills;try{localStorage.setItem(BEST_KEY,best)}catch{}}
  trackBest();
  modal('end',g.district.name,won?'민원 처리 완료':'야근 확정');
  if(!won)ui($('summary'),'div','reason',g.t>=LIMIT||g.boss&&g.t>=g.deadline?'시간 초과':'체력 소진');
@@ -192,14 +217,14 @@ field.onpointermove=e=>{
 };
 field.onpointerup=field.onpointercancel=field.onlostpointercapture=e=>{if(stick?.id===e.pointerId)stick=null};
 window.addEventListener('keydown',e=>{
- if($('guide').open||$('soundPanel').open)return;
+ if($('guide').open||$('settingsPanel').open)return;
  const key=e.key.toLowerCase();
  if(e.repeat)return;
  if(key==='escape'){state==='office'?home():state==='pause'?resume():pause();return}
  if(state==='office'){if(key==='enter'&&e.target===document.body)$('dispatch')?.click();return}
  if(state==='title'&&['1','2','3','4'].includes(key))$('roster').children[+key-1]?.click();
  if(state==='level'&&['1','2','3'].includes(key))$('options').children[+key-1]?.click();
- if(key==='enter'){e.preventDefault();if(state==='title')$('start').click();else if(state!=='play'&&state!=='level')$('options').firstChild?.click()}
+ if(key==='enter'&&e.target!==$('settings')){e.preventDefault();if(state==='title')$('start').click();else if(state!=='play'&&state!=='level')$('options').firstChild?.click()}
  if(state==='play')keys.add(key);
 });
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));

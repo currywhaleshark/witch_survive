@@ -46,12 +46,17 @@
   font-size:clamp(11px,2.95cqw,14px);margin:1cqh -9cqw 0 0;color:#fff2d9;
   text-shadow:0 1px 3px #000,0 0 6px #000;
 }
-#title:not([hidden]) ~ #sound{
+#title:not([hidden]) ~ #settings{
   right:1%;top:calc(env(safe-area-inset-top,0px) + 3cqh + 3.6cqw - 22px);
   width:max(44px,12%);height:44px;border:none;background:none;color:#ffebc7;
   filter:drop-shadow(0 1px 3px black);
 }
-#title:not([hidden]) ~ #sound svg{width:6cqw}
+#title:not([hidden]) ~ #settings svg{width:clamp(22px,6.5cqw,30px)}
+#resetNotice{
+  position:absolute;top:50%;left:50%;translate:-50% -50%;width:max-content;max-width:90%;
+  padding:12px 18px;background:#1c120ef5;border:1px solid #c89b67;border-radius:4px;
+  color:var(--paper);box-shadow:0 3px 12px #0006;pointer-events:none;
+}
 
 /* Staff photos stay clear of the nameplate even on short screens. */
 #roster{

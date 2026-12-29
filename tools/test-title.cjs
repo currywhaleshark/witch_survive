@@ -31,7 +31,7 @@ const fs=require('node:fs');
   for(const [width,height] of [[320,568],[360,800],[430,932],[844,390],[568,320],[1280,900]]){
    await p.setViewportSize({width,height});
    await snap(width);
-   const missed=await p.evaluate(()=>[...document.querySelectorAll('#title button,#sound')].filter(b=>{
+   const missed=await p.evaluate(()=>[...document.querySelectorAll('#title button,#settings')].filter(b=>{
     const {left,top,right,bottom,width,height}=b.getBoundingClientRect();
     return left<0||top<0||bottom>innerHeight||right>innerWidth||width<43||height<43||
       !b.contains(document.elementFromPoint(left+width/2,top+height/2));
@@ -72,12 +72,50 @@ const fs=require('node:fs');
   assert.equal(await p.locator('#staff img').getAttribute('alt'),'도장을 찍는 마레');
   await p.setViewportSize({width:320,height:568});
   await p.keyboard.press('Escape');
-  await p.tap('#sound');
-  assert.ok(await p.isVisible('#soundPanel'));
+  const expected=await p.evaluate(()=>{
+   profile.coins=235;giveGear(2,'gear');
+   const c=profile.campaign;
+   c.clears[0]=1;c.route=1;c.stock.rok=2;c.sockets.gear='kal';
+   saveProfile();
+   localStorage.nightMarketBest='12345';
+   localStorage.nightMarketAudio='off';
+   localStorage.nightMarketMix='{"music":31,"fx":42,"voice":53}';
+   localStorage.unrelated='keep';
+   return {...localStorage};
+  });
+  await p.reload();await p.waitForSelector('#start:enabled');
+  assert.ok(await p.evaluate(()=>profile.coins===235&&best===12345&&profile.campaign.route===1));
+  await p.getByRole('button',{name:'설정',exact:true}).tap();
+  assert.ok(await p.isVisible('#settingsPanel'));
+  await snap('settings');
+  await p.tap('#resetSave');
+  assert.ok(!await p.isVisible('#resetBattle'));
+  await p.getByRole('button',{name:'취소'}).tap();
+  assert.deepEqual(await p.evaluate(()=>({...localStorage})),expected);
+  await p.tap('#resetSave');await p.keyboard.press('Escape');
+  assert.ok(await p.isVisible('#settingsPanel'));
+  assert.deepEqual(await p.evaluate(()=>({...localStorage})),expected);
   await p.keyboard.press('Escape');
   await p.tap('#pick-thread');await p.tap('#start');await p.tap('#dispatch');
   assert.equal(await p.evaluate(()=>game.hero),'thread');
+  await p.tap('#pause');await p.tap('#settings');await p.tap('#resetSave');
+  assert.ok(await p.isVisible('#resetBattle'));
+  await snap('reset');
+  await p.tap('#confirmReset');
+  assert.ok(await p.isVisible('#resetNotice'));
+  assert.ok(await p.evaluate(()=>state==='title'&&!game&&!document.querySelector('dialog[open]')));
+  delete expected['nightMarket.engraving.v1'];delete expected.nightMarketBest;
+  for(const reload of [false,true]){
+   if(reload){await p.reload();await p.waitForSelector('#start:enabled')}
+   assert.deepEqual(await p.evaluate(()=>({...localStorage})),expected);
+   assert.ok(await p.evaluate(()=>{
+    const c=profile.campaign;
+    return !sound&&!best&&!$('record').textContent&&$('wallet').textContent==='0'&&
+      !profile.coins&&engravings.every(([key])=>!profile[key])&&!unlocked()&&!c.route&&
+      !c.bag.length&&!Object.values(c.stock).some(Boolean)&&!Object.keys(c.sockets).length;
+   }));
+  }
   assert.deepEqual(errors,[]);
-  console.log('Title: 4 scenes, 6 viewport sizes, office services, sound and dispatch OK');
+  console.log('Title: 4 scenes, 6 viewport sizes, office services, settings, dispatch and save reset OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

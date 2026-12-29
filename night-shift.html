@@ -27,9 +27,9 @@ p b{color:var(--cyan)}
 .primary{position:relative;min-height:50px;height:7.4cqh;max-height:72px;width:82%;margin:2.6cqh auto 0;display:block;background:linear-gradient(#ffebbb,#efbb68);border:1px solid #fff2bf;color:#302119;box-shadow:inset 0 0 0 3px #eed292,inset 0 0 0 4px #986331,0 5px 20px #0006;border-radius:7px;letter-spacing:.08em;font-size:clamp(18px,2.5cqh,24px)}
 .primary:before,.primary:after{content:"✦";position:absolute;left:7%;color:#8b5a28;font-size:16px;top:50%;translate:0 -50%}
 .primary:after{left:auto;right:7%}
-#sound,#pause{display:flex;align-items:center;justify-content:center;width:46px;height:46px;padding:10px;border-radius:50%;background:#08162899;border:1px solid #ffe2a350}
-#sound{position:absolute;z-index:3;top:max(12px,env(safe-area-inset-top));right:12px;width:43px;height:43px;color:#ffe2a3}
-#sound svg{width:22px}
+#settings,#pause{display:flex;align-items:center;justify-content:center;width:46px;height:46px;padding:10px;border-radius:50%;background:#08162899;border:1px solid #ffe2a350}
+#settings{position:absolute;z-index:3;top:max(12px,env(safe-area-inset-top));right:12px;color:#ffe2a3;background:#211611eb}
+#settings svg{width:24px}
 #hud{position:absolute;inset:0 0 auto;display:flex;align-items:center;padding:calc(4px + env(safe-area-inset-top)) 2.6% 4px;gap:2.2%;background:linear-gradient(#130f10fa,#1e1614dc);font-variant-numeric:tabular-nums;pointer-events:none}
 .portrait{width:clamp(32px,9.6cqw,44px);aspect-ratio:1;border-radius:50%;overflow:hidden;border:1px solid #ecc48a;background:#31261e}
 .portrait canvas{position:static;width:100%;height:100%}
@@ -66,21 +66,6 @@ p b{color:var(--cyan)}
 .money:before{content:"";height:19px;width:19px;background:var(--coin) center/contain no-repeat}
 </style>
 <style>#market{pointer-events:none}
-#soundPanel{width:min(86cqw,370px);margin:auto;padding:25px 24px 20px;max-height:91dvh;touch-action:pan-y;background:linear-gradient(150deg,#1b364d,#0a1728 78%);border:1px solid #c7a46c;border-radius:11px;box-shadow:inset 0 0 0 5px #081321,inset 0 0 0 6px #bda16e59,0 12px 40px #0007;color:#fff5db}
-#soundPanel::backdrop{background:#040d1ccf;backdrop-filter:blur(4px)}
-#soundPanel h2{text-align:center;margin:6px 0 20px;font-size:26px}
-#soundPanel label{display:flex;justify-content:space-between;font-size:16px;font-weight:bold}
-#soundPanel output{font:700 16px Georgia;font-variant-numeric:tabular-nums;color:var(--cyan)}
-#soundPanel input{width:100%;margin:0 0 12px;height:40px;touch-action:none;cursor:pointer;accent-color:#80e5d0}
-#soundPanel #musicVolume{accent-color:#eec27a}
-#musicValue{color:var(--gold)!important}
-#soundPanel #voiceVolume{accent-color:#e0afff}
-#soundPanel #voiceValue{color:#e0afff}
-#soundPanel .mixButtons{display:flex;gap:10px;margin:6px 0 4px}
-#soundPanel button{flex:1;font-size:15px;letter-spacing:0;margin:0;height:46px;min-height:46px;padding:0 4px}
-#muteAll{color:#ceebfb;border:1px solid #587995;background:#1a3045;border-radius:6px}
-#soundPanel button:before,#soundPanel button:after{display:none}
-#audioNotice{font-size:14px;text-align:center;color:#ffba99}
 #hp,#xp,#bossHP{position:relative}
 #hp::after,#xp::after,#bossHP::after{content:"";position:absolute;inset:0 0 0 auto;width:2px;background:#fff9;box-shadow:0 0 6px #fff8}
 @media(prefers-reduced-motion:no-preference){
@@ -110,20 +95,20 @@ p b{color:var(--cyan)}
 .slot.evolved b:before{content:"";position:absolute;width:11px;height:11px;background:#42230a;clip-path:polygon(50% 0,66% 34%,100% 50%,66% 66%,50% 100%,34% 66%,0 50%,34% 34%)}
 #slots .slot:empty,#slots .passive:not(:has(canvas)){display:none}
 #slots{--tile:clamp(24px,7.65cqw,37px)}
-#overlay,#guide{
+#overlay,#guide,.settingsDialog{
  --ink:#302219;--red:#922e1e;--green:#1c5346;--rule:#82583566;
  --page:linear-gradient(#fff4dba8,#f2e0c0a1),var(--sheet) center/110% 133%,#f0dfbd;
  --wood:repeating-linear-gradient(1deg,transparent 0 4px,#11040120 5px 6px,transparent 9px 12px),linear-gradient(#34231c,#170f0d);
  color:var(--paper);word-break:keep-all;
 }
 #overlay{background:#0c070990;display:grid;place-items:center;text-align:center;backdrop-filter:blur(3px)}
-.popup,#guide{background:var(--wood);border:1px solid #d6ac72;border-radius:6px;box-shadow:inset 0 0 0 4px #23130ee0,inset 0 0 0 5px #af875779,0 12px 45px #090404ce}
+.popup,#guide,.settingsDialog{background:var(--wood);border:1px solid #d6ac72;border-radius:6px;box-shadow:inset 0 0 0 4px #23130ee0,inset 0 0 0 5px #af875779,0 12px 45px #090404ce}
 .popup{width:92%;max-height:96%;padding:2.4cqh 3.9cqw;overflow:auto;touch-action:pan-y}
 #eyebrow{font:bold clamp(13px,3.55cqw,17px) Georgia;letter-spacing:.05em}
 #eyebrow:empty{display:none}
-#heading{display:flex;align-items:center;justify-content:center;gap:4cqw;font:700 clamp(24px,6.8cqw,34px)/1.3 var(--serif);letter-spacing:.035em;margin:.45cqh 0 1.6cqh}
-#heading:before,#heading:after{content:"";width:15%;height:1px;background:linear-gradient(90deg,transparent,#dda767)}
-#heading:after{transform:scaleX(-1)}
+#heading,.settingsDialog h2{display:flex;align-items:center;justify-content:center;gap:4cqw;font:700 clamp(24px,6.8cqw,34px)/1.3 var(--serif);letter-spacing:.035em;margin:.45cqh 0 1.6cqh}
+#heading:before,#heading:after,.settingsDialog h2:before,.settingsDialog h2:after{content:"";width:15%;height:1px;background:linear-gradient(90deg,transparent,#dda767)}
+#heading:after,.settingsDialog h2:after{transform:scaleX(-1)}
 #eyebrow:before,#eyebrow:after{display:none}
 #summary{color:#efd5ab;font-size:clamp(13px,3.55cqw,17px)}
 #summary .slots{justify-content:center;margin:0 auto 1.8cqh}
@@ -156,7 +141,7 @@ p b{color:var(--cyan)}
 .action{flex:1;max-width:75%}
 .action:disabled{opacity:.45}
 #summary .action{width:100%;max-width:none}
-#options .primary{margin:0;width:100%;height:clamp(46px,6.8cqh,67px);min-height:0;background:linear-gradient(115deg,#ad3c29,#862416);box-shadow:inset 0 0 0 3px #912617,inset 0 0 0 4px #edb181aa,0 2px 3px #0005;color:#fff1ce;border:1px solid #eab478;border-radius:4px;font:700 clamp(18px,5.2cqw,26px) var(--serif)}
+#options .primary,#confirmReset{margin:0;width:100%;height:clamp(46px,6.8cqh,67px);min-height:0;background:linear-gradient(115deg,#ad3c29,#862416);box-shadow:inset 0 0 0 3px #912617,inset 0 0 0 4px #edb181aa,0 2px 3px #0005;color:#fff1ce;border:1px solid #eab478;border-radius:4px;font:700 clamp(18px,5.2cqw,26px) var(--serif)}
 #options .primary:before,#options .primary:after{color:#ffce8e}
 .secondary{padding:10px;color:#ebcfa9;font-size:15px}
 .runStats,.allies,.rewardTotal,.allies span{display:flex;align-items:center;justify-content:center;gap:4cqw}
@@ -176,6 +161,22 @@ p b{color:var(--cyan)}
 #guide header{display:flex;align-items:center;justify-content:space-between;flex:none;padding:10px 15px;border-bottom:1px solid #9e8055}
 #guide header b{font:700 22px var(--serif)}
 #guide button{padding:6px 14px;min-height:38px}
+.settingsDialog{width:min(90cqw,380px);margin:auto;padding:clamp(16px,5.8cqw,24px);max-height:94dvh;overflow:auto;touch-action:pan-y}
+.settingsDialog::backdrop{background:#0d0705b8;backdrop-filter:blur(4px)}
+.soundHeader,.settingsDialog label{display:flex;justify-content:space-between;align-items:center}
+.soundHeader{margin-bottom:12px}
+.soundHeader h3{margin:0;font:700 20px var(--serif)}
+#muteAll{flex:none;padding:0 14px}
+.settingsDialog label{font-weight:700}
+.settingsDialog output{font:700 16px Georgia,serif;font-variant-numeric:tabular-nums;color:var(--gold)}
+.settingsDialog input{display:block;width:100%;margin:0 0 8px;height:42px;touch-action:none;cursor:pointer;accent-color:#efc47f}
+.settingsDialog p{font-size:15px;line-height:1.65;color:var(--paper)}
+#resetWarning,#resetError,#audioNotice{color:#ffb091;margin-top:10px;font-weight:700}
+.settingsActions{display:flex;gap:12px;border-top:1px solid #c89b6766;padding-top:16px;margin-top:14px}
+.settingsActions button{flex:1;font-size:16px}
+.settingsActions .primary,#confirmReset{height:46px;min-height:46px;margin:0;border-radius:4px}
+.settingsActions .primary:before,.settingsActions .primary:after{display:none}
+#resetSave{color:#ffaf93}
 #catalog{padding:12px 14px 20px;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;line-height:1.5}
 #catalog p{color:inherit;font-size:14px}
 #catalog>p{text-align:center}
@@ -555,12 +556,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   font-size:clamp(11px,2.95cqw,14px);margin:1cqh -9cqw 0 0;color:#fff2d9;
   text-shadow:0 1px 3px #000,0 0 6px #000;
 }
-#title:not([hidden]) ~ #sound{
+#title:not([hidden]) ~ #settings{
   right:1%;top:calc(env(safe-area-inset-top,0px) + 3cqh + 3.6cqw - 22px);
   width:max(44px,12%);height:44px;border:none;background:none;color:#ffebc7;
   filter:drop-shadow(0 1px 3px black);
 }
-#title:not([hidden]) ~ #sound svg{width:6cqw}
+#title:not([hidden]) ~ #settings svg{width:clamp(22px,6.5cqw,30px)}
+#resetNotice{
+  position:absolute;top:50%;left:50%;translate:-50% -50%;width:max-content;max-width:90%;
+  padding:12px 18px;background:#1c120ef5;border:1px solid #c89b67;border-radius:4px;
+  color:var(--paper);box-shadow:0 3px 12px #0006;pointer-events:none;
+}
 
 /* Staff photos stay clear of the nameplate even on short screens. */
 #roster{
@@ -725,6 +731,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <button id="drawShop" disabled>뽑기</button><button id="workshop" disabled>장비 강화</button>
       <button id="inscribe" disabled>이름조각</button><button id="forge" disabled>영구 각인</button>
     </nav>
+    <p id="resetNotice" role="status" hidden>저장 데이터를 초기화했습니다.</p>
   </section>
   <section id="office" hidden>
     <header><button id="leaveOffice" aria-label="마녀 선택으로">‹</button><h2 id="officeTitle"></h2><span class="money" id="balance"></span></header>
@@ -740,20 +747,41 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div id="summary"></div><div id="options"></div><div id="actions"></div>
     </div>
   </section>
-  <button id="sound" aria-label="소리 설정" aria-haspopup="dialog" aria-controls="soundPanel"></button>
-  <dialog id="soundPanel" aria-labelledby="mixTitle">
+  <button id="settings" aria-label="설정" aria-haspopup="dialog" aria-controls="settingsPanel" disabled>
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+  </button>
+  <dialog id="settingsPanel" class="settingsDialog" aria-labelledby="settingsTitle">
     <form method="dialog">
-      <div class="orn">야간당직</div><h2 id="mixTitle">소리 설정</h2>
+      <h2 id="settingsTitle">설정</h2>
+      <div class="soundHeader">
+        <h3>소리</h3>
+        <button type="button" id="muteAll" class="action">전체 음소거</button>
+      </div>
       <label for="musicVolume">배경음악 <output id="musicValue" for="musicVolume"></output></label>
       <input type="range" min="0" max="100" id="musicVolume">
       <label for="fxVolume">효과음 <output id="fxValue" for="fxVolume"></output></label>
       <input type="range" min="0" max="100" id="fxVolume">
       <label for="voiceVolume">목소리 <output id="voiceValue" for="voiceVolume"></output></label>
       <input type="range" min="0" max="100" id="voiceVolume">
-      <p id="audioNotice" hidden>소리 파일 로드 실패</p>
-      <div class="mixButtons">
-        <button type="button" id="muteAll">전체 음소거</button>
+      <p id="audioNotice" role="alert" hidden>소리 파일 로드 실패</p>
+      <div class="settingsActions">
+        <button type="button" id="resetSave" aria-haspopup="dialog" aria-controls="resetDialog">저장 초기화</button>
         <button class="primary">완료</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="resetDialog" class="settingsDialog" role="alertdialog" aria-labelledby="resetTitle" aria-describedby="resetDetails">
+    <form method="dialog">
+      <h2 id="resetTitle">저장 초기화</h2>
+      <div id="resetDetails">
+        <p>이 브라우저의 각인전, 장비, 이름조각, 영구 각인, 구역 진행도와 최고 기록을 모두 삭제합니다. 소리 설정은 유지됩니다.</p>
+        <p id="resetBattle" hidden>진행 중인 전투도 종료됩니다.</p>
+        <p id="resetWarning">초기화하면 되돌릴 수 없습니다.</p>
+      </div>
+      <p id="resetError" role="alert" hidden>저장소에 접근할 수 없습니다. 브라우저의 저장 권한을 확인해 주세요.</p>
+      <div class="settingsActions">
+        <button class="action" autofocus>취소</button>
+        <button type="button" id="confirmReset" class="primary">초기화</button>
       </div>
     </form>
   </dialog>
@@ -6789,7 +6817,7 @@ const profile={coins:0};
 let saved=true;
 function readProfile(){
  let data;
- try{data=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')}catch{saved=false}
+ try{data=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');saved=true}catch{saved=false}
  const amount=key=>Number.isSafeInteger(data?.[key])&&data[key]>=0?data[key]:0;
  profile.coins=amount('coins');
  for(const [key] of engravings)profile[key]=Math.min(prices.length,amount(key));
@@ -7149,7 +7177,7 @@ const soundtrack=(()=>{
  }
  function sync(){
    if(!ctx)return;
-   const preview=$('soundPanel').open;
+   const preview=$('settingsPanel').open;
    const enabled=sound&&!document.hidden;
    const playing=state==='play'||state==='level';
    if(!enabled||!volume.voice||line&&line.screen!==state||pending&&pending.screen!==state)stopLine();
@@ -7275,8 +7303,6 @@ const soundtrack=(()=>{
  }
  function updateUI(){
    const enabled=sound&&Object.values(volume).some(Boolean);
-   $('sound').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9H7L12 5V19L7 15H3Z"/><path d="'+(enabled?'M16 9Q19 12 16 15 M19 6Q25 12 19 18':'M16 9L22 15 M22 9L16 15')+'"/></svg>';
-   $('sound').setAttribute('aria-label',enabled?'소리 설정':'소리 설정 · 음소거 중');
    $('muteAll').textContent=enabled?'전체 음소거':'소리 켜기';
    for(const key of Object.keys(volume)){
      $(key+'Volume').value=volume[key];
@@ -7300,8 +7326,8 @@ const soundtrack=(()=>{
      }
    }catch{}
    updateUI();
-   $('sound').onclick=()=>{stopLine();$('soundPanel').showModal();wake()};
-   $('soundPanel').onclose=()=>{stopLine();sync()};
+   $('settings').onclick=()=>{stopLine();$('settingsPanel').showModal();wake()};
+   $('settingsPanel').onclose=()=>{stopLine();sync()};
    $('muteAll').onclick=()=>{
      if(!Object.values(volume).some(Boolean)){Object.assign(volume,defaults);sound=true}
      else sound=!sound;
@@ -7321,7 +7347,7 @@ const soundtrack=(()=>{
        for(const source of voices)source.stop();
        ctx.suspend().catch(()=>{});
      }
-     else if(state==='level'||$('soundPanel').open)wake();
+     else if(state==='level'||$('settingsPanel').open)wake();
    });
  }
  return {init,wake,sync,play,greet,partner};
@@ -7339,8 +7365,9 @@ const angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
 const distance=(a,b)=>hypot(a.x-b.x,a.y-b.y);
 const img={}, keys=new Set();
 let state='title', game, stick, W=400,H=800,scale=1, sound=true, last=0, bank=0;
+const BEST_KEY='nightMarketBest';
 let best=0;
-try {best=Number(localStorage.nightMarketBest)||0; sound=localStorage.nightMarketAudio!=='off'} catch {}
+try {best=Number(localStorage.getItem(BEST_KEY))||0; sound=localStorage.nightMarketAudio!=='off'} catch {}
 const trackBest=()=> $('record').textContent=best?'최고 '+best+'마리 처치':'';
 trackBest();
 function resize(){
@@ -7366,10 +7393,34 @@ Promise.all(['stock.webp','porta.webp','kalla.webp','ella.webp','kang.webp','her
  document.documentElement.style.setProperty('--coin','url("'+img.coin.src+'")');
  $('wallet').textContent=profile.coins;
  makeStreet();initRoster();initOffice();
+ $('settings').disabled=false;
  $('dispatchLabel').textContent='출동 준비';$('start').disabled=false;
  market?.ready();
 }).catch(err=>{$('dispatchLabel').textContent='로드 실패 · 새로고침';console.error(err)});
 soundtrack.init();
+$('resetSave').onclick=()=>{
+ $('resetBattle').hidden=state!=='pause';
+ $('resetError').hidden=true;
+ $('resetDialog').showModal();
+};
+let resetTimer;
+$('confirmReset').onclick=()=>{
+ try{
+   localStorage.removeItem(SAVE_KEY);
+   localStorage.removeItem(BEST_KEY);
+ }catch{
+   $('resetError').hidden=false;
+   return;
+ }
+ readProfile();
+ best=0;trackBest();
+ $('resetDialog').close();
+ $('settingsPanel').close();
+ home();
+ $('resetNotice').hidden=false;
+ clearTimeout(resetTimer);
+ resetTimer=setTimeout(()=>{$('resetNotice').hidden=true},2200);
+};
 function resetInput(){stick=null;keys.clear()}
 function switchTo(next){
  resetInput();state=next;bank=0;last=performance.now();
@@ -7383,7 +7434,7 @@ function switchTo(next){
  $('overlay').firstElementChild.scrollTop=0;
  $('treasure').hidden=true;
  $('overlay').hidden=['title','play','office'].includes(state);
- $('sound').hidden=!['title','pause'].includes(state);
+ $('settings').hidden=!['title','pause'].includes(state);
  $('tip').hidden=true;
  if(next==='title')$('wave').hidden=true;
  $('options').replaceChildren();
@@ -7496,7 +7547,7 @@ window.addEventListener('pagehide',pause);
 function finish(won){
  const g=game;g.won=won;
  if(won)clearDistrict(g);
- if(g.kills>best){best=g.kills;try{localStorage.nightMarketBest=best}catch{}}
+ if(g.kills>best){best=g.kills;try{localStorage.setItem(BEST_KEY,best)}catch{}}
  trackBest();
  modal('end',g.district.name,won?'민원 처리 완료':'야근 확정');
  if(!won)ui($('summary'),'div','reason',g.t>=LIMIT||g.boss&&g.t>=g.deadline?'시간 초과':'체력 소진');
@@ -7522,14 +7573,14 @@ field.onpointermove=e=>{
 };
 field.onpointerup=field.onpointercancel=field.onlostpointercapture=e=>{if(stick?.id===e.pointerId)stick=null};
 window.addEventListener('keydown',e=>{
- if($('guide').open||$('soundPanel').open)return;
+ if($('guide').open||$('settingsPanel').open)return;
  const key=e.key.toLowerCase();
  if(e.repeat)return;
  if(key==='escape'){state==='office'?home():state==='pause'?resume():pause();return}
  if(state==='office'){if(key==='enter'&&e.target===document.body)$('dispatch')?.click();return}
  if(state==='title'&&['1','2','3','4'].includes(key))$('roster').children[+key-1]?.click();
  if(state==='level'&&['1','2','3'].includes(key))$('options').children[+key-1]?.click();
- if(key==='enter'){e.preventDefault();if(state==='title')$('start').click();else if(state!=='play'&&state!=='level')$('options').firstChild?.click()}
+ if(key==='enter'&&e.target!==$('settings')){e.preventDefault();if(state==='title')$('start').click();else if(state!=='play'&&state!=='level')$('options').firstChild?.click()}
  if(state==='play')keys.add(key);
 });
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
