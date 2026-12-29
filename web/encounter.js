@@ -2,11 +2,14 @@
 const LIMIT=1200;
 const VENT_DURATION=7.7,VENT_RADIUS=48;
 const ENEMY_MINE={radius:48,air:.9,burn:2.7};
-// Incoming damage before the permanent guard bonus.
+// Base damage before district and guard modifiers. Shots and mines share ranged damage.
 const ENEMY_DAMAGE={
- contact:8,heavy:14,rush:17,boss:24,projectile:12,mine:12,
- breach:20,steam:14,bleed:1.5
+ regular:{contact:9,rush:19,ranged:13},
+ elite:{contact:18,rush:22,ranged:16},
+ boss:{contact:30,rush:30,ranged:17},
+ heavy:16,breach:20,steam:14,bleed:1.75
 };
+function enemyAttack(m){return ENEMY_DAMAGE[m.kind]??ENEMY_DAMAGE.regular}
 const HOUND_TIMES=[38,76,110,136,149,170,191,206,222,235];
 const RING_TIMES=[96,154,211];
 for(let act=1;act<4;act++){
@@ -43,14 +46,14 @@ const ELITES=[
  {name:'금고 파수꾼',art:VARIANTS.vendor[1],attacks:['counter','fuse']}
 ];
 // Each five-minute act has two hunts before its boss. HP is independent of street armor.
-const ELITE_WAVES=[90,185,310,490,720,940,1200,1500].map((hp,i)=>({
+const ELITE_WAVES=[125,255,430,680,1000,1300,1660,2100].map((hp,i)=>({
  at:Math.floor(i/2)*300+(i%2?188:80),hp,spec:ELITES[i%2]
 }));
 function ramp(t,start,end){return Math.max(0,Math.min(1,(t-start)/(end-start)))}
 function enemyHealth(base,variant,t){
  // Scale the extra armor only. A ring, breach or large body keeps its own base.
  const armor=variant?variant.hp*(1+(variant.tier===2?5:3)*ramp(t,240,1080)):0;
- return Math.round((base+armor)*(1+.72*ramp(t,300,1140)));
+ return Math.round((base+armor)*1.1*(1+.72*ramp(t,300,1140)));
 }
 function streetRate(t,stage){
  const rate=[2.1,3.2,4.2,5.2][stage]??(5.1+.8*(stage%5)+.55*Math.floor(stage/5));
@@ -348,9 +351,8 @@ function enemyStep(m,dt){
  m.x+=Math.cos(dir)*step;m.y+=Math.sin(dir)*step;
  if(market)market.resolve(g.shops,m);
  if(distance(g,m)<m.r+8&&g.immune<=0){
-   const damage=boss?ENEMY_DAMAGE.boss:m.dash>0?ENEMY_DAMAGE.rush:
-     elite||m.big?ENEMY_DAMAGE.heavy:ENEMY_DAMAGE.contact;
-   hurt(damage,m);
+   const damage=enemyAttack(m);
+   hurt(m.dash>0?damage.rush:m.big?ENEMY_DAMAGE.heavy:damage.contact,m);
    if(m.variant?.sheet==='iron.webp'){g.bleedUntil=g.t+3;g.bleedTick=g.t+.6}
    if(m.variant?.sheet==='hatch.webp')g.slowUntil=g.t+1.2;
    if(m.variant?.sheet==='grate.webp')g.slowUntil=g.t+1.6;
@@ -363,13 +365,13 @@ function hazards(dt){
  if(g.vent&&distance(g,g.vent)<VENT_RADIUS)hurt(ENEMY_DAMAGE.steam,g.vent);
  for(const p of g.cans){
    p.life-=dt;p.x+=Math.cos(p.a)*p.speed*dt;p.y+=Math.sin(p.a)*p.speed*dt;
-   if(distance(g,p)<15){if(p.chill&&g.immune<=0)g.slowUntil=g.t+.65;hurt(ENEMY_DAMAGE.projectile,p);p.life=0}
+   if(distance(g,p)<15){if(p.chill&&g.immune<=0)g.slowUntil=g.t+.65;hurt(p.damage,p);p.life=0}
  }
  for(const p of g.bombs){
    const airborne=p.life>=ENEMY_MINE.burn;
    p.life-=dt;
    if(airborne&&p.life<ENEMY_MINE.burn&&distance(g,p)<260)sfx('mineBurst');
-   if(p.life<ENEMY_MINE.burn&&distance(g,p)<ENEMY_MINE.radius)hurt(ENEMY_DAMAGE.mine,p);
+   if(p.life<ENEMY_MINE.burn&&distance(g,p)<ENEMY_MINE.radius)hurt(p.damage,p);
  }
  g.bombs=g.bombs.filter(p=>p.life>0);g.cans=g.cans.filter(p=>p.life>0);
 }

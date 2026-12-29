@@ -132,7 +132,7 @@ fs.mkdirSync('check',{recursive:true});
        g.t+=1/60;if(f<15||!dodge)g.x+=154/60;else g.y+=154/60;
        enemyStep(h,1/60);
      }
-     ok(h.lock===lock&&g.hp===(dodge?100:83),'fixed charge hit and dodge');
+     ok(h.lock===lock&&g.hp===(dodge?100:81),'fixed charge hit and dodge');
    }
    start();game.t=211;game.stage=3;waves(1/60);
    ok(game.mobs.filter(m=>m.formation).length===26,'late ring');
@@ -148,18 +148,29 @@ fs.mkdirSync('check',{recursive:true});
      return 100-g.hp;
    };
    const contact=m=>measure(()=>{m.x=g.x;m.y=g.y;enemyStep(m,1/60)});
-   const hits=[contact(spawn(0,0)),contact(spawn(0,0,'mob','breach'))];
-   spawnElite(ELITE_WAVES[0]);hits.push(contact(g.elite));
-   startBoss(bosses[0]);hits.push(contact(g.boss));
-   g.guard=.25;hits.push(contact(g.boss));g.guard=0;
-   hits.push(measure(()=>{g.breach={x:g.x,y:g.y,life:0};waves(1/60)}));
-   hits.push(measure(()=>{g.cans.push({x:g.x,y:g.y,a:0,life:2,speed:140});hazards(1/60)}));
-   hits.push(measure(()=>{bombAt(g,g.x,g.y);hazards(1);hazards(1/60)}));
-   g.bombs=[];
-   hits.push(measure(()=>{g.bleedUntil=3;g.bleedTick=0;hazards(1/60)}));
+   const ranged=(m,attack)=>measure(()=>{
+     Object.assign(m,{x:g.x,y:g.y,tx:g.x,ty:g.y,lock:0,attack});
+     preparePattern(m);firePattern(m);
+     hazards(m.targets.length?1:1/60);
+     g.cans=[];g.bombs=[];
+   });
+   const hits={regular:contact(spawn(0,0)),heavy:contact(spawn(0,0,'mob','breach'))};
+   spawnElite(ELITE_WAVES[0]);const elite=g.elite;
+   hits.elite=contact(elite);
+   Object.assign(elite,{dash:.5,remaining:100,lock:0});
+   hits.eliteRush=contact(elite);
+   startBoss(bosses[0]);
+   hits.boss=contact(g.boss);
+   g.guard=.25;hits.guarded=contact(g.boss);g.guard=0;
+   // Damage follows the attacker, even when a boss and regular enemies coexist.
+   hits.shots=[ranged(spawn(0,0,'vendor'),'can'),ranged(elite,'plaster'),ranged(g.boss,'can')];
+   hits.mines=[ranged(spawn(0,0,'fuse'),'fuse'),ranged(elite,'fuse'),ranged(g.boss,'steam')];
+   hits.breach=measure(()=>{g.breach={x:g.x,y:g.y,life:0};waves(1/60)});
+   hits.bleed=measure(()=>{g.bleedUntil=3;g.bleedTick=0;hazards(1/60)});
    return hits;
  });
- assert.deepEqual(incoming,[8,14,14,24,18,20,12,12,1.5]);
+ assert.deepEqual(incoming,{regular:9,heavy:16,elite:18,eliteRush:22,boss:30,guarded:22.5,
+   shots:[13,16,17],mines:[13,16,17],breach:20,bleed:1.75});
  const progression=await page.evaluate(()=>{
    const ok=(v,msg)=>{if(!v)throw Error(msg)};
    start();const g=game;
@@ -196,17 +207,17 @@ fs.mkdirSync('check',{recursive:true});
      ok(current>=1.5*n&&current<=2*n,'late wave size at minute '+(15+i));
    });
    const [mid,high]=VARIANTS.mob;
-   ok(enemyHealth(5,null,1080)===8,'late unarmored HP');
-   ok(enemyHealth(5,mid,1080)===28&&enemyHealth(5,high,1080)===78,'late armored HP');
+   ok(enemyHealth(5,null,1080)===9,'late unarmored HP');
+   ok(enemyHealth(5,mid,1080)===31&&enemyHealth(5,high,1080)===86,'late armored HP');
    for(const v of Object.values(VARIANTS).flat()){
-     ok(enemyHealth(5,v,240)===5+v.hp,'no extra armor in first act');
+     ok(enemyHealth(5,v,240)===Math.round((5+v.hp)*1.1),'base armor in first act');
      const early=enemyHealth(5,v,300),middle=enemyHealth(5,v,660),late=enemyHealth(5,v,1080);
      ok(early<middle&&middle<late,'armor progression '+v.sheet);
    }
    start();game.t=1080;game.cleared=3;game.spawn=0;game.restUntil=1085;
    waves(1/60);ok(game.spawn===1,'preserve rest cadence');
    game.t=1140;game.spawn=0;waves(1/60);
-   ok(game.boss.max===8200&&game.spawn===1/(1.8+3*.35),'final boss HP and reinforcements');
+   ok(game.boss.max===10600&&game.spawn===1/(1.8+3*.35),'final boss HP and reinforcements');
    start();ok(!Object.keys(game.shares).length,'variant reset');
    return counts;
  });
@@ -275,8 +286,8 @@ fs.mkdirSync('check',{recursive:true});
    game.need=1e8;game.team=[{id:'glass',lv:1},{id:'thread',lv:1}];
    for(let i=0;i<4;i++){
      game.t=bosses[i].at;waves(.01);ok(game.boss.spec===bosses[i],'boss order');
-     ok(game.boss.hp===[1160,2800,4700,8200][i]&&game.boss.max===game.boss.hp,'boss starting HP');
-     hit(game.boss,10000);tick(1/60);
+     ok(game.boss.hp===[1500,3600,6100,10600][i]&&game.boss.max===game.boss.hp,'boss starting HP');
+     hit(game.boss,game.boss.max);tick(1/60);
      if(i<3)ok(state==='play'&&game.drops.some(p=>p.type==='royal'),'boss chest');
      for(let j=0;j<50;j++)pickups();
    }
@@ -341,6 +352,7 @@ fs.mkdirSync('check',{recursive:true});
      scheduledWaves();scheduledWaves();
      const m=g.elite;
      ok(m&&g.mobs.filter(o=>o.kind==='elite').length===1&&m.max===wave.hp,'one elite per wave');
+     ok(m.hp===[125,255,430,680,1000,1300,1660,2100][i],'elite starting HP');
      ok(m.spec.art.image.complete&&distance(g,m)>120,'loaded elite and safe entry');
      for(const attack of m.spec.attacks){
        g.cans=[];g.bombs=[];
@@ -423,7 +435,7 @@ fs.mkdirSync('check',{recursive:true});
  },{circleOnly,trials:process.argv.includes('--balance')?3:1});
  console.table(sim);
  await snap('result');
- await page.setViewportSize({width:360,height:640});await page.tap('#options button');
+ await page.setViewportSize({width:360,height:640});await page.getByRole('button',{name:'한 판 더'}).tap();
  await page.evaluate(()=>{game.xp=game.need;tick(1/60);draw()});await snap('smallLevel');
  console.log('errors',errors);assert.deepEqual(errors,[]);
  if(!circleOnly)assert.ok(sim.some(r=>r.won));

@@ -111,10 +111,10 @@ function drawPrize(p,t){
  ctx.restore();
 }
 const bosses=[
- {at:240,name:'환불 불가',sheet:'boss.webp',hp:1160,size:157,attacks:['can','rush']},
- {at:540,name:'수문지기',sheet:'sluice.webp',hp:2800,size:151,attacks:['flood','rush','tide']},
- {at:840,name:'과열 보일러',sheet:'boiler.webp',hp:4700,size:165,attacks:['fire','rush','steam']},
- {at:1140,name:'중앙 환전금고',sheet:'vault.webp',hp:8200,size:175,attacks:['gold','vault','rush','goldRing']}
+ {at:240,name:'환불 불가',sheet:'boss.webp',hp:1500,size:157,attacks:['can','rush']},
+ {at:540,name:'수문지기',sheet:'sluice.webp',hp:3600,size:151,attacks:['flood','rush','tide']},
+ {at:840,name:'과열 보일러',sheet:'boiler.webp',hp:6100,size:165,attacks:['fire','rush','steam']},
+ {at:1140,name:'중앙 환전금고',sheet:'vault.webp',hp:10600,size:175,attacks:['gold','vault','rush','goldRing']}
 ];
 function startBoss(spec){
  const g=game;
@@ -139,7 +139,7 @@ function beatBoss(){
  announce(b.spec.name+' 격파');soundtrack.sync();sfx('bossDown');
 }
 function bombAt(m,x,y){
- game.bombs.push({x,y,attack:m.attack,life:ENEMY_MINE.air+ENEMY_MINE.burn,fromX:m.x,fromY:m.y});
+ game.bombs.push({x,y,attack:m.attack,damage:enemyAttack(m).ranged,life:ENEMY_MINE.air+ENEMY_MINE.burn,fromX:m.x,fromY:m.y});
 }
 // Freeze the telegraph and use these same coordinates when the attack fires.
 function preparePattern(m){
@@ -177,7 +177,8 @@ function preparePattern(m){
 const attackCue={can:'can',plaster:'plaster',roster:'plaster',brass:'counter',counter:'counter',
  flood:'flood',tide:'flood',fire:'fire',steam:'vent',gold:'gold',goldRing:'gold',vault:'slam'};
 function firePattern(m){
- for(const a of m.rays)game.cans.push({x:m.x,y:m.y,a,attack:m.attack,life:3,speed:m.shotSpeed,
+ const damage=enemyAttack(m).ranged;
+ for(const a of m.rays)game.cans.push({x:m.x,y:m.y,a,attack:m.attack,damage,life:3,speed:m.shotSpeed,
    tint:m.attack==='can'?null:m.tint,chill:['flood','tide','roster'].includes(m.attack)});
  for(const p of m.targets)bombAt(m,p.x,p.y);
  if(m.attack==='can'&&m.kind==='boss')sfx('checkout');

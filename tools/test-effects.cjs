@@ -85,7 +85,7 @@ const assert=require('node:assert/strict');
       hazards(.899);
       if(g.hp!==100)throw Error('premature bomb damage');
       hazards(.002);
-      if(g.hp!==88)throw Error('mine activation');
+      if(g.hp!==83)throw Error('boss mine activation');
       hazards(2.7);
       if(g.bombs.length)throw Error('mine cleanup');
       market.active=false;market.reduceMotion=true;g.mobs=[g.boss];
