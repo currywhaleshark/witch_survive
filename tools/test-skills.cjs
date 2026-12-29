@@ -133,6 +133,7 @@ const {pathToFileURL}=require('node:url');
          if(i===2||i===80)draw();
        }
        if(!(m.hp<initial&&Number.isFinite(m.hp)&&g.evolved[id]===passive&&state==='play'))throw Error('combat '+id+'-'+passive);
+       if(!(g.damageBySkill.get(id+':'+passive)>0))throw Error('missing damage '+id+'-'+passive);
        count++;
      }
    }

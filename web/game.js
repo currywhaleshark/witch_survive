@@ -31,6 +31,12 @@ function load(src){
 }
 const variants=Object.values(VARIANTS).flat();
 readProfile();
+// Start both downloads early without making decorative art a requirement for play.
+for(const src of ['districts.webp','seal.webp']){
+ load(src).catch(err=>console.warn(err));
+ const name=src.split('.')[0];
+ $('frame').style.setProperty('--'+name,'url("'+img[name].src+'")');
+}
 Promise.all(['stock.webp','porta.webp','kalla.webp','ella.webp','kang.webp','hero.webp','jieun.webp','minji.webp','minjicut.webp','cutting.png','sujin.webp','abilities.webp',...Object.values(witches).map(w=>w.art),...variants.map(v=>v.sheet),'mob.webp','hound.webp','chalk.webp','vendor.webp','fuse.webp',...bosses.map(b=>b.sheet),'coin.png','mare.webp','stamp.webp','portraits.webp','mechanics.webp','turret.webp','firearm.png','automation.png','street.jpg'].map(load)).then(()=>{
  for(const v of variants)v.image=img[v.sheet.split('.')[0]];
  for(const b of bosses)b.image=img[b.sheet.split('.')[0]];
@@ -90,7 +96,7 @@ function xpNeeded(level){return Math.round(8+Math.min(1.8*level*level,6*level+.2
 function start(){
  wakeAudio();
  game={...initialEncounter(),...witchState(),...runBonuses(),t:0,x:0,y:0,immune:0,face:PI/2,aim:0,walk:0,fire:0,shot:0,shake:0,
-   level:1,nextLevel:0,xp:0,need:xpNeeded(1),kills:0,spawn:.4,
+   level:1,nextLevel:0,xp:0,need:xpNeeded(1),kills:0,spawn:.4,damageBySkill:new Map(),
    get evolutionBoxes(){return this.evolutionGains.length},
    doll:null,barrage:0,mobs:[],shots:[],stars:[],parts:[],guns:[],marks:[],effects:[]};
  if(game.firearm)trackFirearm(game,null,0);
@@ -194,6 +200,55 @@ $('pause').onclick=pause;
 window.addEventListener('blur',pause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 window.addEventListener('pagehide',pause);
+function damageLabel(source,g){
+ const [id,path]=source.split(':');
+ if(id==='combo')return [g.comboSkill.name,g.comboSkill.ids.map(badge)];
+ if(id==='ally'||id==='link'){
+   const friend=friends[path];
+   return [friend.name+' · '+(id==='link'?friend.link:friend.skill),[badge(path)]];
+ }
+ const book=weaponBook[id];
+ return [path?book[4][path][0]:book[0],[skillIcon(id,path||null)]];
+}
+function showDamageStats(g){
+ const skills=[...g.damageBySkill].filter(([,amount])=>amount>0).sort((a,b)=>b[1]-a[1]);
+ if(!skills.length)return;
+ const total=skills.reduce((sum,[,amount])=>sum+amount,0);
+ const number=n=>n<1?'<1':Math.round(n).toLocaleString('ko-KR');
+ const share=n=>n/total<.001?'<0.1%':(100*n/total).toFixed(1)+'%';
+ const stats=ui($('summary'),'details','damageStats');
+ const toggle=ui(stats,'summary');
+ toggle.title='기술별 피해량 순위';
+ const peek=ui(toggle,'span','damagePeek');
+ ui(peek,'b','',skills[0][1]===skills[1]?.[1]?'공동 1위':'피해 1위');
+ const full=ui(toggle,'span','damageTotal');
+ ui(full,'b','','기술별 피해량');
+ ui(full,'strong','','합계 '+number(total));
+ const list=ui(stats,'ol');
+ let rank=0;
+ for(const [i,[source,amount]] of skills.entries()){
+   if(amount!==skills[i-1]?.[1])rank=i+1;
+   const [name,icons]=damageLabel(source,g);
+   if(!i){
+     ui(peek,'strong','',name);
+     ui(peek,'span','',number(amount));
+     ui(peek,'em','',share(amount));
+   }
+   const row=ui(list,'li');
+   row.dataset.source=source;
+   const pos=ui(row,'b','',rank);
+   pos.setAttribute('aria-hidden','true');
+   const icon=ui(row,'span','damageIcon');
+   if(source==='combo'||source.startsWith('ally:')||source.startsWith('link:'))icon.classList.add('faces');
+   icon.append(...icons);
+   ui(row,'strong','',name);
+   ui(row,'span','',number(amount));
+   ui(row,'em','',share(amount));
+   const bar=ui(row,'i');
+   bar.style.setProperty('--share',amount/total*100+'%');
+ }
+ stats.ontoggle=()=>{if(stats.open)stats.scrollIntoView({block:'start'})};
+}
 function finish(won){
  const g=game;g.won=won;
  if(g.kills>best){best=g.kills;try{localStorage.setItem(BEST_KEY,best)}catch{}}
@@ -213,7 +268,7 @@ function finish(won){
  ui(reward,'span','money','+'+g.coins);
  ui(reward,'small','','보유 '+profile.coins);
  if(!saved)ui($('summary'),'strong','','저장 불가 · 이 창에서만 유지');
- if(won)showPrize(g);
+ if(won){showPrize(g);showDamageStats(g)}
  button('한 판 더',start,won&&g.route+1<districts.length?'card forgeLink':'primary');
  if(won)button('장비 공방',()=>workbench(g.prize),'forgeLink');
  button('영구 각인',shop,'card forgeLink');button('마녀 선택',home,'secondary');
@@ -277,10 +332,17 @@ function burst(m,color,n){
  }
 }
 const impactCue={gear:'hit',glass:'glassHit',thread:'snipHit',spore:'seedHit'};
-function hit(m,power,style=game.hero){
+// Keep the cast's identity even if a projectile lands after a weapon evolution.
+function weaponSource(id){
+ const path=game.evolved[id];
+ return path?id+':'+path:id;
+}
+function hit(m,power,style=game.hero,source=weaponSource(game.hero)){
  if(m.hp<=0)return;
  const chance=passiveRate('crit')+game.gear.ring/100,critical=chance>0&&rand()<chance;
  const damage=power*game.power*(1+passiveRate('power'))*(critical?2:1);
+ const totals=game.damageBySkill;
+ totals.set(source,(totals.get(source)||0)+Math.min(m.hp,damage));
  m.hp-=damage;m.flash=.075;
  market?.showDamage(game,m,damage,critical);
  if(distance(m,game)<220)sfx(critical?'crit':m.hp>0?impactCue[style]:'break');
@@ -290,7 +352,7 @@ function hit(m,power,style=game.hero){
    game.stars.push({x:m.x,y:m.y,value:m.big?3:m.kind==="mob"?1:2,age:0});
  }else burst(m,'#ffe9b3',2);
 }
-function artillery(count,damage,path,area=1,extra=0){
+function artillery(count,damage,path,area=1,extra=0,source=weaponSource('artillery')){
  const g=game,focus=path==='crit',line=path==='area';
  const mark=focus?strongest(350):cluster(235);
  if(!mark)return false;
@@ -299,7 +361,7 @@ function artillery(count,damage,path,area=1,extra=0){
  for(let i=0;i<n;i++){
    const a=i*2.4,r=i&&!focus?42:0;
    const x=line?g.x-W*.52+W*1.04*i/(n-1):mark.x+r*Math.cos(a);
-   g.marks.push({x,y:mark.y+(line?0:r*Math.sin(a)),life:.38+i*.14,r:61*g.area*area,
+   g.marks.push({x,y:mark.y+(line?0:r*Math.sin(a)),life:.38+i*.14,r:61*g.area*area,source,
      damage:damage*(focus?2.2:1),track:focus?mark:null});
  }
  return true;
@@ -307,14 +369,14 @@ function artillery(count,damage,path,area=1,extra=0){
 function deployGun(count,damage,path,drone=0){
  const g=game;
  sfx('assemble');
- g.guns.push({x:g.x,y:g.y,count,damage,fort:path==='duration',drone,age:0,
+ g.guns.push({x:g.x,y:g.y,count,damage,fort:path==='duration',drone,age:0,source:weaponSource('turret'),
    life:drone?Infinity:12*g.duration,fire:0,aim:g.aim});
  burst(g,'#86e6ff',10);
 }
 function explode(p,r,damage,cue='boom'){
  const g=game;
  sfx(cue);
- for(const m of g.mobs)if(distance(p,m)<r+m.r)hit(m,damage,'gear');
+ for(const m of g.mobs)if(distance(p,m)<r+m.r)hit(m,damage,'gear',p.source);
  g.effects.push({x:p.x,y:p.y,r,life:.35});burst(p,'#ffab5c',23);g.shake=2.8;
 }
 function runDoll(g,dt){
@@ -335,7 +397,7 @@ function runDoll(g,dt){
 function machinery(dt){
  const g=game,engineer=g.team.find(p=>p.id==='gear');
  if(g.doll)runDoll(g,dt);
- if(engineer?.link&&(g.barrage-=dt)<=0)g.barrage=artillery(engineer.lv+2,5)?5.2:.2;
+ if(engineer?.link&&(g.barrage-=dt)<=0)g.barrage=artillery(engineer.lv+2,5,null,1,0,'link:gear')?5.2:.2;
  for(const gun of g.guns){
    gun.life-=dt;gun.fire-=dt;gun.age+=dt;
    if(gun.drone){
@@ -349,7 +411,7 @@ function machinery(dt){
    const bonus=gun.fort?Math.min(4,Math.floor(gun.age/2)):0;
    if(gun.fort)for(const o of g.mobs)if(distance(o,gun)<70+bonus*9)o.slow=.6;
    if(distance(gun,g)<260)sfx('turret');
-   spray(gun,gun.aim,gun.count+bonus,.18,{turret:true,damage:gun.damage,life:.59*mod.area,pierce:mod.pierce});
+   spray(gun,gun.aim,gun.count+bonus,.18,{turret:true,source:gun.source,damage:gun.damage,life:.59*mod.area,pierce:mod.pierce});
  }
  g.guns=g.guns.filter(o=>o.life>0);
  for(const p of g.marks){
@@ -366,8 +428,8 @@ function moveShots(dt){
    for(const m of g.mobs){
      if(m.hp<=0||Math.abs(b.x-m.x)>m.r+4||distance(b,m)>m.r+4||b.hits.includes(m))continue;
      if(b.needle)m.stitches=Math.min(8,m.stitches+1);
-     hit(m,b.needle||b.damage||2,b.needle?'thread':'gear');
-     if(b.shatter&&!b.hits.length)spray(m,Math.atan2(b.dy,b.dx),4,PI,{damage:b.damage*.7,fragment:true,lift:b.lift});
+     hit(m,b.needle||b.damage||2,b.needle?'thread':'gear',b.source);
+     if(b.shatter&&!b.hits.length)spray(m,Math.atan2(b.dy,b.dx),4,PI,{damage:b.damage*.7,fragment:true,lift:b.lift,source:b.source});
      displace(m,Math.atan2(b.dy,b.dx),b.needle||b.turret?2:5);
      b.hits.push(m);
      const extra=b.hits.length-(b.pierce||0)-(b.shatter?2:0);

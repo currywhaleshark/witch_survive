@@ -62,10 +62,10 @@ function beginCombo(g,target){
  }else if(key==='panes'||key==='seam'){
    for(let i=0;i<count;i++)c.points.push(point(aim,(i-(count-1)/2)*58));
    if(key==='seam')for(const m of g.mobs){
-     if(m.hp>0&&onComboLine(m,c.points[0],c.points[3],30)){comboBind(m,1.8);hit(m,c.power*.3,'thread')}
+     if(m.hp>0&&onComboLine(m,c.points[0],c.points[3],30)){comboBind(m,1.8);hit(m,c.power*.3,'thread','combo')}
    }
  }else if(key==='lens'){
-   for(const m of nearby){comboBind(m,2);hit(m,c.power*.3,'spore')}
+   for(const m of nearby){comboBind(m,2);hit(m,c.power*.3,'spore','combo')}
  }else if(key==='dust')for(const m of nearby)comboSlow(m,1);
 }
 function comboImpact(c,i){
@@ -78,17 +78,17 @@ function comboImpact(c,i){
    if(m.hp<=0)continue;
    if(key==='mirrors'?!onComboLine(m,from,to,r):distance(m,p)>=r+m.r)continue;
    switch(key){
-   case 'lens':hit(m,c.power,'glass');c.wounds.add(m);break;
+   case 'lens':hit(m,c.power,'glass','combo');c.wounds.add(m);break;
    case 'kegs':
-     hit(m,c.power*.8,'gear');
+     hit(m,c.power*.8,'gear','combo');
      displace(m,distance(m,p)<1?angle(game,m):angle(p,m),m.kind==='elite'?24:48);
      break;
-   case 'dust':hit(m,c.power*1.2,'gear');break;
+   case 'dust':hit(m,c.power*1.2,'gear','combo');break;
    case 'mirrors':
      if(!c.wounds.has(m))comboBind(m,.8);
-     hit(m,c.power*.32,'thread');c.wounds.add(m);break;
-   case 'panes':hit(m,c.power*.75,'glass');c.wounds.add(m);break;
-   case 'seam':hit(m,c.power*.7,'spore');comboSlow(m,1.5);c.wounds.add(m);break;
+     hit(m,c.power*.32,'thread','combo');c.wounds.add(m);break;
+   case 'panes':hit(m,c.power*.75,'glass','combo');c.wounds.add(m);break;
+   case 'seam':hit(m,c.power*.7,'spore','combo');comboSlow(m,1.5);c.wounds.add(m);break;
    }
  }
 }
@@ -118,7 +118,7 @@ function advanceCombo(g,c){
    c.ticks++;
    for(const m of c.wounds)if(m.hp>0&&g.mobs.includes(m)){
      const burn=key==='lens';
-     hit(m,c.power*(burn?.3:.1),burn?'spore':'thread');
+     hit(m,c.power*(burn?.3:.1),burn?'spore':'thread','combo');
      if(!market?.reduceMotion)burst(m,burn?'#ffb849':'#ff7386',4);
    }
  }

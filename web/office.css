@@ -1,5 +1,5 @@
 /* A clerk behind the counter, an open ledger, and a fixed row of services. */
-#frame{--sheet:url("paper.webp");--districts:url("districts.webp")}
+#frame{--sheet:url("paper.webp")}
 #office{
  --ink:#2d251d;--muted:#635646;--rule:#76533559;--red:#9d2f20;--green:#224c42;
  --wood:repeating-linear-gradient(1deg,transparent 0 3px,#13090520 4px 5px,transparent 7px 11px),linear-gradient(#36241b,#160f0d);

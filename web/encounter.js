@@ -296,7 +296,7 @@ function enemyStep(m,dt){
  const g=game,k=m.kind,boss=k==='boss',elite=k==='elite',d=distance(g,m),a=angle(m,g);
  m.flash-=dt;m.slow-=dt;m.recover-=dt;
  if(d>Math.max(H*.9,580)&&!boss&&!elite){m.hp=0;return}
- if(m.poison>0){m.poison-=dt;m.dot-=dt;if(m.dot<=0){m.dot=.6;hit(m,1);if(m.hp<=0)return}}
+ if(m.poison>0){m.poison-=dt;m.dot-=dt;if(m.dot<=0){m.dot=.6;hit(m,1,g.hero,m.poisonSource);if(m.hp<=0)return}}
  let speed=m.speed*(m.slow>0?.48:m.comboSlowUntil>g.t?.7:1),dir=a;
  const rushSpeed=boss?410:k==='hound'?HOUND_SPEED:360;
  if(m.formation&&m.formation!==g.encirclement)m.formation=null;
@@ -444,16 +444,18 @@ function cluster(range){
 function ring(m,color,r){
  game.rings.push({x:m.x,y:m.y,color,r,life:.33});
 }
-function seed(m,depth){
+function seed(m,depth,source){
  if(m.hp<=0)return;
+ m.poisonSource=source;
  m.seeds=Math.min(3,m.seeds+1);m.poison=3*game.duration;m.dot=.4;
  if(depth>=3||m.seeds<3||!game.upgrade.spore&&!game.upgrade.flask&&!game.team.some(p=>p.id==='spore'&&p.link))return;
  const radius=(game.evolved.spore==='area'?86:65)*game.area;
+ const burstSource=source==='ally:spore'?'link:spore':source;
  m.seeds=0;ring(m,'#aceb72',radius);sfx('seedBurst');
  for(const other of game.mobs){
    if(other.hp>0&&distance(m,other)<radius+other.r){
-     hit(other,game.hero==='spore'?5+Math.floor(game.upgrade.spore/3):6,'spore');
-     if(other!==m)seed(other,depth+1);
+     hit(other,game.hero==='spore'?5+Math.floor(game.upgrade.spore/3):6,'spore',burstSource);
+     if(other!==m)seed(other,depth+1,burstSource);
    }
  }
 }
@@ -466,14 +468,14 @@ function support(dt){
    if(p.id==='gear'){
      sfx('clockwork');
      p.cool=4.5-(p.lv-1)*.35;
-     g.doll={x:g.x,y:g.y,r:8,age:0,aim:angle(g,target),target,lv:p.lv};
+     g.doll={x:g.x,y:g.y,r:8,age:0,aim:angle(g,target),target,lv:p.lv,source:'ally:gear'};
    }else if(p.id==='thread'){
      sfx('needle');
      p.cool=1.45-.13*p.lv;p.volleys++;
      const n=3+2*Math.floor(p.lv/2);
      for(let i=0;i<n;i++){
        const a=angle(g,target)+(i-(n-1)/2)*.19;
-       g.shots.push({x:g.x,y:g.y,dx:Math.cos(a),dy:Math.sin(a),life:.55,needle:p.lv,hits:[]});
+       g.shots.push({x:g.x,y:g.y,dx:Math.cos(a),dy:Math.sin(a),life:.55,needle:p.lv,hits:[],source:'ally:thread'});
      }
      if(p.link&&p.volleys%3===0)p.pull=.56;
    }else{
@@ -489,7 +491,7 @@ function support(dt){
    if(p.pull<=0){
      let count=0;
      for(const m of g.mobs)if(m.stitches>0){
-       g.threads.push({x:m.x,y:m.y,life:.24});hit(m,m.stitches*3);m.stitches=0;count++;
+       g.threads.push({x:m.x,y:m.y,life:.24});hit(m,m.stitches*3,g.hero,'link:thread');m.stitches=0;count++;
      }
      if(count){sfx('stitch');g.hp=Math.min(g.maxHP,g.hp+Math.min(2,count))}
    }
@@ -499,14 +501,14 @@ function support(dt){
    if(f.tick<=0){
      f.tick=glass?.55:.8;
      for(const m of g.mobs)if(distance(m,f)<f.r+m.r){
-       if(glass){m.slow=.65;hit(m,f.owner.lv)}
-       else{seed(m,0);hit(m,f.owner.lv*.7)}
+       if(glass){m.slow=.65;hit(m,f.owner.lv,g.hero,'ally:glass')}
+       else{seed(m,0,'ally:spore');hit(m,f.owner.lv*.7,g.hero,'ally:spore')}
      }
    }
    if(f.life<=0&&glass&&f.owner.link){
      sfx('shatter');
      ring(f,'#93efff',f.r+20);burst(f,'#a3faff',14);
-     for(const m of g.mobs)if(distance(m,f)<f.r+20+m.r)hit(m,5+f.owner.lv*2);
+     for(const m of g.mobs)if(distance(m,f)<f.r+20+m.r)hit(m,5+f.owner.lv*2,g.hero,'link:glass');
    }
  }
  g.fields=g.fields.filter(p=>p.life>0);

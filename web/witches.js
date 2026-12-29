@@ -119,7 +119,7 @@ function startCut(g,damage,tempo){
  g.fire=Math.max(.12,interval*tempo);
  const duration=Math.min(dual?.29:.39,g.fire);
  s.side=dual?-s.side:1;
- s.swing={start:g.t,aim:g.aim,dual,heavy,side:s.side,duration,reach:scissorsReach(g),
+ s.swing={start:g.t,aim:g.aim,dual,heavy,side:s.side,duration,reach:scissorsReach(g),source:weaponSource('thread'),
    damage:damage*(dual?.65:heavy?2:1),contact:duration*(dual?.34:.43),struck:false};
 }
 function advanceCut(g){
@@ -135,7 +135,7 @@ function advanceCut(g){
    for(const m of g.mobs){
      if(m.hp<=0||distance(g,m)>=p.reach+m.r)continue;
      if(!p.dual&&Math.cos(angle(g,m)-p.aim)<Math.cos(1.22))continue;
-     hit(m,p.damage,'thread');connected=true;
+     hit(m,p.damage,'thread',p.source);connected=true;
    }
    // Charge once per connected swing, independent of crowd size.
    if(p.dual&&connected){
@@ -158,7 +158,7 @@ function witchFire(target){
  if(hero==='gear'){
    trackFirearm(g,target,0,true);
    const gun=g.firearm;
-   spray(gun,gun.aim,(rapid?5:count)+mod.count,rapid?.32:.57+.073*u.gear,{damage,shatter:path==='pierce',lift:gun.lift,pierce:mod.pierce});
+   spray(gun,gun.aim,(rapid?5:count)+mod.count,rapid?.32:.57+.073*u.gear,{damage,shatter:path==='pierce',lift:gun.lift,pierce:mod.pierce,source:weaponSource(hero)});
    return sfx(rapid?'gatling':'gear');
  }
  const n=count+mod.count;
@@ -169,7 +169,7 @@ function witchFire(target){
      const next=g.mobs.find(m=>m.hp>0&&m!==target&&distance(m,g)<220*mod.area&&Math.abs(Math.sin(angle(g,m)-a))<.3);
      if(next)a=angle(g,next);
    }
-   g.specialShots.push({type:hero,x:g.x,y:g.y,dx:Math.cos(a),dy:Math.sin(a),damage,time:0,hits:[],returning:false});
+   g.specialShots.push({type:hero,x:g.x,y:g.y,dx:Math.cos(a),dy:Math.sin(a),damage,time:0,hits:[],returning:false,source:weaponSource(hero)});
  }
  sfx(hero);
 }
@@ -193,9 +193,9 @@ function moveSpecials(dt){
      if(m.hp<=0||distance(m,b)>m.r+(scissors?11:5)||b.hits.includes(m))continue;
      b.hits.push(m);
      if(scissors){
-       hit(m,b.damage*(b.returning&&e.boomerang==='speed'?3:1),'thread');
+       hit(m,b.damage*(b.returning&&e.boomerang==='speed'?3:1),'thread',b.source);
      }else if(glass){
-       hit(m,b.damage*(e.glass==='crit'&&b.hits.length===1?2.4:1));
+       hit(m,b.damage*(e.glass==='crit'&&b.hits.length===1?2.4:1),g.hero,b.source);
        if(!canPierce(b.hits.length-1-g.mods.glass.pierce-(e.glass==='pierce'?4:0))){b.dead=true;break}
        let close=null,range=(e.glass==='pierce'?245:150)*g.mods.glass.area;
        for(const other of g.mobs){
@@ -208,9 +208,9 @@ function moveSpecials(dt){
        const radius=(e.spore==='area'?64:35)*g.area*g.mods.spore.area;
        ring(b,'#b5ea7b',radius);
        for(const other of g.mobs)if(distance(b,other)<radius+other.r){
-         seed(other,0);
-         if(e.spore==='power')seed(other,0);
-         hit(other,other===m?b.damage*(e.spore==='power'?2:1):g.mods.spore.power);
+         seed(other,0,b.source);
+         if(e.spore==='power')seed(other,0,b.source);
+         hit(other,other===m?b.damage*(e.spore==='power'?2:1):g.mods.spore.power,g.hero,b.source);
        }
        if(b.hits.length>g.mods.spore.pierce){b.dead=true;break}
      }
@@ -227,7 +227,7 @@ function displace(m,a,step){
  m.x+=step*Math.cos(a);m.y+=step*Math.sin(a);market?.resolve(game.shops,m);
 }
 function zone(type,pos,r,damage,life){
- game.zones.push({type,x:pos.x,y:pos.y,r,damage,life:life*game.duration,tick:0});
+ game.zones.push({type,x:pos.x,y:pos.y,r,damage,life:life*game.duration,tick:0,source:pos.source});
 }
 function groundMagic(dt){
  const g=game;
@@ -238,7 +238,7 @@ function groundMagic(dt){
    for(const m of g.mobs){
      const d=distance(p,m);
      if(p.path==='pull'&&d<p.r*1.85)displace(m,angle(m,p),d*.8);
-     if(distance(m,p)<p.r+m.r)hit(m,p.damage,'gear');
+     if(distance(m,p)<p.r+m.r)hit(m,p.damage,'gear',p.source);
    }
    g.effects.push({x:p.x,y:p.y,life:.35,r:p.r});
    if(distance(p,g)<250)sfx('powder');
@@ -251,7 +251,7 @@ function groundMagic(dt){
    p.tick=.48;
    for(const m of g.mobs)if(m.hp>0&&distance(p,m)<p.r+m.r){
      if(p.type==='root')m.boundUntil=Math.max(m.boundUntil||0,g.t+.68);
-     hit(m,p.damage,p.type==='fire'?'gear':'spore');
+     hit(m,p.damage,p.type==='fire'?'gear':'spore',p.source);
    }
  }
  g.zones=g.zones.filter(p=>p.life>0);
@@ -259,7 +259,7 @@ function groundMagic(dt){
 }
 function castCoil(n,damage,path){
  const g=game,sky=path==='crit',seen=new Set();
- const mod=g.mods.coil;
+ const mod=g.mods.coil,source=weaponSource('coil');
  let from=g,to=sky?strongest(270*mod.area):nearest(g,245*mod.area);
  if(!to)return false;
  sfx('coil');
@@ -268,7 +268,7 @@ function castCoil(n,damage,path){
    const x=sky?to.x-53+53*i:from.x,y=sky?to.y-240:from.y;
    g.arcs.push({x,y,tx:to.x,ty:to.y,life:.24});
    if(path==='speed')to.slow=1.1;
-   hit(to,damage*(sky?3:1),'glass');
+   hit(to,damage*(sky?3:1),'glass',source);
    if(sky){if(to.hp<=0)to=strongest(270*mod.area);continue}
    seen.add(to);from=to;to=null;let near=152*mod.area;
    for(const m of g.mobs)if(m.hp>0&&!seen.has(m)){
@@ -287,8 +287,8 @@ function moveFlasks(dt){
    if(!airborne||p.age<p.flight)continue;
    sfx('smash');
    for(const m of g.mobs)if(m.hp>0&&distance(p,m)<p.r+m.r){
-     for(let i=0;i<(p.path==='power'?3:1);i++)seed(m,0);
-     hit(m,p.damage,'spore');
+     for(let i=0;i<(p.path==='power'?3:1);i++)seed(m,0,p.source);
+     hit(m,p.damage,'spore',p.source);
    }
    if(p.path==='duration')zone('poison',p,p.r,p.damage*.42,3);
  }
@@ -296,7 +296,7 @@ function moveFlasks(dt){
 }
 function castSkill(id,lv){
  const g=game,path=g.evolved[id],[size,base]=weaponStats(id,lv),mod=g.mods[id];
- const r=size*g.area*mod.area,damage=base*mod.power;
+ const r=size*g.area*mod.area,damage=base*mod.power,source=weaponSource(id);
  switch(id){
    case 'turret':{
      if(path==='haste'){
@@ -310,7 +310,7 @@ function castSkill(id,lv){
      g.stormRadius=r*(path==='pull'?1.52:1);
      for(const m of g.mobs)if(distance(m,g)<g.stormRadius+m.r){
        if(path==='pull')m.slow=.65;
-       hit(m,damage,'glass');
+       hit(m,damage,'glass',source);
      }
      return path==='haste'?.195:.39;
    case 'lens':{
@@ -320,7 +320,7 @@ function castSkill(id,lv){
      for(const m of g.mobs){
        const ang=angle(g,m)-g.sweep,d=distance(g,m);
        if(d<r&&(path==='area'||Math.cos(ang)>0)&&Math.abs(Math.sin(ang))*d<m.r+(hot?24:13)&&!(m.laser>g.t)){
-         hit(m,damage,'glass');m.laser=g.t+(hot?.075:.4)*mod.haste*g.tempo;
+         hit(m,damage,'glass',source);m.laser=g.t+(hot?.075:.4)*mod.haste*g.tempo;
        }
      }
      return .06;
@@ -332,7 +332,7 @@ function castSkill(id,lv){
      const aim=angle(g,mark);
      for(let i=0;i<n;i++){
        const a=aim+(i-Math.floor(n/2))*spread;
-       g.specialShots.push({type:id,x:g.x,y:g.y,dx:Math.cos(a),dy:Math.sin(a),damage,time:0,hits:[],returning:false});
+       g.specialShots.push({type:id,x:g.x,y:g.y,dx:Math.cos(a),dy:Math.sin(a),damage,time:0,hits:[],returning:false,source});
      }
      sfx('boomerang');
      return .74;
@@ -343,7 +343,7 @@ function castSkill(id,lv){
      sfx('shear');
      g.streak=.27;g.cut=angle(g,target);g.slashRadius=r;
      for(const m of g.mobs)if(distance(m,g)<r+m.r&&(path==='area'||Math.cos(angle(g,m)-g.cut)>-.3)){
-       hit(m,damage,'thread');
+       hit(m,damage,'thread',source);
        if(path==='duration')m.boundUntil=g.t+1.8*g.duration;
        displace(m,angle(g,m),path==='area'?47:22);
      }
@@ -353,27 +353,27 @@ function castSkill(id,lv){
    case 'coil':return castCoil(size,damage,path)?2.1:.14;
    case 'mine':
      sfx('barrel');
-     g.mines.push({x:g.x,y:g.y,r,damage,path,life:6*g.duration,aim:Math.cos(g.face)<0?-3*PI/4:-PI/4});
+     g.mines.push({x:g.x,y:g.y,r,damage,path,life:6*g.duration,source,aim:Math.cos(g.face)<0?-3*PI/4:-PI/4});
      return path==='speed'?.62:1.82;
    case 'flask':{
      const mark=cluster(240);if(!mark)return .12;
      const bearing=angle(g,mark);
      g.flasks.push({x:mark.x,y:mark.y,sx:g.x+10*Math.cos(bearing),sy:g.y+7*Math.sin(bearing),
-       age:0,flight:.4+.0011*distance(g,mark),r,damage,path});
+       age:0,flight:.4+.0011*distance(g,mark),r,damage,path,source});
      sfx('toss');
      return 3.2;
    }
    case 'snare':{
      const mark=cluster(240);if(!mark)return .12;
-     const p={x:mark.x,y:mark.y};
+     const p={x:mark.x,y:mark.y,source};
      sfx('vine');
      ring(p,'#a6ef71',r);
      burst(p,'#a6ef71',15);
      for(const m of g.mobs)if(m.hp>0&&distance(p,m)<(path==='pull'?1.65*r:r)+m.r){
        if(path==='pull')displace(m,angle(m,p),distance(m,p)*.76);
        m.boundUntil=g.t+(1.5+.24*lv)*g.duration;
-       seed(m,0);
-       hit(m,damage,'spore');
+       seed(m,0,p.source);
+       hit(m,damage,'spore',p.source);
      }
      if(path==='duration')zone('root',p,r,damage*.42,3);
      return 3.7;
@@ -394,7 +394,7 @@ function witchSkills(dt){
    if(m){
      g.volley--;g.needleWait=.085;
      sfx('needle');
-     spray(g,angle(g,m),g.evolved.needle==='pierce'?3:1,.34,{needle:g.needleDamage*(focus?2.6:1),life:.59*mod.area,pierce:mod.pierce});
+     spray(g,angle(g,m),g.evolved.needle==='pierce'?3:1,.34,{needle:g.needleDamage*(focus?2.6:1),life:.59*mod.area,pierce:mod.pierce,source:weaponSource('needle')});
    }
  }
  groundMagic(dt);

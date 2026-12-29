@@ -123,7 +123,7 @@
 .clearScene:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#1b0d07aa,transparent 27%),linear-gradient(90deg,#0b0e157a,transparent 68%)}
 .seal{
  flex:none;width:18cqw;aspect-ratio:1;margin:-1.2cqw -.7cqw -1.2cqw 1cqw;
- background:url("seal.webp") center / contain no-repeat;transform:rotate(-10deg);mix-blend-mode:multiply;
+ background:var(--seal) center / contain no-repeat;transform:rotate(-10deg);mix-blend-mode:multiply;
 }
 @media(prefers-reduced-motion:no-preference){
  .cleared .seal{animation:stampReport .34s .12s backwards}
@@ -166,6 +166,47 @@
 .cleared .slot:empty{background:#c9b58855;color:#8c754f;border-color:#9b8055}
 .cleared .allies{margin:1.4cqh 0 .65cqh;color:var(--ink);font-weight:600}
 .cleared .duoStatus{color:var(--green);margin:0}
+.damageStats{
+ margin-top:1.5cqh;border-block:1px solid #90714566;
+ text-align:left;font:600 clamp(12px,3.55cqw,17px) / 1.35 "Malgun Gothic",sans-serif;
+ color:#3b291a;font-variant-numeric:tabular-nums;
+}
+.damageStats summary{
+ display:flex;align-items:center;gap:3cqw;cursor:pointer;
+ min-height:44px;padding:1.5cqw 2.5cqw 1.5cqw 1.7cqw;
+ background:linear-gradient(100deg,#dbb66d47,#fff7d77a 60%,#d29c4e26);
+}
+.damageStats summary::-webkit-details-marker{display:none}
+.damageStats summary:focus-visible{outline:2px solid #15554d;outline-offset:1px}
+.damageStats summary:after{
+ content:"";width:7px;height:7px;flex:none;border:solid #764b20;border-width:0 2px 2px 0;
+ transform:translateY(-2px) rotate(45deg);
+}
+.damageStats[open] summary:after{transform:translateY(2px) rotate(225deg)}
+.damagePeek,.damageTotal{flex:1;display:flex;align-items:center;gap:2.2cqw}
+.damagePeek b,.damageTotal b{color:#903224;white-space:nowrap;font:700 clamp(13px,3.65cqw,18px) var(--serif)}
+.damagePeek strong,.damageStats li strong{flex:1;overflow-wrap:anywhere;word-break:keep-all}
+.damageStats em{font-style:normal;color:var(--green);font-weight:bold}
+.damageTotal,.damageStats[open] .damagePeek{display:none}
+.damageStats[open] .damageTotal{display:flex;justify-content:space-between}
+.damageStats ol{padding:0;margin:1cqw 0 2.4cqw;list-style:none}
+.damageStats li{
+ display:grid;grid-template-columns:1.45em 7cqw minmax(0,1fr) auto 3.9em;
+ gap:.7cqw 1.65cqw;align-items:center;padding:1.3cqw .6cqw;
+}
+.damageStats li>b{text-align:center;color:#795530;font:700 1.15em Georgia}
+.damageStats li em{text-align:right}
+.damageIcon{display:flex;align-items:center;justify-content:center}
+.damageIcon canvas{position:static;flex:none;width:7cqw;height:auto;border-radius:4px;background:#251c15;border:1px solid #a0723d}
+.damageIcon.faces canvas{border-radius:50%}
+.damageIcon:has(canvas+canvas) canvas{width:5.4cqw}
+.damageIcon canvas+canvas{margin-left:-2.7cqw;translate:0 1.1cqw}
+.damageStats li i{
+ grid-column:3/-1;height:5px;border-radius:1px;
+ background:linear-gradient(90deg,var(--fill,#246457) var(--share),#87581e29 var(--share));
+}
+.damageStats li:first-child{--fill:#a23621;color:#8b2816}
+.cleared #summary:has(.damageStats)+#options{margin-top:0;border-top:0}
 .cleared #options{display:flex;flex-wrap:wrap;align-items:center;gap:6px 0;border-top:1px solid #a075435e;padding-top:1.8cqh}
 .cleared #options .primary{
  width:100%;border-radius:1px;gap:2.6cqw;
@@ -201,17 +242,21 @@
  .draft .card small,.draft .pathHint{font-size:12px}
  .draft .card>span{row-gap:0}
  .draft #options,.draft #summary .slots,.draft #actions{margin:4px auto;gap:5px}
- .cleared .popup{--banner:70px}
- .cleared .seal{width:12cqw}
- .cleared #eyebrow{font-size:12px;top:9px}
+ .cleared .popup{--banner:62px}
+ .cleared .seal{width:11cqw}
+ .cleared #eyebrow{font-size:12px;top:7px}
  .cleared #heading{font-size:21px}
- .cleared .runStats{padding:7px 0 4px;font-size:11px}
+ .cleared #summary{display:grid;grid-template-columns:auto 1fr;align-items:center}
+ .cleared #summary>*{grid-column:1/-1}
+ .cleared .runStats{padding:3px 0;font-size:11px}
  .cleared .runStats b{font-size:14px}
- .cleared .rewardTotal{margin:4px 0}
+ .cleared .rewardTotal{margin:3px 0}
  .cleared #summary .wonItem{margin-bottom:6px;padding-block:3px}
  .cleared .wonItem .lootIcon{width:38px}
  .cleared #summary .slots{--tile:23px}
- .cleared .allies{margin:5px 0 2px}
+ .cleared #summary .allies{grid-column:1;margin:4px 0 2px;gap:7px;font-size:12px}
+ .cleared #summary .duoStatus{grid-column:2;font-size:11px;line-height:1.1}
  .cleared .allies canvas{width:21px}
- .cleared #options{padding-top:5px;margin-top:4px}
+ .damageStats{margin-top:3px}
+ .cleared #options{padding-top:3px;margin-top:4px;gap:0}
 }

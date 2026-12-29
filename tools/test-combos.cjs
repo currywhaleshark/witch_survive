@@ -142,6 +142,7 @@ const {pathToFileURL}=require('node:url');
     const g=game,m=g.mobs[0];
     for(let i=0;i<110;i++){g.t+=1/60;updateCombo(g)}
     check(m.hp<10000&&m.hp>0,'damage '+key);
+    check(Math.abs(g.damageBySkill.get('combo')-(10000-m.hp))<1e-6,'combo damage total '+key);
     if(key==='kegs')check(distance(g,m)>90,'knockback');
     if(key==='dust')check(m.slow>0,'dust slow');
     if(['lens','mirrors','seam'].includes(key))check(m.boundUntil>200,'root '+key);

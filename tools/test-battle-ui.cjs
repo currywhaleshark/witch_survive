@@ -61,6 +61,32 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
   assert.equal(await p.locator('.chestGain').count(),2);
   await tap('[data-evolve=gear-haste]');
   assert.deepEqual(await p.evaluate(()=>[game.evolved.gear,state,game.evolutionBoxes]),['haste','play',0]);
+  await p.evaluate(()=>{
+   start();const g=game;g.mobs=[];g.power=1;g.gear.ring=100;
+   const m=spawn(0,45);m.hp=m.max=15;
+   hit(m,3,'glass','lens');
+   if(g.damageBySkill.get('lens')!==6)throw Error('critical damage');
+   witchFire(m);g.evolved.gear='haste';
+   for(let i=0;i<20;i++)moveShots(1/60);
+   hit(m,100);hit(m,100);
+   const total=[...g.damageBySkill.values()].reduce((a,b)=>a+b,0);
+   if(!g.damageBySkill.has('gear')||total!==15)throw Error('in-flight weapon or overkill '+total);
+   start();if(game.damageBySkill.size)throw Error('damage leaked across runs');
+   for(const party of [['gear','glass'],['thread','spore']]){
+    home();selectWitch(party.includes('gear')?'thread':'gear');start();
+    const run=game;
+    run.mobs=[];run.shops=[];run.team=party.map(id=>({id,lv:4,cool:0,link:true,volleys:0}));
+    const foe=spawn(0,60);foe.hp=foe.max=100000;foe.speed=0;
+    for(let i=0;i<360;i++){
+     run.t+=1/60;support(1/60);machinery(1/60);moveShots(1/60);enemyStep(foe,1/60);
+    }
+    for(const id of party)for(const role of ['ally','link']){
+     if(!run.damageBySkill.get(role+':'+id))throw Error('missing partner damage '+role+':'+id);
+    }
+    const sum=[...run.damageBySkill.values()].reduce((a,b)=>a+b,0);
+    if(run.damageBySkill.size!==4||Math.abs(sum-(foe.max-foe.hp))>1e-5)throw Error('partner damage mismatch');
+   }
+  });
 
   async function win(hero,route,rank,base){
    await p.evaluate(({hero,route,rank,base})=>{
@@ -77,15 +103,34 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
     for(const [id,n] of Object.entries({[hero]:6,storm:7,turret:6,coil:5,haste:5,pierce:3,power:4})){
      for(let k=0;k<n;k++)upgradeSkill(id);
     }
-    g.evolved[hero]=Object.keys(weaponBook[hero][4]).find(id=>g.upgrade[id]>=2);
+    g.evolved[hero]=hero==='gear'?'haste':Object.keys(weaponBook[hero][4]).find(id=>g.upgrade[id]>=2);
+    g.damageBySkill=new Map([[hero,39208],['storm',81360],['turret',45716],['coil',27043],
+     [weaponSource(hero),123210],['combo',59860],['ally:'+g.team[0].id,19340],
+     ['link:'+g.team[1].id,5824],['ally:'+g.team[1].id,16410]]);
     clearDistrict(g);Object.assign(g.prize,{base,rank:Math.max(route<3?1:2,rank||0),lv:1});
     saveProfile();refresh();draw();finish(true);
    },{hero,route,rank,base});
   }
+  // The fixture jumps past the briefing and a full 19-minute shift.
+  // Both images must already be requested before opening the first report.
+  await p.evaluate(()=>Promise.all([img.seal.decode(),img.districts.decode()]));
   await win('gear',0,0,'rubber_boots');
+  assert.ok(await p.evaluate(()=>getComputedStyle(document.querySelector('.seal')).backgroundImage.includes(img.seal.src)
+     &&getComputedStyle(document.querySelector('.clearScene')).backgroundImage.includes(img.districts.src)));
   assert.match(await p.textContent('.wonItem'),/이동 속도 \+4% → \+8%/);
   assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.seal')).animationName),'none');
   await layouts('clear');
+  assert.match(await p.textContent('.damagePeek'),/개틀링 캐논.*123,210/);
+  await tap('.damageStats summary');
+  const rows=p.locator('.damageStats li');
+  assert.equal(await rows.count(),9);
+  assert.equal(await rows.first().getAttribute('data-source'),'gear:haste');
+  assert.match(await rows.nth(2).textContent(),/반사 시침/);
+  await snap('stats');
+  await p.setViewportSize({width:320,height:568});
+  await p.locator('.damageStats').scrollIntoViewIfNeeded();await snap('stats-small');
+  assert.ok(await p.evaluate(()=>document.querySelector('.damageStats').scrollWidth<=document.querySelector('.popup').clientWidth));
+  await tap('.damageStats summary');await p.setViewportSize({width:390,height:844});
   const equipped=()=>p.evaluate(()=>profile.campaign.bag.map(x=>x.who));
   await p.focus('.equipPrize');await p.keyboard.press('Enter');
   assert.deepEqual(await equipped(),['','gear']);
@@ -109,6 +154,6 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
   assert.equal(await p.textContent('#options .primary'),'한 판 더');
   await tap('#options .primary');assert.equal(await p.evaluate(()=>state),'play');
   assert.deepEqual(errors,[]);
-  console.log('Draft, guide, exclusion, evolution, clear, gear swap/undo, persistence and next district OK');
+  console.log('Draft, evolution, overkill, partners, damage ranks, gear swap/undo, persistence and next district OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

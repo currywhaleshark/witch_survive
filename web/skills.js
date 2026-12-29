@@ -67,10 +67,9 @@ const weaponBook={
    pull:['진공 폭탄','폭발 직전 주변 적을 끌어당김'],
    speed:['불꽃 행진','설치 간격 단축 · 폭발 후 화염 지대 생성']}]
 };
-function skillIcon(id){
+function skillIcon(id,path=game?.evolved[id]){
  const [,sheet,base]=weaponBook[id]||passiveBook[id];
- const tile=id==='gear'&&game?.evolved.gear==='haste'?4:
-   id==='thread'&&game?.evolved.thread==='haste'?7:base;
+ const tile=id==='gear'&&path==='haste'?4:id==='thread'&&path==='haste'?7:base;
  const icon=document.createElement('canvas');icon.width=icon.height=64;
  icon.getContext('2d').drawImage(img[sheet],tile%4*64,Math.floor(tile/4)*64,64,64,0,0,64,64);
  return icon;
