@@ -28,31 +28,28 @@ function saveProfile(){
 function bankCoins(n){
  game.coins+=n;profile.coins+=n;saveProfile();
 }
-function shop(){renderShop('');soundtrack.greet('mare')}
+function shop(){renderShop('')}
 function renderShop(purchase){
- modal('shop','보급 담당 · 마레','영구 각인');
- const portrait=purchase?img.stamp:img.mare;
- portrait.alt=purchase?'도장을 찍는 마레':'커피를 든 마레';
- $('summary').innerHTML='<span class="money">각인전 '+profile.coins+'</span><p aria-live="polite"></p>';
- $('summary').prepend(portrait);
- $('summary').lastChild.textContent=!saved?'저장 불가 · 이 창에서만 유지':purchase||'한 번 새기면 네 명 모두에게 적용돼.';
+ const desk=openOffice('mare',purchase||'한 번 새기면 네 명 모두에게 적용돼.',purchase?'stamp':'mare');
+ section(desk,'각인 대장','단계당 효과');
+ const rows=ui(desk,'div','engravingList');
  for(const [key,name,desc,tile] of engravings){
    const rank=profile[key],price=prices[rank];
-   const buy=button('',()=>{
-     if(state!=='shop'||profile[key]!==rank||price==null||profile.coins<price)return;
+   const buy=press(rows,'engraving','',()=>{
+     if(!desk.contains(buy)||state!=='office'||profile[key]!==rank||price==null||profile.coins<price)return;
      profile.coins-=price;profile[key]++;saveProfile();wakeAudio();sfx('engrave');
-     renderShop(name+' '+profile[key]+'단계, 각인 완료!');
-   },'card');
-   buy.dataset.key=key;buy.disabled=price==null||profile.coins<price;
+     renderShop(name+' '+profile[key]+'단계 각인 완료.');
+     desk.querySelector('[data-key="'+key+'"]').scrollIntoView({block:'nearest'});
+   },price==null||profile.coins<price);
+   buy.dataset.key=key;
    const art=document.createElement('canvas');art.width=art.height=64;
    art.getContext('2d').drawImage(img.abilities,tile%4*64,Math.floor(tile/4)*64,64,64,0,0,64,64);
    buy.append(art);
    const dots=prices.map((_,n)=>'<i class="'+(n<rank?'lit':'')+'"></i>').join('');
-   buy.insertAdjacentHTML('beforeend','<span><b>'+name+'</b><em class="ranks">'+dots+'</em><small>'+desc+' / 단계</small></span>'+
+   buy.insertAdjacentHTML('beforeend','<span><b>'+name+'</b><em class="ranks">'+dots+'</em><small>'+desc+'</small></span>'+
       '<span class="price '+(price?'money':'')+'">'+(price||'최대')+'</span>');
    buy.setAttribute('aria-label',name+' '+rank+'단계, '+desc+(price?', 각인전 '+price:' 최대'));
  }
- button('마녀 선택으로',home,'secondary');
 }
 function home(){game=null;switchTo('title');selectWitch(selected);$('wallet').textContent=profile.coins}
 function runBonuses(){
@@ -65,9 +62,12 @@ function runBonuses(){
    cooldown:1-profile.speed*.04,pull:profile.pull*12+gear.head,nextCoin:4,
    slowUntil:0,bleedUntil:0,treasureUntil:0,magnetUntil:0,boss:null};
 }
-function treasure(type,detail){
+function treasure(type,n,bonus){
  const notice=$('treasure'),title=type==='royal'?'보스 상자':'정예 상자';
- notice.innerHTML='<div><b>'+title+'</b>'+detail+'</div>';
+ notice.setAttribute('aria-label',title+' 각인전 +'+n+' '+bonus);
+ notice.replaceChildren();
+ ui(notice,'span','money','+'+n);
+ if(bonus)ui(notice,'b','',bonus);
  if(market)notice.prepend(market.chestArt(type));
  game.treasureUntil=game.t+2.9;
 }
@@ -80,9 +80,9 @@ function openBox(p){
    if(roll<.4){g.power+=.08;reward='공격력 +8%'}
    else if(roll<.7){g.maxHP+=10;g.hp+=10;reward='최대 체력 +10'}
    else{g.cooldown*=.95;reward='공격 간격 −5%'}
-   if(royal){g.power+=.1;reward+=' · 피해 +10%'}
+   if(royal){g.power+=.1;reward=roll<.4?'공격력 +18%':reward+' · 공격력 +10%'}
  }
- treasure(p.type,'각인전 +'+n+(reward?'　'+reward:''));
+ treasure(p.type,n,reward);
  market?.cue(g,p.type);
  burst(p,'#ffdc63',22);if(!p.final)sfx(royal?'royal':'box');
  if(!p.final&&evolutionOptions().length)g.evolutionBoxes++;

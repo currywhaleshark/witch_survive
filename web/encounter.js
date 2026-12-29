@@ -59,10 +59,10 @@ function streetRate(t,stage){
 }
 const stages=['야시장 입구','분필 망령','고장 난 자판기','과부하 배전함'];
 const friends={
- gear:{name:'유진',tile:0,skill:'자폭인형',link:'다연장 포격',color:'#f8d88b',desc:'태엽인형이 적 무리로 달려가 폭발해요.',combo:'적 무리 위로 포탄이 쏟아져요.'},
- glass:{name:'지은',tile:1,skill:'깨진 유리밭',link:'쨍그랑',color:'#8be9ff',desc:'몹이 몰린 자리에 유리를 깔아 발을 늦춰요.',combo:'사라지는 유리밭이 폭발해요.'},
- thread:{name:'민지',tile:2,skill:'바늘 던지기',link:'실 당기기',color:'#ff9dc7',desc:'바늘로 적에게 땀을 놓아요.',combo:'세 번째 사격 후 실을 당겨 피해를 주고 회복해요.'},
- spore:{name:'수진',tile:3,skill:'포자 주머니',link:'숙주 터뜨리기',color:'#a7eb84',desc:'독포자를 뿌려 씨눈을 심어요.',combo:'씨눈이 3개 쌓이면 주변까지 연쇄 폭발해요.'}
+ gear:{name:'유진',tile:0,skill:'자폭인형',link:'다연장 포격',color:'#f8d88b',desc:'추적 폭발',combo:'집중 포격'},
+ glass:{name:'지은',tile:1,skill:'깨진 유리밭',link:'쨍그랑',color:'#8be9ff',desc:'둔화',combo:'소멸 시 폭발'},
+ thread:{name:'민지',tile:2,skill:'바늘 던지기',link:'실 당기기',color:'#ff9dc7',desc:'실 연결',combo:'3회마다 피해·회복'},
+ spore:{name:'수진',tile:3,skill:'포자 주머니',link:'숙주 터뜨리기',color:'#a7eb84',desc:'씨눈 3중첩',combo:'연쇄 폭발'}
 };
 function announce(name){
  const box=$('wave');
@@ -77,7 +77,7 @@ function badge(id){
 }
 function showTeam(){
  $('team').replaceChildren(...game.team.map(p=>{
-   const c=badge(p.id);if(p.link)c.className='linked';return c;
+   const c=badge(p.id);c.setAttribute('aria-label',friends[p.id].name);if(p.link)c.className='linked';return c;
  }));
 }
 function choice(name,tag,desc,image,fn){
@@ -87,14 +87,19 @@ function choice(name,tag,desc,image,fn){
  return b;
 }
 function partners(){
- const g=game,second=g.team.length>0;
- modal('level',second?'지원 요청 · 2명째':'첫 번째 지원 요청','짝꿍 선택',second?'두 기술을 바로 사용할 수 있어요.':'전투 1분 30초에 연계 기술이 열려요.');
+ const g=game;
+ modal('level','','짝꿍 선택',g.t>=90?'즉시 연계':'1분 30초부터 연계');
+ $('overlay').classList.add('partners');
  for(const [id,f] of Object.entries(friends)){
    if(g.hero===id||g.team.some(p=>p.id===id))continue;
-   choice(f.name,f.skill,f.desc+'<br><strong>'+f.link+'</strong> · '+f.combo,badge(id),()=>{
+   const face=document.createElement('div');
+   face.className='partnerFace';
+   face.append($('pick-'+id).querySelector('img').cloneNode());
+   const card=choice(f.name,f.skill,f.desc+' → '+f.combo,face,()=>{
      g.team.push({id,lv:1,link:g.t>=90,cool:.1,volleys:0});
      showTeam();resume();refresh();soundtrack.greet(id);
    });
+   card.title=f.name+' · '+f.skill+' → '+f.link;
  }
 }
 function initialEncounter(){
@@ -193,7 +198,7 @@ function spawnElite(wave){
  const m=g.elite=spawn(a,183,'elite');
  const hp=Math.round(wave.hp*g.district.hp);
  Object.assign(m,{spec:wave.spec,hp,max:hp,cool:1.6});
- announce('정예 출현 · '+m.spec.name);sfx('elite');soundtrack.partner('strong');
+ announce('정예 · '+m.spec.name);sfx('elite');soundtrack.partner('strong');
 }
 function scheduledWaves(){
  const g=game;
@@ -402,7 +407,7 @@ function pickups(dt=1/60){
    if(heal){
      if(g.hp>=g.maxHP)return true;
      const gain=Math.min(g.maxHP-g.hp,30);
-     g.hp+=gain;g.message='체력 +'+Math.ceil(gain);g.toast=g.t+1.6;
+     g.hp+=gain;g.message='♥ +'+Math.ceil(gain);g.toast=g.t+1.6;
    }else{
      g.magnetUntil=g.t+6;
      for(const s of g.stars)s.pull=true;

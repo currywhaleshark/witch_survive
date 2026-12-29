@@ -17,10 +17,11 @@ const {pathToFileURL}=require('node:url');
   await snap('start');
   assert.equal(await page.locator('#slots .slot').count(),7);
   assert.equal(await page.locator('#slots .slot:empty').count(),6);
+  assert.equal(await page.locator('#slots .slot:visible').count(),1);
   assert.equal(await page.evaluate(()=>game.rerolls),2);
   await page.evaluate(()=>{
-   bankCoins(60);home();shop();$('options').querySelector('[data-key=banish]').click();
-   $('options').querySelector('[data-key=reroll]').click();
+   bankCoins(60);home();shop();$('desk').querySelector('[data-key=banish]').click();
+   $('desk').querySelector('[data-key=reroll]').click();
   });
   await page.reload();await page.waitForSelector('#start:enabled');
   await page.evaluate(()=>{
@@ -31,6 +32,8 @@ const {pathToFileURL}=require('node:url');
    game.level=9;showOffers(['gear','storm','crit']);
   });
   await snap('draft');
+  assert.equal(await page.locator('#summary .slot:visible').count(),7);
+  assert.equal(await page.locator('[data-skill=gear] small').innerText(),'발사 수 +1 · 피해 +1');
   await page.getByText('진화 도감',{exact:true}).filter({visible:true}).tap();
   await snap('guide');
   assert.equal(await page.locator('#catalog section').count(),12);

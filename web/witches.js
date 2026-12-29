@@ -1,21 +1,21 @@
 'use strict';
 const witches={
  gear:{
-   sheet:'hero',title:'기계장치',style:'산탄포로 앞을 넓게 쓸어 길을 열어요.',glow:'#40768c',
-   art:'yujinart.webp'
+   sheet:'hero',title:'기계장치',style:'산탄포 · 전방 부채꼴 사격',
+   art:'dutygear.webp'
  },
  glass:{
-   sheet:'jieun',title:'유리',style:'적 사이를 튕기는 유리 조각으로 싸워요.',glow:'#665b94',
-   art:'jieunart.webp'
+   sheet:'jieun',title:'유리',style:'유리 조각 · 적 사이로 튕기는 파편',
+   art:'dutyglass.webp'
  },
  thread:{
-   sheet:'minji',title:'재봉',style:'근접 베기 · 체력 +20 · 받는 피해 −10%',glow:'#914d69',
+   sheet:'minji',title:'재봉',style:'근접 베기 · 체력 +20 · 받는 피해 −10%',
    health:20,guard:.1,
-   art:'minjiart.webp'
+   art:'dutythread.webp'
  },
  spore:{
-   sheet:'sujin',title:'약초',style:'가시 씨앗으로 몹 사이에 연쇄 폭발을 일으켜요.',glow:'#42785b',
-   art:'sujinart.webp'
+   sheet:'sujin',title:'약초',style:'가시 씨앗 · 씨눈 3개로 연쇄 폭발',
+   art:'dutyspore.webp'
  }
 };
 let selected='gear';
@@ -24,7 +24,12 @@ function initRoster(){
    const figure=img[w.art.split('.')[0]];
    figure.id='figure-'+id;figure.alt=friends[id].name;
    $('art').append(figure);
-   const b=document.createElement('button');b.id='pick-'+id;b.append(badge(id),friends[id].name);
+   const b=document.createElement('button'),label=document.createElement('span');
+   const photo=document.createElement('div'),portrait=figure.cloneNode();
+   portrait.removeAttribute('id');portrait.alt='';
+   photo.className='photo';photo.append(portrait);
+   b.id='pick-'+id;label.textContent=friends[id].name;
+   b.append(photo,label);
    b.onclick=()=>{selectWitch(id);soundtrack.greet(id)};$('roster').append(b);
  }
  selectWitch(selected);
@@ -37,11 +42,12 @@ function selectWitch(id){
    $('pick-'+key).setAttribute('aria-pressed',key===id);
    $('figure-'+key).hidden=key!==id;
  }
- $('title').style.setProperty('--glow',w.glow);
- $('className').textContent=w.title+'의 마녀 · '+name;
+ $('dutyName').textContent=name;
+ $('className').textContent=w.title+'의 마녀';
  $('playStyle').textContent=w.style;
- $('playerName').textContent=name;$('playerFace').replaceChildren(badge(id));
- $('start').innerHTML='<small>0'+(profile.campaign.route+1)+'　'+districts[profile.campaign.route].name+'</small>출동 준비';
+ selectRosterHero();
+ const route=profile.campaign.route;
+ $('assignment').textContent='0'+(route+1)+'　'+districts[route].name;
 }
 function witchState(){
  return {hero:selected,kit:witches[selected],...loadout(selected),clocks:{},zones:[],mines:[],arcs:[],flasks:[],
@@ -68,10 +74,12 @@ function weaponStats(id,n){
  }
 }
 function weaponUpgradeText(id,n){
- const [size,power]=weaponStats(id,n);
- const label=id==='thread'?'베기 거리 '+size:id==='coil'?size+'회 감전':id==='lens'?'광선 길이 '+size:
-   size>20?'반경 '+size:size+'발';
- return label+'　·　기본 피해 '+power;
+ const [size,power]=weaponStats(id,n),[prev,base]=weaponStats(id,n-1);
+ const label=id==='thread'?'거리':id==='coil'?'감전':id==='lens'?'길이':size>20?'반경':'발사 수';
+ const changes=[];
+ if(size>prev)changes.push(label+' +'+(size-prev));
+ if(power>base)changes.push('피해 +'+(power-base));
+ return changes.join(' · ');
 }
 function strongest(range){
  let best=null;

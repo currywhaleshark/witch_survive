@@ -18,8 +18,14 @@ export function showDamage(g,target,amount,crit){
       return;
     }
   }
-  if(list.length>=32)list.shift();
-  list.push({target,x:target.x,y:target.y,amount,crit,start:g.t,life:crit?.62:.49});
+  // Keep priority hits readable when an area attack hits a whole crowd.
+  const priority=crit||target.kind==='boss'||target.kind==='elite';
+  if(list.length>=4&&!priority)return;
+  if(list.length>=6){
+    const i=list.findIndex(p=>!p.crit&&p.target.kind!=='boss'&&p.target.kind!=='elite');
+    list.splice(Math.max(i,0),1);
+  }
+  list.push({target,x:target.x,y:target.y,amount,crit,start:g.t,life:crit?.55:.38});
 }
 
 // Pick an open position just once. All numbers then rise at the same speed.
@@ -66,14 +72,14 @@ export function drawDamage(c,g,reduced,ox,oy,width){
     if(p.crit){
       const pop=reduced?1:1+.24*clamp(1-f*4);
       c.scale(pop,pop);
-      c.font='italic 900 23px Arial';
+      c.font='italic 900 20px Arial';
       const gold=c.createLinearGradient(0,-10,0,10);
       gold.addColorStop(0,'#fffde5');gold.addColorStop(.47,'#ffe964');gold.addColorStop(1,'#ff941f');
       c.lineWidth=5;c.strokeStyle='#50141a';c.fillStyle=gold;
       c.strokeText(label+'!',0,0);c.fillText(label+'!',0,0);
       if(f<.42)glint(c,-7-label.length*6,-8,6,1-f/.42);
     }else{
-      c.font='bold 16px Arial';c.lineWidth=3.5;
+      c.font='bold 14px Arial';c.lineWidth=3.5;
       c.strokeStyle='#111127';c.fillStyle='#fffdf0';
       c.strokeText(label,0,0);c.fillText(label,0,0);
     }

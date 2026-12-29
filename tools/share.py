@@ -31,8 +31,12 @@ def build(output=None):
     script=f'/* {license} */\n{script}'
     (web/'market.bundle.js').write_text(script,encoding='utf-8')
     html=html.replace('<script src="market.bundle.js"></script>',f'<script>{script}</script>')
-    for file in ['style.css','market/style.css','office.css']:
-        html=html.replace(f'<link rel="stylesheet" href="{file}">','<style>'+(web/file).read_text('utf-8')+'</style>')
+    for file in ['style.css','market/style.css','office.css','title.css']:
+        css=(web/file).read_text('utf-8')
+        css=re.sub(r'url\("([a-z]+\.(?:webp|woff2))"\)',lambda m:f'url("{data(m[1])}")',css)
+        if file=='title.css':
+            css='/* '+(web/'duty-license.txt').read_text('utf-8')+' */\n'+css
+        html=html.replace(f'<link rel="stylesheet" href="{file}">','<style>'+css+'</style>')
     html=html.replace('<script src="game.js"></script>','<script>const assets='+json.dumps(table)+';\n'+js+'</script>')
     bundle.write_text(html,encoding='utf-8')
     print(bundle,bundle.stat().st_size,flush=True)

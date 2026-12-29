@@ -1,0 +1,83 @@
+// Run after tools/share.py with Playwright and Chrome.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url');
+const fs=require('node:fs');
+
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome'});
+ try{
+  const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2});
+  const errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('requestfailed',req=>errors.push(req.url().slice(0,100)));
+  p.on('request',req=>{if(/^https?:/.test(req.url()))errors.push('unexpected network request')});
+  fs.mkdirSync('check',{recursive:true});
+  const snap=name=>p.locator('#frame').screenshot({path:'check/title-'+name+'.png',animations:'disabled'});
+  for(const file of ['web/index.html','night-shift.html']){
+   await p.goto(pathToFileURL(file).href);
+   await p.waitForSelector('#start:enabled');
+   await p.evaluate(async()=>{sound=false;await document.fonts.ready});
+   assert.ok(await p.evaluate(()=>document.fonts.check('700 22px Duty')&&document.querySelectorAll('#art img').length===4));
+  }
+  for(const [id,name] of Object.entries({gear:'유진',glass:'지은',thread:'민지',spore:'수진'})){
+   await p.tap('#pick-'+id);
+   assert.equal(await p.textContent('#dutyName'),name);
+   assert.equal(await p.locator('#roster [aria-pressed=true]').count(),1);
+   assert.equal(await p.locator('#art img:visible').getAttribute('id'),'figure-'+id);
+   await snap(id);
+  }
+  await p.evaluate(()=>{best=12345;trackBest();$('wallet').textContent=123456});
+  for(const [width,height] of [[320,568],[360,800],[430,932],[844,390],[568,320],[1280,900]]){
+   await p.setViewportSize({width,height});
+   await snap(width);
+   const missed=await p.evaluate(()=>[...document.querySelectorAll('#title button,#sound')].filter(b=>{
+    const {left,top,right,bottom,width,height}=b.getBoundingClientRect();
+    return left<0||top<0||bottom>innerHeight||right>innerWidth||width<43||height<43||
+      !b.contains(document.elementFromPoint(left+width/2,top+height/2));
+   }).map(b=>b.id));
+   assert.deepEqual(missed,[],width+' px');
+  }
+  await p.setViewportSize({width:320,height:568});
+  for(const [button,staff] of Object.entries({drawShop:'porta',workshop:'kalla',inscribe:'ella',start:'kang'})){
+   await p.tap('#'+button);
+   assert.equal(await p.locator('#office:visible').getAttribute('data-staff'),staff);
+   await p.tap('#leaveOffice');
+   assert.equal(await p.textContent('#dutyName'),'수진');
+  }
+  await p.tap('#forge');
+  assert.equal(await p.locator('#office:visible').getAttribute('data-staff'),'mare');
+  assert.equal(await p.locator('#desk [data-key]').count(),7);
+  for(const [width,height] of [[320,568],[360,640],[390,844],[430,932]]){
+   await p.setViewportSize({width,height});
+   for(const id of ['kang','porta','kalla','ella','mare']){
+    await p.tap('#counters [data-staff='+id+']');
+    assert.equal(await p.locator('#office').getAttribute('data-staff'),id);
+    assert.equal(await p.locator('#counters [aria-pressed=true]').getAttribute('data-staff'),id);
+    await snap('desk-'+id+'-'+width);
+    const overflow=await p.evaluate(()=>{
+     const s=$('officeScroll');
+     return [s.scrollWidth-s.clientWidth,s.scrollHeight-s.clientHeight];
+    });
+    assert.equal(overflow[0],0,id+' width '+width);
+    assert.ok(overflow[1]<=1,id+' height '+height+' overflow '+overflow[1]);
+   }
+  }
+  await p.evaluate(()=>{profile.coins=18;saveProfile()});
+  await p.tap('#counters [data-staff=kang]');
+  await p.tap('#counters [data-staff=mare]');
+  await p.tap('#desk [data-key=power]');
+  assert.equal(await p.textContent('#balance'),'0');
+  assert.equal(await p.locator('[data-key=power] .lit').count(),1);
+  assert.equal(await p.locator('#staff img').getAttribute('alt'),'도장을 찍는 마레');
+  await p.setViewportSize({width:320,height:568});
+  await p.keyboard.press('Escape');
+  await p.tap('#sound');
+  assert.ok(await p.isVisible('#soundPanel'));
+  await p.keyboard.press('Escape');
+  await p.tap('#pick-thread');await p.tap('#start');await p.tap('#dispatch');
+  assert.equal(await p.evaluate(()=>game.hero),'thread');
+  assert.deepEqual(errors,[]);
+  console.log('Title: 4 scenes, 6 viewport sizes, office services, sound and dispatch OK');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -11,13 +11,8 @@ const img={}, keys=new Set();
 let state='title', game, stick, W=400,H=800,scale=1, sound=true, last=0, bank=0;
 let best=0;
 try {best=Number(localStorage.nightMarketBest)||0; sound=localStorage.nightMarketAudio!=='off'} catch {}
-const trackBest=()=> $('record').textContent=best?'최고 기록  ·  '+best+'마리 처치':'';
+const trackBest=()=> $('record').textContent=best?'최고 '+best+'마리 처치':'';
 trackBest();
-for(let i=0;i<60;i++) {
- const mark=document.createElement('i');
- mark.style.transform='rotate('+i*6+'deg)';
- $('dial').append(mark);
-}
 function resize(){
  const rect=field.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
  W=400; H=rect.height*W/rect.width;
@@ -39,20 +34,19 @@ Promise.all(['stock.webp','porta.webp','kalla.webp','ella.webp','kang.webp','her
  for(const v of variants)v.image=img[v.sheet.split('.')[0]];
  for(const b of bosses)b.image=img[b.sheet.split('.')[0]];
  document.documentElement.style.setProperty('--coin','url("'+img.coin.src+'")');
- $('wallet').textContent=profile.coins;$('forge').disabled=false;$('forge').onclick=shop;
+ $('wallet').textContent=profile.coins;
  makeStreet();initRoster();initOffice();
- $('start').disabled=false;
+ $('dispatchLabel').textContent='출동 준비';$('start').disabled=false;
  market?.ready();
-}).catch(err=>{$('start').textContent='파일 로드 실패 · 새로고침';console.error(err)});
+}).catch(err=>{$('dispatchLabel').textContent='로드 실패 · 새로고침';console.error(err)});
 soundtrack.init();
 function resetInput(){stick=null;keys.clear()}
 function switchTo(next){
  resetInput();state=next;bank=0;last=performance.now();
  $('title').hidden=state!=='title';
  $('office').hidden=state!=='office';
- $('hud').hidden=['title','shop','office'].includes(state);
- $('overlay').classList.toggle('shop',next==='shop');
- $('overlay').classList.remove('draft','ascend');
+ $('hud').hidden=['title','office'].includes(state);
+ $('overlay').classList.remove('draft','ascend','partners');
  $('overlay').classList.toggle('paused',next==='pause');
  if($('guide').open)$('guide').close();
  $('actions').replaceChildren();
@@ -100,7 +94,10 @@ function refresh(){
  $('xp').style.width=Math.min(100,g.xp/g.need*100)+'%';
  $('bossBar').hidden=!g.boss;
  if(g.boss){
-   write('bossName',g.boss.spec.name+'　'+Math.ceil(Math.max(0,g.deadline-g.t))+'초');
+   write('bossName',g.boss.spec.name);
+   const left=Math.ceil(Math.max(0,g.deadline-g.t));
+   write('bossTime',timeText(left));
+   $('bossTime').classList.toggle('urgent',left<=10);
    $('bossHP').style.width=Math.max(0,100*g.boss.hp/g.boss.max)+'%';
  }
  $('wave').hidden=g.t>=g.banner;
@@ -134,13 +131,33 @@ function button(label,fn,css='primary'){
  return b;
 }
 function resume(){wakeAudio();switchTo('play')}
+function battleRecord(g){
+ kitSummary();
+ const row=ui($('summary'),'div','runStats');
+ const stats=state==='pause'?
+   [['체력',Math.ceil(g.hp)+'/'+g.maxHP],['보스',g.cleared+'/'+bosses.length],['상자',g.boxes],['각인전','+'+g.coins]]:
+   [['시간',timeText(Math.floor(g.t))],['처치',g.kills],['보스',g.cleared+'/'+bosses.length],['상자',g.boxes]];
+ for(const [label,value] of stats)ui(ui(row,'span','',label),'b','',value);
+ if(g.team.length){
+   const team=ui($('summary'),'div','allies');
+   for(const p of g.team){
+     const ally=ui(team,'span','',friends[p.id].name+' Lv.'+p.lv);
+     ally.prepend(badge(p.id));
+     if(p.link)ally.title=friends[p.id].link;
+   }
+ }
+}
 function pause(){
  if(state!=='play')return;
  const g=game,next=bosses[g.cleared];
- modal('pause',g.district.name,'잠시 정지','보스 '+g.cleared+'/4　·　'+next.name+' '+timeText(next.at)+'<br>체력 '+Math.ceil(g.hp)+'/'+g.maxHP+'　·　각인전 +'+g.coins+'　·　상자 '+g.boxes);
- kitSummary();$('summary').insertAdjacentHTML('beforeend',recipeList());
- $('summary').querySelector('button').onclick=showGuide;
- button('계속하기',resume);button('마녀 선택으로',home,'secondary');
+ modal('pause',g.district.name,'일시 정지');
+ battleRecord(g);
+ if(next){
+   const secs=Math.ceil(Math.max(0,(g.boss?g.deadline:next.at)-g.t));
+   ui($('summary'),'div','bossNote',next.name+' · '+timeText(secs)+(g.boss?' 남음':' 후 등장'));
+ }
+ press($('summary'),'action','진화 도감',showGuide);
+ button('계속하기',resume);button('마녀 선택',home,'secondary');
 }
 $('pause').onclick=pause;
 window.addEventListener('blur',pause);
@@ -151,12 +168,16 @@ function finish(won){
  if(won)clearDistrict(g);
  if(g.kills>best){best=g.kills;try{localStorage.nightMarketBest=best}catch{}}
  trackBest();
- modal('end',g.district.name,won?'민원 처리 완료':'야근 확정',
- (won?'최종 상자 개봉 · 각인전 +25 포함':g.t>=LIMIT||g.boss&&g.t>=g.deadline?'시간 초과 · '+(g.boss?.spec.name||'야시장'):'체력 소진')+
- '<br>전투 <b>'+timeText(Math.floor(g.t))+'</b>　처치 <b>'+g.kills+'마리</b>　<b>Lv.'+g.level+'</b><br>보스 '+g.cleared+'/4　·　상자 '+g.boxes+'개<br><span class="money">각인전 +'+g.coins+'　보유 '+profile.coins+'</span><br>'+(saved?'':'저장 불가 · 이 창에서만 유지<br>')+buildText());
+ modal('end',g.district.name,won?'민원 처리 완료':'야근 확정');
+ if(!won)ui($('summary'),'div','reason',g.t>=LIMIT||g.boss&&g.t>=g.deadline?'시간 초과':'체력 소진');
+ battleRecord(g);
+ const reward=ui($('summary'),'div','rewardTotal','Lv.'+g.level);
+ ui(reward,'span','money','+'+g.coins);
+ ui(reward,'small','','보유 '+profile.coins);
+ if(!saved)ui($('summary'),'strong','','저장 불가 · 이 창에서만 유지');
  if(won)showPrize(g);
  button('한 판 더',start,won&&g.route+1<districts.length?'card forgeLink':'primary');
- button('영구 각인',shop,'card forgeLink');button('마녀 선택으로',home,'secondary');
+ button('영구 각인',shop,'card forgeLink');button('마녀 선택',home,'secondary');
  sfx(won?'win':'loss');
 }
 field.onpointerdown=e=>{
@@ -174,9 +195,8 @@ window.addEventListener('keydown',e=>{
  if($('guide').open||$('soundPanel').open)return;
  const key=e.key.toLowerCase();
  if(e.repeat)return;
- if(key==='escape'){state==='shop'||state==='office'?home():state==='pause'?resume():pause();return}
- if(state==='office'){if(key==='enter')$('dispatch')?.click();return}
- if(state==='shop')return;
+ if(key==='escape'){state==='office'?home():state==='pause'?resume():pause();return}
+ if(state==='office'){if(key==='enter'&&e.target===document.body)$('dispatch')?.click();return}
  if(state==='title'&&['1','2','3','4'].includes(key))$('roster').children[+key-1]?.click();
  if(state==='level'&&['1','2','3'].includes(key))$('options').children[+key-1]?.click();
  if(key==='enter'){e.preventDefault();if(state==='title')$('start').click();else if(state!=='play'&&state!=='level')$('options').firstChild?.click()}

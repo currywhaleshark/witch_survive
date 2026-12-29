@@ -2,15 +2,15 @@
 // A district is a complete 20-minute shift. g.stage is still the minute within it.
 const districts=[
  {name:'분소 앞 야시장',hp:1,damage:1,rate:1,min:0,coins:0,tint:'#ffce88',
-  brief:'분소 앞부터 맡아 줘요. 맨홀은 빨간 원 밖으로 피하고, 정예가 남긴 상자는 꼭 챙기세요.'},
+  brief:'빨간 원 밖으로 이동. 정예 처치 후 상자 회수.'},
  {name:'굴다리 시장',hp:1.18,damage:1.10,rate:1.08,min:1,coins:35,tint:'#88e7b8',squad:['chalk','chalk'],
-  brief:'굴다리 양쪽에 분필 망령이 모였어요. 둘씩 달려드니까 흰 선을 보고 옆으로 빠지세요.'},
+  brief:'분필 망령 두 마리가 동시 돌진. 흰 선 옆으로 회피.'},
  {name:'방파제 어시장',hp:1.42,damage:1.22,rate:1.16,min:1,coins:65,tint:'#7ec9ff',squad:['vendor','chalk','vendor'],
-  brief:'방파제에서 캔이 날아와요. 자판기 사이로 망령도 뛰어드니 바깥쪽으로 한 바퀴 도세요.'},
+  brief:'자판기 사격과 망령 돌진에 주의. 외곽을 따라 이동.'},
  {name:'공단 밤거리',hp:1.72,damage:1.36,rate:1.24,min:2,coins:100,tint:'#ff9558',squad:['fuse','vendor','fuse','chalk'],
-  brief:'공단 배전함이 또 터졌어요. 퓨즈가 두 곳에 떨어질 때는 먼저 빠져나갈 길부터 보세요.'},
+  brief:'배전함 퓨즈가 두 곳에 낙하. 탈출 경로부터 확보.'},
  {name:'시계탑 광장',hp:2.1,damage:1.52,rate:1.32,min:2,coins:150,tint:'#c69aff',squad:['chalk','fuse','vendor','fuse','chalk'],
-  brief:'시계탑 아래로 전부 몰려와요. 돌진과 폭발이 겹칩니다. 마지막 금고까지 잠재워야 당직이 끝나요.'}
+  brief:'돌진과 폭발이 겹치는 구역. 최종 목표는 중앙 환전금고 격파.'}
 ];
 const gearLimit=5,gearCost=60,pieceCost=40;
 const gearOdds=[60,28,10,2],pieceOdds=[65,27,8];

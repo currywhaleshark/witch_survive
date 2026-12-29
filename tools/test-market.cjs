@@ -30,7 +30,9 @@ const url=pathToFileURL('night-shift.html').href;
           Math.abs(bounds.top-fieldBounds.top-fieldBounds.height*(.46+31/H))<1
       };
       for(let i=0;i<200;i++)market.showDamage(g,spawn(i*2.4,150),3,false);
-      checks.bounded=g.damageNumbers.length<=32;
+      checks.normalLimit=g.damageNumbers.length===4;
+      for(let i=0;i<30;i++)market.showDamage(g,spawn(i*2.4,150),9,true);
+      checks.bounded=g.damageNumbers.length===6&&g.damageNumbers.every(p=>p.crit);
       g.t+=1;draw();checks.expired=g.damageNumbers.length===0;
       return checks;
     });
@@ -79,6 +81,7 @@ const url=pathToFileURL('night-shift.html').href;
       ok(g.firearm.spin>0,'rotor spinning');
       home();selectWitch('glass');start();partners();
       const card=[...$('options').children].find(o=>o.textContent.includes('유진'));
+      ok([...$('options').children].every(b=>b.querySelector('img')?.getBoundingClientRect().width>0),'visible partner portraits');
       ok(card.textContent.includes('자폭인형')&&!card.textContent.includes('자동포탑'),'ally card');
       card.click();
       const a=game;

@@ -1,12 +1,15 @@
 'use strict';
 const offices={
- kang:['강미경 주무관','스테이지 선택','브리핑','#b6bfd9'],
- porta:['포르타','습득물 창구','뽑기','#74e4db'],
- kalla:['칼라','장비 공방','장비 강화','#ffab6b'],
- ella:['엘라','이름조각 공명','이름조각','#bda7ff']
+ kang:['강미경 주무관','출동 준비','출동'],
+ porta:['포르타','습득물 창구','뽑기'],
+ kalla:['칼라','장비 공방','장비 강화'],
+ ella:['엘라','이름조각 공명','이름조각'],
+ mare:['마레','영구 각인','영구 각인']
 };
 const rankColors=['#d7e5df','#8bbdff','#ffe180','#ff9c58'];
 const crystalColors=['#e5c599','#ff9055','#69dbff'];
+const gradeInk=['#4d564e','#265888','#815512','#a3331a'];
+const pieceInk=['#654529','#a53714','#175d87'];
 function ui(parent,tag,cls,text){
  const node=document.createElement(tag);
  if(cls)node.className=cls;
@@ -40,19 +43,19 @@ function stockIcon(parent,value){
    const c=ui(icon,'canvas');c.width=c.height=96;
    c.getContext('2d').drawImage(img.stock,tile%16*96,Math.floor(tile/16)*96,96,96,0,0,96,96);
  }
- if(!piece)ui(icon,'small','','Lv.'+value.lv);
+ if(!piece&&value.lv)ui(icon,'small','','Lv.'+value.lv);
  icon.setAttribute('aria-hidden','true');
  return icon;
 }
 function lootRow(parent,value,act,right=''){
  const piece=typeof value==='string',entry=piece?namePieces[value]:equipBases[value.base];
  const row=act?press(parent,'lootRow','',act):ui(parent,'div','lootRow');
- const icon=stockIcon(row,value);
+ stockIcon(row,value);
  const info=ui(row,'span','lootInfo');
  const tag=piece?pieceRanks[entry.rank]:equipRanks[value.rank];
  const sub=piece?pieceEffect(value).label:equipSlots[entry.slot]+' · '+gearLabel(value);
  const grade=ui(info,'em','',tag);
- grade.style.color=icon.style.getPropertyValue('--quality');
+ grade.style.color=(piece?pieceInk:gradeInk)[piece?entry.rank:value.rank];
  ui(info,'b','',entry.name);
  ui(info,'small','',sub);
  if(right)ui(row,'strong','',right);
@@ -61,34 +64,34 @@ function lootRow(parent,value,act,right=''){
 }
 function initOffice(){
  $('leaveOffice').onclick=home;
- const links={kang:()=>briefing(),porta:()=>drawDesk(),kalla:()=>workbench(),ella:()=>resonance()};
+ const links={kang:()=>briefing(),porta:()=>drawDesk(),kalla:()=>workbench(),ella:()=>resonance(),mare:()=>shop()};
  for(const [id,open] of Object.entries(links)){
    const b=press($('counters'),'',offices[id][2],open);
    b.dataset.staff=id;
+   if(id==='kang')b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"><path d="M3 8l9-4 9 4 8-4v20l-8 4-9-4-9 4zM12 4v7m0 9v4m9-16v3m0 10v7"/><path d="M23 10l-5 8-8 4 5-8z" fill="currentColor"/></svg>');
  }
  for(const [buttonId,id] of [['drawShop','porta'],['workshop','kalla'],['inscribe','ella'],['forge','mare']]){
-   const b=$(buttonId),portrait=document.createElement('span');
-   portrait.append(img[id].cloneNode());b.prepend(portrait);
-   b.onclick=links[id]||shop;b.disabled=false;
+   const b=$(buttonId);
+   b.onclick=links[id];b.disabled=false;
  }
 }
-function openOffice(id,line){
+function openOffice(id,line,portrait=id){
  const entering=state!=='office'||$('office').dataset.staff!==id;
  if(state!=='office'){game=null;switchTo('office')}
  $('office').dataset.staff=id;
  if(entering)soundtrack.greet(id);
- const [name,title,,color]=offices[id];
- $('office').style.setProperty('--accent',color);
+ const [name,title]=offices[id];
  $('officeTitle').textContent=title;
  $('balance').textContent=profile.coins;
  $('staff').querySelector('img')?.remove();
- const face=img[id].cloneNode();face.alt=name;
+ const face=img[portrait].cloneNode();
+ face.alt=id!=='mare'?name:portrait==='stamp'?'도장을 찍는 마레':'커피를 든 마레';
  $('staff').prepend(face);$('staffName').textContent=name;
  $('speech').textContent=line;
  for(const b of $('counters').children)b.setAttribute('aria-pressed',b.dataset.staff===id);
  $('officeScroll').scrollTop=0;
  const desk=$('desk');desk.replaceChildren();
- if(!saved)ui(desk,'p','notice','저장 불가 · 이 창에서만 유지돼요.');
+ if(!saved)ui(desk,'p','notice','저장 불가 · 이 창에서만 유지');
  return desk;
 }
 function crew(desk,change){
@@ -112,10 +115,11 @@ function briefing(i=profile.campaign.route){
    ui(b,'small','',c.clears[k]?'완료':k>open?'잠김':'출동 가능');
  });
  const area=ui(desk,'div','route');
- ui(area,'small','',c.clears[i]?'클리어 '+c.clears[i]+'회':'제 '+(i+1)+' 구역');
+ area.dataset.district=i;
+ ui(area,'small','','제'+(i+1)+'구역'+(c.clears[i]?'　·　클리어 '+c.clears[i]+'회':''));
  ui(area,'h3','',d.name);
  ui(area,'p','','제한 시간 20분　·　보스 4명');
- const stats=ui(area,'div','threat');
+ const stats=ui(desk,'div','threat');
  for(const [label,value] of [['적 체력',d.hp],['적 피해',d.damage],['출현 빈도',d.rate]]){
    const cell=ui(stats,'span','',label);
    ui(cell,'b','',Math.round(value*100)+'%');
@@ -123,8 +127,9 @@ function briefing(i=profile.campaign.route){
  const reward=ui(desk,'div','reward');
  stockIcon(reward,{base:['glass_orb','smoke_quartz','mist_pearl','dawnstar_crystal','dawn_wreath'][i],rank:d.min,lv:1});
  const words=ui(reward,'div');
- ui(words,'small','','매회 클리어 보상');
+ ui(words,'small','','클리어 보상');
  ui(words,'b','',equipRanks[d.min]+' 이상 장비 1개'+(d.coins?' · 각인전 +'+d.coins:''));
+ section(desk,'출동 마녀');
  crew(desk,()=>briefing(i));
  const go=press(desk,'goldAction',locked?districts[i-1].name+' 클리어 필요':friends[selected].name+' 출동',()=>{
    if(i>unlocked()||state!=='office')return;
@@ -134,7 +139,7 @@ function briefing(i=profile.campaign.route){
 }
 function selectRosterHero(){
  // Keep the battle portrait in sync even after changing witches at a counter.
- $('playerName').textContent=friends[selected].name;
+ $('playerFace').setAttribute('aria-label',friends[selected].name);
  $('playerFace').replaceChildren(badge(selected));
 }
 function showPrize(g){
@@ -146,7 +151,7 @@ function showPrize(g){
 }
 function drawDesk(kind='gear',results=[]){
  const isGear=kind==='gear',price=isGear?gearCost:pieceCost;
- const desk=openOffice('porta',results.length?'찾았다! 물건은 가방에 넣어 뒀어.':isGear?'어떤 장비가 나올까? 전용 매개체는 지금 고른 마녀에게 맞춰 줄게.':'조각마다 다른 힘이 깃들어 있어. 스킬에 끼울 때는 엘라를 찾아가.');
+ const desk=openOffice('porta',results.length?'가방에 넣어 뒀어.':isGear?'매개체는 선택한 마녀에게 맞춰 줄게.':'이름조각은 엘라한테 맡겨 줘.');
  const tabs=ui(desk,'div','pair tabs');
  for(const [id,title] of [['gear','장비 뽑기'],['piece','이름조각 뽑기']]){
    const b=press(tabs,'',title,()=>drawDesk(id));
@@ -160,14 +165,14 @@ function drawDesk(kind='gear',results=[]){
  }else{
    const tray=ui(desk,'div','displayCase');
    const sample=isGear?['clockwork_gauntlets','dawn_wreath','starlight_ring']:['ro','kal','a'];
-   sample.forEach((id,j)=>stockIcon(tray,isGear?{base:id,rank:[1,3,2][j],lv:1}:id));
+   sample.forEach((id,j)=>stockIcon(tray,isGear?{base:id,rank:[1,3,2][j]}:id));
    ui(tray,'small','',isGear?'7부위　·　무작위 장비':'15음절　·　무작위 이름조각');
  }
  const odds=ui(desk,'div','odds');
  const ranks=isGear?equipRanks:pieceRanks;
  (isGear?gearOdds:pieceOdds).forEach((p,i)=>{
    const el=ui(odds,'span','',ranks[i]+' '+p+'%');
-   el.style.color=(isGear?rankColors:crystalColors)[i];
+   el.style.color=(isGear?gradeInk:pieceInk)[i];
  });
  const actions=ui(desk,'div','pair');
  for(const n of [1,5]){
@@ -178,12 +183,12 @@ function drawDesk(kind='gear',results=[]){
    },profile.coins<n*price);
    b.dataset.roll=n;ui(b,'span','money',n*price);
  }
- if(profile.coins<price)ui(desk,'p','notice','각인전 '+(price-profile.coins)+'개가 더 필요해. 야시장에서 모아 와!');
+ if(profile.coins<price)ui(desk,'p','notice','각인전 '+(price-profile.coins)+'개 부족 · 야시장에서 획득');
 }
 
 function workbench(item=null,slot='',feeding=false,mat=null,notice=''){
  const c=profile.campaign,bag=c.bag;
- const desk=openOffice('kalla',notice||(feeding?'같은 등급의 장비 하나가 필요해. 재료로 쓴 장비는 사라져.':'마녀마다 장비는 따로 챙겨 둬. 5레벨을 채워 오면 다음 등급으로 벼려 주지.'));
+ const desk=openOffice('kalla',notice||(feeding?'같은 등급 장비 1개를 골라. 재료는 사라져.':'장비를 5레벨까지 키우면 무료로 승급시켜 줄게.'));
  const equipped=bag.filter(x=>x.who===selected);
  if(!feeding){
    crew(desk,()=>workbench());
@@ -195,7 +200,11 @@ function workbench(item=null,slot='',feeding=false,mat=null,notice=''){
      b.dataset.slot=key;
      b.setAttribute('aria-pressed',key===slot);
      if(worn)stockIcon(b,worn);
-     else ui(b,'span','vacant','+');
+     else{
+       const base=Object.keys(equipBases).find(id=>equipBases[id].slot===key);
+       stockIcon(b,{base,rank:0}).classList.add('vacant');
+     }
+     b.setAttribute('aria-label',label+' · '+(worn?equipBases[worn.base].name:'비어 있음'));
      ui(b,'small','',key==='medium'?'매개체':key==='head'?'머리':label);
    }
  }
@@ -234,8 +243,8 @@ function workbench(item=null,slot='',feeding=false,mat=null,notice=''){
  const heading=section(desk,feeding?'강화 재료':slot?equipSlots[slot]:'장비 가방',list.length+'개');
  if(slot&&!feeding)press(heading,'textAction','전체 보기',()=>workbench());
  if(!list.length){
-   ui(desk,'p','empty',feeding?equipRanks[item.rank]+' 등급의 미착용 장비가 필요해요.':'보관 중인 장비가 없어요.');
-   press(desk,'minorAction','포르타에게 장비 뽑기',()=>drawDesk());
+   ui(desk,'p','empty',feeding?equipRanks[item.rank]+' 등급 미착용 장비 없음':slot?'보관 중인 '+equipSlots[slot]+' 없음':'보관 중인 장비 없음');
+   press(desk,'minorAction','장비 뽑기  ›',()=>drawDesk());
  }
  const rows=ui(desk,'div','lootList');
  for(const x of list){
@@ -247,7 +256,7 @@ function workbench(item=null,slot='',feeding=false,mat=null,notice=''){
 }
 function resonance(skill=selected,focus=null,notice=''){
  const c=profile.campaign,old=c.sockets[skill],book=weaponBook[skill];
- const desk=openOffice('ella',notice||'스킬마다 한 조각씩 끼울 수 있어. 공용 스킬은 네 명이 함께 써. 빼거나 바꿔도 조각은 돌려줄게.');
+ const desk=openOffice('ella',notice||'스킬마다 한 조각씩. 빼거나 바꾼 조각은 가방에 돌려줄게.');
  crew(desk,id=>resonance(id));
  const panel=ui(desk,'div','inspection');
  const title=ui(panel,'div','chooseSkill');
@@ -268,15 +277,15 @@ function resonance(skill=selected,focus=null,notice=''){
  supply.sort((a,b)=>(b===focus)-(a===focus)||+fitsSkill(skill,b)-+fitsSkill(skill,a)||namePieces[b].rank-namePieces[a].rank);
  section(desk,'이름조각 가방',supply.reduce((n,k)=>n+c.stock[k],0)+'개');
  if(!supply.length){
-   ui(desk,'p','empty','끼울 조각이 없어요. 포르타의 창구에서 뽑을 수 있어요.');
-   press(desk,'minorAction','포르타에게 이름조각 뽑기',()=>drawDesk('piece'));
+   ui(desk,'p','empty','보유한 이름조각 없음');
+   press(desk,'minorAction','이름조각 뽑기  ›',()=>drawDesk('piece'));
  }
  const rows=ui(desk,'div','lootList');
  for(const id of supply){
    const fit=fitsSkill(skill,id);
    const row=lootRow(rows,id,()=>{
      if(slotPiece(skill,id)){
-       sfx('socket');resonance(skill,null,book[0]+'에 '+namePieces[id].name+'을 끼웠어. 진화해도 효과는 그대로야.');
+       sfx('socket');resonance(skill,null,book[0]+' · '+namePieces[id].name+' 장착 완료. 진화 후에도 효과 유지.');
      }
    },!fit?'적용 불가':id===old?'장착 중':old?'교체':'끼우기');
    row.dataset.crystal=id;row.disabled=!fit||id===old;
