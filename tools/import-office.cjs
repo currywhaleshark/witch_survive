@@ -17,7 +17,8 @@ for(const b of data.bases){
 }
 for(const [id,p] of Object.entries(data.pieces)){
  const file=path.join(ui,'name_pieces_v1',id+'.png');
- pieces[id]={name:p.name,meaning:p.meaning,rank:['soot','ember','blue'].indexOf(p.tier||'soot'),tile:fs.existsSync(file)?tile(file):null};
+ if(!fs.existsSync(file))throw Error('Missing name piece icon: '+file);
+ pieces[id]={name:p.name,meaning:p.meaning,rank:['soot','ember','blue'].indexOf(p.tier||'soot'),tile:tile(file)};
 }
 async function pack(){
  const tiles=[];

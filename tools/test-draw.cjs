@@ -58,6 +58,20 @@ const {pathToFileURL}=require('node:url');
   }
   await p.reload();await p.waitForSelector('#start:enabled');
   assert.deepEqual(await total(),[0,6,6]);
+  // Every syllable needs its own nonempty tile, including the final atlas row.
+  assert.equal(await p.evaluate(()=>{
+   const ids=Object.keys(namePieces);
+   for(const id of ids)profile.campaign.stock[id]=1;
+   resonance();
+   const icons=new Set();
+   for(const id of ids){
+    const icon=document.querySelector('[data-crystal="'+id+'"] canvas');
+    if(!Number.isInteger(namePieces[id].tile)||!icon)continue;
+    const pixels=icon.getContext('2d').getImageData(0,0,icon.width,icon.height).data;
+    if(pixels.some((v,i)=>i%4===3&&v>0))icons.add(icon.toDataURL());
+   }
+   return icons.size;
+  }),15);
   const sizes=[[320,568],[360,640],[390,844],[430,932],[568,320],[667,375],[844,390],[1280,900]];
   for(const [width,height] of sizes){
    await p.setViewportSize({width,height});
@@ -90,6 +104,6 @@ const {pathToFileURL}=require('node:url');
    assert.deepEqual(missed,[],width+' x '+height+' '+missed.join(', '));
   }
   assert.deepEqual(errors,[]);
-  console.log('Draw: 4 witches, both pools, 1/5 draws, odds, costs, saves, result links, rare dialogue and 8 sizes OK');
+  console.log('Draw: 4 witches, both pools, 1/5 draws, odds, costs, saves, result links, 15 piece icons, rare dialogue and 8 sizes OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

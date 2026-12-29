@@ -238,9 +238,9 @@ const equipBases={
  "na":{"name":"「나」 조각","meaning":"마음·맥박","rank":1,"tile":233},
  "te":{"name":"「테」 조각","meaning":"톱니·맞물림","rank":1,"tile":234},
  "kal":{"name":"「칼」 조각","meaning":"불꽃·벼림","rank":1,"tile":235},
- "pi":{"name":"「피」 조각","meaning":"빛·여명","rank":2,"tile":null},
- "ka":{"name":"「카」 조각","meaning":"꿈·환상","rank":2,"tile":null},
- "sol":{"name":"「솔」 조각","meaning":"별·창공","rank":2,"tile":null},
- "u":{"name":"「우」 조각","meaning":"밤·심연","rank":2,"tile":null},
- "a":{"name":"「아」 조각","meaning":"시간·영겁","rank":2,"tile":null}
+ "pi":{"name":"「피」 조각","meaning":"빛·여명","rank":2,"tile":236},
+ "ka":{"name":"「카」 조각","meaning":"꿈·환상","rank":2,"tile":237},
+ "sol":{"name":"「솔」 조각","meaning":"별·창공","rank":2,"tile":238},
+ "u":{"name":"「우」 조각","meaning":"밤·심연","rank":2,"tile":239},
+ "a":{"name":"「아」 조각","meaning":"시간·영겁","rank":2,"tile":240}
 };
