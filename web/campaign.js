@@ -2,15 +2,15 @@
 // A district is a complete 20-minute shift. g.stage is still the minute within it.
 const districts=[
  {name:'분소 앞 야시장',hp:1,damage:1,rate:1,min:0,coins:0,tint:'#ffce88',
-  brief:'빨간 원 밖으로 이동. 정예 처치 후 상자 회수.'},
+  brief:'{이름} 학생, 빨간 원부터 피하세요. 정예가 떨어뜨린 상자는 어디 안 갑니다.'},
  {name:'굴다리 시장',hp:1.18,damage:1.10,rate:1.08,min:1,coins:35,tint:'#88e7b8',squad:['chalk','chalk'],
-  brief:'분필 망령 두 마리가 동시 돌진. 흰 선 옆으로 회피.'},
+  brief:'그 흰 선, 도로과에서 그은 거 아닙니다. 분필 망령 둘이 달려드니까 옆으로 비키세요.'},
  {name:'방파제 어시장',hp:1.42,damage:1.22,rate:1.16,min:1,coins:65,tint:'#7ec9ff',squad:['vendor','chalk','vendor'],
-  brief:'자판기 사격과 망령 돌진에 주의. 외곽을 따라 이동.'},
+  brief:'자판기가 빨간 캔을 쏜다고요? …네, 접수했습니다. 망령까지 몰리면 시장 외곽으로 도세요.'},
  {name:'공단 밤거리',hp:1.72,damage:1.36,rate:1.24,min:2,coins:100,tint:'#ff9558',squad:['fuse','vendor','fuse','chalk'],
-  brief:'배전함 퓨즈가 두 곳에 낙하. 탈출 경로부터 확보.'},
+  brief:'배전함 고장 신고는 해 뒀어요. 퓨즈가 두 군데로 튀니까 나올 길부터 봐 두세요.'},
  {name:'시계탑 광장',hp:2.1,damage:1.52,rate:1.32,min:2,coins:150,tint:'#c69aff',squad:['chalk','fuse','vendor','fuse','chalk'],
-  brief:'돌진과 폭발이 겹치는 구역. 최종 목표는 중앙 환전금고 격파.'}
+  brief:'돌진에 폭발까지 겹쳐요. 마지막은 중앙 환전금고입니다. …{이름} 학생, 다치지 말고 돌아오세요.'}
 ];
 const gearLimit=5,gearCost=60,pieceCost=40;
 const gearOdds=[60,28,10,2],pieceOdds=[65,27,8];

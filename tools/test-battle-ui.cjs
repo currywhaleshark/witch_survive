@@ -286,7 +286,7 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
    },{hero,timeout});
    assert.equal(await p.textContent('.overtime .reason'),timeout?'시간 초과':'체력 소진');
    assert.equal(await p.getAttribute('.overtimeScene','data-hero'),hero);
-   assert.equal(await p.locator('.seal,.wonItem,.clearScene').count(),0);
+   assert.equal(await p.locator('.overtime').locator('.seal,.wonItem,.clearScene').count(),0);
    const panel=await p.evaluate(()=>{
     const style=getComputedStyle(document.querySelector('.overtimeScene'),'::before');
     if(!style.backgroundImage.includes(img.overtime.src))throw Error('missing defeat background');
@@ -301,10 +301,10 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
   }
   assert.equal(panels.size,4);
   await win('gear',0,0,'rubber_boots');
-  assert.ok(await p.evaluate(()=>getComputedStyle(document.querySelector('.seal')).backgroundImage.includes(img.seal.src)
-     &&getComputedStyle(document.querySelector('.clearScene')).backgroundImage.includes(img.districts.src)));
+  assert.ok(await p.evaluate(()=>getComputedStyle(document.querySelector('.cleared .seal')).backgroundImage.includes(img.seal.src)
+     &&getComputedStyle(document.querySelector('.cleared .clearScene')).backgroundImage.includes(img.districts.src)));
   assert.match(await p.textContent('.wonItem'),/이동 속도 \+4% → \+8%/);
-  assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.seal')).animationName),'none');
+  assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.cleared .seal')).animationName),'none');
   await layouts('clear');
   assert.match(await p.textContent('.damagePeek'),/개틀링 캐논.*123,210/);
   await tap('.damageStats summary');

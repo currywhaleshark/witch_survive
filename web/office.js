@@ -100,42 +100,68 @@ function crew(desk,change){
    const b=press(row,'',f.name,()=>{
      selected=id;change(id);soundtrack.greet(id);
    });
+   b.dataset.witch=id;
    b.prepend(badge(id));b.setAttribute('aria-pressed',id===selected);
  }
+ return row;
 }
 function briefing(i=profile.campaign.route){
- const d=districts[i],c=profile.campaign,open=unlocked(),locked=i>open;
- const desk=openOffice('kang',d.brief);
- desk.style.setProperty('--zone',d.tint);
+ const c=profile.campaign,open=unlocked(),desk=openOffice('kang','');
  const stages=ui(desk,'div','stageRail');
+ stages.setAttribute('role','group');stages.setAttribute('aria-label','출동 구역');
  districts.forEach((route,k)=>{
-   const b=press(stages,'','0'+(k+1),()=>briefing(k));
-   b.dataset.route=k;b.setAttribute('aria-pressed',i===k);
-   b.setAttribute('aria-label',(k+1)+'단계 '+route.name);
-   ui(b,'small','',c.clears[k]?'완료':k>open?'잠김':'출동 가능');
+   const status=k>open?'잠김':c.clears[k]?'완료':'출동 가능';
+   const b=press(stages,k>open?'locked':c.clears[k]?'done':'available','0'+(k+1),()=>selectDistrict(k));
+   b.dataset.route=k;
+   b.setAttribute('aria-label','제'+(k+1)+'구역 '+route.name+', '+status);
+   ui(b,'small','',status);
  });
- const area=ui(desk,'div','route');
- area.dataset.district=i;
- ui(area,'small','','제'+(i+1)+'구역'+(c.clears[i]?'　·　클리어 '+c.clears[i]+'회':''));
- ui(area,'h3','',d.name);
- ui(area,'p','','제한 시간 20분　·　보스 4명');
- const stats=ui(desk,'div','threat');
- for(const [label,value] of [['적 체력',d.hp],['적 피해',d.damage],['출현 빈도',d.rate]]){
-   const cell=ui(stats,'span','',label);
-   ui(cell,'b','',Math.round(value*100)+'%');
- }
- const reward=ui(desk,'div','reward');
- stockIcon(reward,{base:['glass_orb','smoke_quartz','mist_pearl','dawnstar_crystal','dawn_wreath'][i],rank:d.min,lv:1});
+ const page=ui(desk,'div','briefSheet bookPage');
+ page.setAttribute('aria-live','polite');page.setAttribute('aria-atomic','true');
+ const area=ui(page,'div','route');
+ const record=ui(area,'small');
+ const name=ui(area,'h3');
+ ui(area,'p','','제한 시간 '+LIMIT/60+'분　·　보스 '+bosses.length+'명');
+ const stats=ui(page,'div','threat');
+ const values=['적 체력','적 피해','출현 빈도'].map(label=>ui(ui(stats,'span','',label),'b'));
+ const reward=ui(page,'div','reward');
+ if(market)reward.append(market.chestArt('chest'));
  const words=ui(reward,'div');
  ui(words,'small','','클리어 보상');
- ui(words,'b','',equipRanks[d.min]+' 이상 장비 1개'+(d.coins?' · 각인전 +'+d.coins:''));
- section(desk,'출동 마녀');
- crew(desk,()=>briefing(i));
- const go=press(desk,'goldAction',locked?districts[i-1].name+' 클리어 필요':friends[selected].name+' 출동',()=>{
-   if(i>unlocked()||state!=='office')return;
+ const gear=ui(words,'b'),bonus=ui(reward,'span','money');
+ const party=crew(desk,()=>{
+   for(const b of party.children)b.setAttribute('aria-pressed',b.dataset.witch===selected);
+   updateDispatch();
+ });
+ party.setAttribute('role','group');party.setAttribute('aria-label','출동 마녀');
+ const go=press(desk,'goldAction','',()=>{
+   if(i>unlocked()||state!=='office'||!desk.contains(go))return;
    c.route=i;saveProfile();selectRosterHero();start();
- },locked);
+ });
  go.id='dispatch';
+ function updateDispatch(){
+   const name=friends[selected].name;
+   const line=districts[i].brief.replace('{이름}',name);
+   if($('speech').textContent!==line)$('speech').textContent=line;
+   go.disabled=i>open;
+   go.textContent=go.disabled?districts[i-1].name+' 클리어 필요':name+' 출동';
+ }
+ // Keep the controls mounted so switching previews preserves focus and scroll position.
+ function selectDistrict(index){
+   i=index;
+   const d=districts[i];
+   for(const b of stages.children)b.setAttribute('aria-pressed',Number(b.dataset.route)===i);
+   area.dataset.district=i;
+   area.style.setProperty('--zone',d.tint);
+   record.textContent='제'+(i+1)+'구역'+(c.clears[i]?'　·　클리어 '+c.clears[i]+'회':'');
+   name.textContent=d.name;
+   [d.hp,d.damage,d.rate].forEach((value,k)=>values[k].textContent=Math.round(value*100)+'%');
+   gear.textContent=equipRanks[d.min]+' 이상 장비 1개';
+   bonus.hidden=!d.coins;bonus.textContent='+'+d.coins;
+   bonus.setAttribute('aria-label','각인전 +'+d.coins);
+   updateDispatch();
+ }
+ selectDistrict(i);
 }
 function selectRosterHero(){
  // Keep the battle portrait in sync even after changing witches at a counter.
