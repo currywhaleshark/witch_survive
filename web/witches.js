@@ -1,20 +1,20 @@
 'use strict';
 const witches={
  gear:{
-   sheet:'hero',title:'기계장치',style:'산탄포 · 전방 부채꼴 사격',
+   sheet:'hero',title:'기계장치',style:'전방 부채꼴 사격',
    art:'dutygear.webp'
  },
  glass:{
-   sheet:'jieun',title:'유리',style:'유리 조각 · 적 사이로 튕기는 파편',
+   sheet:'jieun',title:'유리',style:'적 사이로 튕기는 파편',
    art:'dutyglass.webp'
  },
  thread:{
-   sheet:'minji',title:'재봉',style:'근접 베기 · 체력 +20 · 받는 피해 −10%',
+   sheet:'minji',title:'재봉',style:'체력 +20 · 받는 피해 −10%',
    health:20,guard:.1,
    art:'dutythread.webp'
  },
  spore:{
-   sheet:'sujin',title:'약초',style:'가시 씨앗 · 씨눈 3개로 연쇄 폭발',
+   sheet:'sujin',title:'약초',style:'씨눈 3개로 연쇄 폭발',
    art:'dutyspore.webp'
  }
 };
@@ -44,7 +44,8 @@ function selectWitch(id){
  }
  $('dutyName').textContent=name;
  $('className').textContent=w.title+'의 마녀';
- $('playStyle').textContent=w.style;
+ $('playStyle').textContent=weaponBook[id][0]+' · '+w.style;
+ $('weaponRibbon').replaceChildren(skillIcon(id,null));
  selectRosterHero();
  const route=profile.campaign.route;
  $('assignment').textContent='0'+(route+1)+'　'+districts[route].name;

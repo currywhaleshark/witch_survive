@@ -33,28 +33,34 @@
   <div id="tip" hidden></div>
   <div id="treasure" role="status" hidden></div>
   <section id="title">
-    <div id="art" aria-hidden="true"></div>
-    <h1 class="brand" aria-label="마녀분소 야간당직"></h1>
-    <div class="ledger">
-      <span class="money" id="wallet">0</span>
-      <div id="record"></div>
+    <div class="titleScene">
+      <div id="art" aria-hidden="true"></div>
+      <h1 class="brand" aria-label="마녀분소 야간당직"></h1>
+      <div class="ledger">
+        <span class="money" id="wallet">0</span>
+        <div id="record"></div>
+      </div>
+      <div id="roster" role="group" aria-label="당직 마녀 선택"></div>
     </div>
-    <div id="roster" role="group" aria-label="당직 마녀 선택"></div>
     <div class="intro">
-      <div class="duty" aria-live="polite">
-        <b id="dutyName"></b>
-        <span id="className"></span>
+      <div class="duty bookPage" aria-live="polite" aria-atomic="true">
+        <span id="weaponRibbon" class="bookRibbon" aria-hidden="true"></span>
+        <div>
+          <b id="dutyName"></b>
+          <span id="className"></span>
+          <p id="playStyle"></p>
+        </div>
+        <i class="seal" aria-hidden="true"></i>
       </div>
       <button id="start" disabled>
         <small id="assignment"></small>
         <span id="dispatchLabel">준비 중…</span>
       </button>
-      <p id="playStyle"></p>
+      <nav id="services" aria-label="분소 업무">
+        <button id="drawShop" disabled>뽑기</button><button id="workshop" disabled>장비 강화</button>
+        <button id="inscribe" disabled>이름조각</button><button id="forge" disabled>영구 각인</button>
+      </nav>
     </div>
-    <nav id="services" aria-label="분소 업무">
-      <button id="drawShop" disabled>뽑기</button><button id="workshop" disabled>장비 강화</button>
-      <button id="inscribe" disabled>이름조각</button><button id="forge" disabled>영구 각인</button>
-    </nav>
     <p id="resetNotice" role="status" hidden>저장 데이터를 초기화했습니다.</p>
   </section>
   <section id="office" hidden>

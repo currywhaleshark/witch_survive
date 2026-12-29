@@ -1,4 +1,4 @@
-// Run after tools/share.py with Playwright and Chrome.
+// Run after tools/share.py or pass the deployed URL. Only touches the isolated test profile.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
@@ -7,15 +7,16 @@ const fs=require('node:fs');
 (async()=>{
  const browser=await chromium.launch({channel:'chrome'});
  try{
+  const live=process.argv[2];
   const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2});
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   p.on('requestfailed',req=>errors.push(req.url().slice(0,100)));
-  p.on('request',req=>{if(/^https?:/.test(req.url()))errors.push('unexpected network request')});
+  if(!live)p.on('request',req=>{if(/^https?:/.test(req.url()))errors.push('unexpected network request')});
   fs.mkdirSync('check',{recursive:true});
   const snap=name=>p.locator('#frame').screenshot({path:'check/title-'+name+'.png',animations:'disabled'});
-  for(const file of ['web/index.html','night-shift.html']){
-   await p.goto(pathToFileURL(file).href);
+  for(const file of live?[live]:['web/index.html','night-shift.html']){
+   await p.goto(live||pathToFileURL(file).href,{timeout:60000});
    await p.waitForSelector('#start:enabled');
    await p.evaluate(async()=>{sound=false;await document.fonts.ready});
    assert.ok(await p.evaluate(()=>document.fonts.check('700 22px Duty')&&document.querySelectorAll('#art img').length===4));
@@ -30,20 +31,38 @@ const fs=require('node:fs');
    assert.equal(await p.textContent('#dutyName'),name);
    assert.equal(await p.locator('#roster [aria-pressed=true]').count(),1);
    assert.equal(await p.locator('#art img:visible').getAttribute('id'),'figure-'+id);
+   assert.ok(await p.evaluate(id=>{
+    const drawn=$('weaponRibbon').querySelector('canvas');
+    return $('playStyle').textContent.startsWith(weaponBook[id][0])&&
+      drawn.toDataURL()===skillIcon(id,null).toDataURL();
+   },id),id+' weapon');
    await snap(id);
   }
+  await p.focus('#pick-thread');
+  await p.keyboard.press('Enter');
+  assert.equal(await p.locator('#roster [aria-pressed=true]').getAttribute('id'),'pick-thread');
   await p.evaluate(()=>{best=12345;trackBest();$('wallet').textContent=123456});
-  for(const [width,height] of [[320,568],[360,800],[430,932],[844,390],[568,320],[1280,900]]){
+  for(const [width,height] of [[320,568],[320,640],[360,800],[390,844],[430,932],[844,390],[568,320],[1280,900]]){
    await p.setViewportSize({width,height});
-   await snap(width);
-   const missed=await p.evaluate(()=>[...document.querySelectorAll('#title button,#settings')].filter(b=>{
-    const {left,top,right,bottom,width,height}=b.getBoundingClientRect();
-    return left<0||top<0||bottom>innerHeight||right>innerWidth||width<43||height<43||
-      !b.contains(document.elementFromPoint(left+width/2,top+height/2));
-   }).map(b=>b.id));
-   assert.deepEqual(missed,[],width+' px');
+   await snap(width+'x'+height);
+   const missed=await p.evaluate(()=>{
+    const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+    const frame=rect('#title'),bad=[];
+    for(const b of document.querySelectorAll('#title button,#settings')){
+     const {left,top,right,bottom,width,height}=b.getBoundingClientRect();
+     if(left<frame.left-1||top<0||bottom>frame.bottom+1||right>frame.right+1||width<43||height<43||
+       !b.contains(document.elementFromPoint(left+width/2,top+height/2)))bad.push(b.id);
+    }
+    if(rect('.brand').right>rect('#wallet').left||rect('.brand').bottom>rect('#pick-gear').top)bad.push('logo');
+    if(rect('#pick-spore span').bottom>rect('.intro').top)bad.push('roster');
+    const hint=rect('#playStyle'),line=parseFloat(getComputedStyle($('playStyle')).lineHeight);
+    if(hint.height>line+1||hint.bottom>rect('.duty').bottom||hint.right>rect('.duty').right)bad.push('description');
+    return bad;
+   });
+   assert.deepEqual(missed,[],width+'x'+height);
   }
   await p.setViewportSize({width:320,height:568});
+  await p.tap('#pick-spore');
   for(const [button,staff] of Object.entries({drawShop:'porta',workshop:'kalla',inscribe:'ella',start:'kang'})){
    await p.tap('#'+button);
    assert.equal(await p.locator('#office:visible').getAttribute('data-staff'),staff);
@@ -121,6 +140,6 @@ const fs=require('node:fs');
    }));
   }
   assert.deepEqual(errors,[]);
-  console.log('Title: 4 scenes, 6 viewport sizes, office services, settings, dispatch and save reset OK');
+  console.log('Title: 4 witches and weapon icons, 8 viewport sizes, office services, settings, dispatch and save reset OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
