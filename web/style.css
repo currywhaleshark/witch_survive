@@ -54,10 +54,6 @@ p b{color:var(--cyan)}
 #tip,#wave,#treasure{position:absolute;pointer-events:none;left:50%;transform:translateX(-50%);width:max-content;max-width:95%;word-break:keep-all;text-align:center;background:#170f0eeb;font-size:14px;color:var(--gold)}
 #wave{top:calc(100% + min(10cqw,47px) + 15px);font:700 clamp(15px,4.2cqw,20px) var(--serif);padding:5px 10%;background:linear-gradient(90deg,transparent,#1c110ff5 20% 80%,transparent)}
 #tip{bottom:20%;padding:4px 10px;border-radius:5px;color:#fff7da;font-weight:bold}
-#treasure{bottom:26%;display:flex;align-items:center;gap:7px;padding:3px 11px 3px 5px;border:1px solid #c49459;border-radius:4px;box-shadow:0 3px 12px #180f0bbb;font-size:clamp(12px,3.35cqw,16px)}
-#treasure canvas{position:static;width:9cqw;height:auto;flex:none}
-#treasure>div{display:grid;justify-items:start;gap:3px}
-#treasure b{color:#fff2d7}
 @media(max-height:510px){#frame{width:min(100%,380px)}.orn{display:none}}
 .money{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--gold);font-variant-numeric:tabular-nums;font-weight:bold}
 .money:before{content:"";height:19px;width:19px;background:var(--coin) center/contain no-repeat}

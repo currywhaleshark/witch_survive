@@ -19,11 +19,11 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
     await snap(key+suffix);
     const overflow=await p.evaluate(()=>{
      const popup=document.querySelector('.popup');
-     const clipped=[...popup.querySelectorAll('button,.lootInfo,.pathHint,.recipe,.card small')].filter(e=>e.scrollWidth>e.clientWidth+1);
+     const clipped=[...popup.querySelectorAll('button,.lootInfo,.pathHint,.recipe,.card small,.partnerBonus,.chestRewards')].filter(e=>e.scrollWidth>e.clientWidth+1);
      return [popup.scrollWidth-popup.clientWidth,popup.scrollHeight-popup.clientHeight,clipped.map(e=>e.textContent)];
     });
     assert.equal(overflow[0],0,key+suffix+' horizontal overflow');
-    if(height>=568)assert.equal(overflow[1],0,key+suffix+' vertical overflow');
+    if(height>=568||key.startsWith('partner'))assert.equal(overflow[1],0,key+suffix+' vertical overflow');
     assert.deepEqual(overflow[2],[],key+suffix+' clipped labels');
    }
    await p.setViewportSize({width:390,height:844});
@@ -143,15 +143,77 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
   await tap('[data-skill=shear] .recipe canvas');
   assert.deepEqual(await p.evaluate(()=>[state,game.upgrade.shear]),['play',7]);
   await p.evaluate(()=>{
+   home();selectWitch('gear');start();game.level=2;partners();
+  });
+  assert.deepEqual(await p.locator('.partners .card b').allTextContents(),['지은','민지','수진']);
+  assert.match(await p.textContent('[data-partner=glass]'),/깨진 유리밭.*쨍그랑/);
+  await layouts('partner1');
+  await tap('#actions button');
+  assert.equal(await selectedTab(),'pairsTab');
+  assert.equal(await p.locator('#partnerGuide article:visible').count(),3);
+  await p.keyboard.press('2');
+  await tap('#closeGuide');
+  assert.deepEqual(await p.evaluate(()=>[state,game.team.length]),['level',0]);
+  await tap('[data-partner=glass] .partnerFace');
+  await p.evaluate(()=>{
+   game.t=180;game.level=9;upgradeSkill('ally-glass');waves(1/60);
+  });
+  assert.match(await p.textContent('.partnerRule'),/지은 Lv.2.*Lv.4/);
+  assert.deepEqual(await p.locator('.partnerBonus').allTextContents(),['반사 시침','돋보기 덩굴 화형']);
+  await layouts('partner2');
+  await p.keyboard.press('1');
+  assert.deepEqual(await p.evaluate(()=>[state,pairSkill(game.team).name]),['play','반사 시침']);
+
+  await p.evaluate(()=>{
+   start();game.level=15;game.t=240;
+   for(let i=0;i<4;i++)upgradeSkill('needle');
+   for(let i=0;i<6;i++)upgradeSkill('gear');
+   upgradeSkill('area');openBox({type:'royal',x:0,y:0});refresh();draw();
+  });
+  assert.equal(await p.evaluate(()=>state),'play');
+  assert.match(await p.textContent('#treasure'),/재봉틀 박음질 4 → 5/);
+  assert.match(await p.textContent('#treasure'),/범위 1 → 2/);
+  assert.match(await p.getAttribute('#treasure','aria-label'),/재봉틀 박음질 4레벨에서 5레벨/);
+  await p.evaluate(()=>{state='capture'});
+  await snap('royal');
+  await p.evaluate(()=>{
+   start();game.level=22;
+   for(const [id,n] of Object.entries({gear:6,turret:3,pierce:7,haste:6})){
+    for(let k=0;k<n;k++)upgradeSkill(id);
+   }
+   openBox({type:'royal',x:0,y:0});tick(1/60);
+  });
+  assert.match(await p.textContent('.chestGain'),/보스 상자/);
+  assert.equal(await p.locator('.chestGain .chestRewards canvas').count(),2);
+  assert.equal(await p.locator('[data-evolve=gear-haste] .recipe canvas').count(),2);
+  await layouts('chest');
+  await tap('[data-evolve=gear-pierce] .recipe canvas:last-child');
+  assert.deepEqual(await p.evaluate(()=>[game.evolved.gear,state,game.upgrade.turret,game.upgrade.haste]),['pierce','play',4,7]);
+  await p.evaluate(()=>{
    home();selectWitch('gear');start();
    for(let k=0;k<6;k++)upgradeSkill('gear');
    upgradeSkill('haste');
    openBox({type:'elite',x:0,y:0});openBox({type:'elite',x:0,y:0});tick(1/60);
   });
   assert.match(await p.textContent('.chestGain'),/정예 상자.*속사 1 → 2/);
+  assert.match(await p.locator('.chestGain').last().textContent(),/정예 상자.*속사 2 → 3/);
+  assert.equal(await p.locator('.chestGain .chestSource canvas:visible').count(),2);
+  await snap('elite');
   assert.equal(await p.locator('.chestGain').count(),2);
   await tap('[data-evolve=gear-haste]');
   assert.deepEqual(await p.evaluate(()=>[game.evolved.gear,state,game.evolutionBoxes]),['haste','play',0]);
+  await p.evaluate(()=>{
+   start();
+   for(const [id,n] of Object.entries({gear:4,turret:7,haste:7})){
+    for(let k=0;k<n;k++)upgradeSkill(id);
+   }
+   openBox({type:'elite',x:0,y:0});openBox({type:'elite',x:0,y:0});tick(1/60);
+  });
+  assert.match(await p.textContent('.chestGain'),/산탄포 5 → 6/);
+  await tap('[data-evolve=gear-haste]');
+  assert.match(await p.textContent('.chestGain'),/산탄포 6 → 7/);
+  await tap('[data-evolve=turret-haste]');
+  assert.deepEqual(await p.evaluate(()=>[state,game.evolutionBoxes,game.evolved]),['play',0,{gear:'haste',turret:'haste'}]);
   await p.evaluate(()=>{
    start();const g=game;g.mobs=[];g.power=1;g.gear.ring=100;
    const m=spawn(0,45);m.hp=m.max=15;

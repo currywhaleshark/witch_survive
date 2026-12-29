@@ -18,7 +18,7 @@
 }
 .draft #eyebrow,#guide .bookRibbon{
  position:absolute;display:flex;top:0;left:5.6%;height:clamp(42px,14cqw,70px);width:14cqw;
- padding-bottom:1.8cqw;background:linear-gradient(90deg,#712616,#ac4531 55%,#712616);
+ padding:0 0 1.8cqw;background:linear-gradient(90deg,#712616,#ac4531 55%,#712616);
  border-inline:3px double #edbc7d;
  clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);
  color:#ffe6b2;font:700 clamp(13px,3.9cqw,20px) Georgia;letter-spacing:0;white-space:nowrap;
@@ -91,7 +91,7 @@
 }
 .draft .card:focus-visible,.draft .card:enabled:hover{box-shadow:inset 0 0 0 4px #70cbbb}
 .draft .card:enabled:active{filter:brightness(.92)}
-.draft #actions{margin-top:clamp(10px,2cqh,22px)}
+.draft #actions:not(:empty){margin-top:clamp(10px,2cqh,22px)}
 .draft .action{
  min-height:44px;border:1px solid #caaf77b8;border-radius:3px;
  color:#ffedc6;background:#112b28ba;font:700 clamp(13px,3.65cqw,18px) var(--serif);
@@ -100,16 +100,83 @@
 .draft .action:nth-child(2){color:#a9ede1;border-color:#72b8ac}
 .draft .action:disabled{opacity:.5}
 .draft.excluding .card:disabled{filter:grayscale(1)}
-.draft #summary .chestGain{
- color:#ffebbe;font-weight:700;border-block:1px solid #bfa26e63;background:#041c1f66;
- padding:1.6cqw 1cqw;font-size:clamp(12px,3.42cqw,16px);
+.partnerRule,.partnerRule span,.partnerBonus{display:flex;align-items:center;justify-content:center;gap:1.6cqw}
+.partnerRule{color:#ffedc7;font-weight:600;letter-spacing:-.035em}
+.partnerRule span+span{border-left:1px solid #aa955e;padding-left:2.6cqw;margin-left:1cqw;color:#b6e5d8}
+.partnerRule canvas{position:static;width:clamp(29px,8.4cqw,44px);height:auto;border-radius:50%;border:2px solid;outline:1px solid #916038}
+.draft.partners .card:not(.forgeLink){
+ padding:0 3.6cqw 0 0;gap:1.6cqw;--accent:#713754;
+ min-height:clamp(97px,31cqw,155px);
 }
-.draft.ascend .card{--medal:#a4681c}
+.partners .card:before{z-index:1;border-color:#ab772b85}
+.partnerFace{
+ position:relative;flex:none;width:34%;align-self:stretch;overflow:hidden;
+ background:linear-gradient(120deg,#35221f,#a17248);mask:linear-gradient(90deg,#000 72%,transparent);
+}
+.partnerFace img{position:absolute;width:253%;height:auto;left:50%;top:46%;transform:translate(-63%,-38%);pointer-events:none}
+.draft.partners .card>span{padding-block:2.8cqw;row-gap:1.5cqw}
+.draft.partners .card b{font-size:clamp(21px,5.9cqw,30px)}
+.partnerBonus{
+ grid-column:1/-1;justify-content:start;gap:1cqw;font-size:clamp(12px,3.37cqw,17px);line-height:1.35;
+ color:var(--accent);font-weight:700;letter-spacing:-.04em;
+}
+.partnerBonus:last-child{padding-top:1.4cqw;border-top:1px solid #ac733d59}
+.partnerBonus:not(:last-child){font:700 clamp(15px,4.1cqw,21px) var(--serif)}
+.draft.partners .action{color:#b7f6e7;border-color:#74ae9c}
+@container (max-width:360px){
+ .draft #eyebrow{font-size:12px}
+ .partnerFace{width:30%}
+ .draft.partners .card:not(.forgeLink){padding-right:3cqw}
+}
+
+/* A chest uses the same receipt during combat and while choosing an evolution. */
+#treasure,.chestGain{
+ display:flex;align-items:center;color:#fff2cf;background:linear-gradient(115deg,#214942,#0a2524 70%);
+ border:1px solid #bd965d;border-radius:4px;font:600 clamp(12px,3.5cqw,17px)/1.3 "Malgun Gothic",sans-serif;
+ letter-spacing:-.035em;padding:1.5cqw 3.1cqw 1.5cqw 1.2cqw;
+}
+#treasure{
+ bottom:26%;box-shadow:inset 0 0 0 2px #102420,inset 0 0 0 3px #e2af605e,0 4px 14px #0c0706ba;
+ padding:1.8cqw 3.6cqw 1.8cqw 1.6cqw;
+}
+.chestGain+.chestGain{margin-top:1cqw}
+.chestSource{
+ display:flex;flex-direction:column;align-items:center;flex:none;width:21cqw;
+ font:700 clamp(12px,3.4cqw,17px) var(--serif);color:#ffe1a3;
+}
+.chestSource canvas{position:static;width:clamp(31px,9.7cqw,48px);height:auto}
+.chestRewards{display:grid;gap:1cqw;flex:1;border-left:1px solid #cdaa697d;padding-left:3cqw}
+.chestRewards b{display:flex;align-items:center;gap:1.5cqw}
+.chestRewards canvas{position:static;flex:none;width:clamp(21px,6.3cqw,31px);height:auto;background:#311e18;border:1px solid #cd9c55;border-radius:4px}
+.chestRewards .boon canvas{background:#0d3332;border-color:#67b9ab;border-radius:28%}
+.rankChange{white-space:nowrap;margin-left:auto;padding-left:1.4cqw;color:#ecd6ad;font-variant-numeric:tabular-nums}
+.rankChange strong{color:#95ffe0;font-size:1.16em}
+.chestRewards .money{justify-content:start;gap:1.5cqw}
+.chestRewards .money:before{width:clamp(21px,6.3cqw,31px);height:auto;aspect-ratio:1}
+.draft.ascend .card:not(.forgeLink){--medal:#a4681c;background:linear-gradient(110deg,#fabe4055,transparent 69%),var(--page)}
+.draft.ascend .card>span{grid-template-columns:1fr}
+.ascend .recipe{grid-column:1/-1;color:#604024}
+.ascend .recipe canvas:last-of-type{background:#103733;border-radius:30%;border-color:#286458}
 @media(max-height:710px){
  .draft .popup{padding-block:15px}
  .draft #summary .slots{--tile:clamp(24px,8cqw,33px);margin-bottom:10px}
  .draft .card:not(.forgeLink){min-height:82px;--dial:clamp(40px,13.7cqw,56px);padding-block:8px}
  .draft .card>span{row-gap:3px}
+}
+@media(max-height:560px){
+ .draft.partners .popup{padding-block:8px}
+ .draft.partners #eyebrow,.draft.ascend #eyebrow{height:42px}
+ .draft.partners .card:not(.forgeLink){min-height:19cqh}
+ .partners .card:has(.partnerBonus:last-child) .partnerFace{width:min(30%,21cqh)}
+ .draft.partners .card>span{row-gap:2px;padding-block:5px}
+ .draft.partners .card b{font-size:17px}
+ .partnerBonus:last-child{padding-top:2px}
+ .draft.partners #actions:not(:empty){margin:5px auto 0}
+ #treasure{bottom:max(26%,calc(20% + 30px));padding-block:5px;font-size:12px}
+ #treasure .chestSource{flex-direction:row;width:auto;padding-right:7px;font-size:12px}
+ #treasure .chestSource canvas{width:30px}
+ #treasure .chestRewards{gap:2px;padding-left:7px}
+ #treasure .chestRewards canvas{width:18px}
 }
 
 /* Bestiary pages share the spellbook binding, ribbon and parchment with the draft. */

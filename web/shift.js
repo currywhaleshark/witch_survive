@@ -62,16 +62,35 @@ function runBonuses(){
    cooldown:1-profile.speed*.04,pull:profile.pull*12+gear.head,nextCoin:4,
    slowUntil:0,bleedUntil:0,treasureUntil:0,magnetUntil:0,boss:null,victory:null};
 }
-function treasure(type,n,levels){
- const notice=$('treasure'),title=type==='royal'?'보스 상자':'정예 상자';
- const gains=Object.entries(levels).map(([id,count])=>skillName(id)+' +'+count+' · Lv.'+game.upgrade[id]);
- notice.setAttribute('aria-label',[title,...gains,n?'각인전 +'+n:''].join(' '));
- notice.replaceChildren();
- const rewards=ui(notice,'div');
- for(const gain of gains)ui(rewards,'b','',gain);
- if(n)ui(rewards,'span','money','+'+n);
- if(market)notice.prepend(market.chestArt(type));
- game.treasureUntil=game.t+2.9;
+function showChestReward(row,{type,ranks,coins}){
+ row.replaceChildren();
+ const source=ui(row,'span','chestSource');
+ if(market){
+   const art=market.chestArt(type);
+   // The HUD owns the cached sprite. Simultaneous pickups need independent copies in the book.
+   const icon=row===$('treasure')?art:art.cloneNode();
+   if(icon!==art)icon.getContext('2d').drawImage(art,0,0);
+   source.append(icon);
+ }
+ const title=type==='royal'?'보스 상자':'정예 상자';
+ source.append(title);
+ const label=[title];
+ const rewards=ui(row,'div','chestRewards');
+ for(const {id,from,to} of ranks){
+   // A later evolution choice must not rename the base skill that received these ranks.
+   const name=(weaponBook[id]||passiveBook[id])[0];
+   const gain=ui(rewards,'b',passiveBook[id]?'boon':'arm');
+   gain.append(skillIcon(id,null),name+' ');
+   const change=ui(gain,'span','rankChange',from+' → ');
+   ui(change,'strong','',to);
+   label.push(name+' '+from+'레벨에서 '+to+'레벨');
+ }
+ if(coins){
+   ui(rewards,'span','money','각인전 +'+coins);
+   label.push('각인전 '+coins+'개');
+ }
+ if(row!==$('treasure'))row.setAttribute('role','group');
+ row.setAttribute('aria-label',label.join(', '));
 }
 function openBox(p){
  const g=game,royal=p.type==='royal',levels={};
@@ -92,14 +111,14 @@ function openBox(p){
  }
  const coins=royal?[0,12,25][left]:left?6+Math.floor(rand()*6):0;
  if(coins)bankCoins(coins);
- treasure(p.type,coins,levels);
+ // Snapshot the ranks before another chest in the same frame can change them.
+ const ranks=Object.entries(levels).map(([id,n])=>({id,from:g.upgrade[id]-n,to:g.upgrade[id]}));
+ const reward={type:p.type,ranks,coins};
+ showChestReward($('treasure'),reward);
+ g.treasureUntil=g.t+2.9;
  market?.cue(g,p.type);
  burst(p,'#ffdc63',22);sfx(royal?'royal':'box');
- if(!g.victory&&!p.final&&evolutionOptions().length){
-   const gains=Object.entries(levels).map(([id,n])=>skillName(id)+' '+(g.upgrade[id]-n)+' → '+g.upgrade[id]);
-   if(coins)gains.push('각인전 +'+coins);
-   g.evolutionGains.push((royal?'보스':'정예')+' 상자 · '+gains.join(' / '));
- }
+ if(!g.victory&&!p.final&&evolutionOptions().length)g.evolutionGains.push(reward);
 }
 function drawPrize(p,t){
  const coin=p.type==='coin';

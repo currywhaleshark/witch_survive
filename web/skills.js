@@ -395,12 +395,12 @@ function offerEvolution(page=0){
  if(g.evolutionGains.length){
    // A weapon can offer two paths but only evolve once. Show all remaining gains on the last pick.
    const count=opts.every(o=>o.id===opts[0].id)?g.evolutionGains.length:1;
-   for(const gain of g.evolutionGains.slice(0,count))ui($('summary'),'div','chestGain',gain);
+   for(const gain of g.evolutionGains.slice(0,count))showChestReward(ui($('summary'),'div','chestGain'),gain);
    g.treasureUntil=0;
  }
  for(const {id,passive} of opts.slice(page*3,page*3+3)){
    const [name,text]=weaponBook[id][4][passive];
-   const b=choice(name,'진화',text,skillIcon(id),()=>{
+   const b=choice(name,'',text,skillIcon(id,passive),()=>{
      g.evolved[id]=passive;g.evolutionGains.shift();
      if(id===g.hero)g.fire=0;else g.clocks[id]=0;
      drawSlots($('slots'));market?.cue(g,'level');sfx(id==='lens'&&passive==='power'?'sun':'evolve');
@@ -408,7 +408,8 @@ function offerEvolution(page=0){
      resume();announce('✦ '+name);refresh();
    });
    b.dataset.evolve=id+'-'+passive;
-   noteChoice(b,{text:skillName(id)+' + '+skillName(passive)});
+   const recipe=ui(b.querySelector('span'),'span','recipe');
+   recipe.append(skillIcon(id),skillName(id),' + ',skillIcon(passive),skillName(passive));
  }
  if(opts.length>3)action('다음 '+(page+1)+' / '+Math.ceil(opts.length/3),()=>offerEvolution((page+1)%Math.ceil(opts.length/3)));
 }

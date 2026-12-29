@@ -62,10 +62,6 @@ p b{color:var(--cyan)}
 #tip,#wave,#treasure{position:absolute;pointer-events:none;left:50%;transform:translateX(-50%);width:max-content;max-width:95%;word-break:keep-all;text-align:center;background:#170f0eeb;font-size:14px;color:var(--gold)}
 #wave{top:calc(100% + min(10cqw,47px) + 15px);font:700 clamp(15px,4.2cqw,20px) var(--serif);padding:5px 10%;background:linear-gradient(90deg,transparent,#1c110ff5 20% 80%,transparent)}
 #tip{bottom:20%;padding:4px 10px;border-radius:5px;color:#fff7da;font-weight:bold}
-#treasure{bottom:26%;display:flex;align-items:center;gap:7px;padding:3px 11px 3px 5px;border:1px solid #c49459;border-radius:4px;box-shadow:0 3px 12px #180f0bbb;font-size:clamp(12px,3.35cqw,16px)}
-#treasure canvas{position:static;width:9cqw;height:auto;flex:none}
-#treasure>div{display:grid;justify-items:start;gap:3px}
-#treasure b{color:#fff2d7}
 @media(max-height:510px){#frame{width:min(100%,380px)}.orn{display:none}}
 .money{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--gold);font-variant-numeric:tabular-nums;font-weight:bold}
 .money:before{content:"";height:19px;width:19px;background:var(--coin) center/contain no-repeat}
@@ -126,18 +122,12 @@ p b{color:var(--cyan)}
 }
 .card.boon{--accent:var(--green)}
 .card:disabled{opacity:.43}
-.card>canvas,.partnerFace{position:static;flex:none;width:clamp(42px,13cqw,66px);height:auto;aspect-ratio:1;border:2px solid #31231b;outline:1px solid #be9257;border-radius:4px;background:linear-gradient(145deg,#463328,#160f13 87%)}
+.card>canvas{position:static;flex:none;width:clamp(42px,13cqw,66px);height:auto;aspect-ratio:1;border:2px solid #31231b;outline:1px solid #be9257;border-radius:4px;background:linear-gradient(145deg,#463328,#160f13 87%)}
 .boon>canvas{border-color:#113a32;background:linear-gradient(145deg,#295349,#0b201f);border-radius:25%}
 .card>span{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:1cqw;flex:1}
 .card b{font:700 clamp(16px,4.65cqw,23px)/1.3 var(--serif)}
 .card em{grid-column:3;font:700 clamp(11px,3.12cqw,15px) "Malgun Gothic",sans-serif;color:var(--accent);white-space:nowrap}
 .card small{grid-column:1/-1;font-size:clamp(12px,3.48cqw,17px);line-height:1.5;color:#55402c;font-weight:600;letter-spacing:-.035em}
-.partners #heading{margin-bottom:.6cqh}
-.partners .card{padding:0 3.4cqw 0 0;overflow:hidden}
-.partnerFace{position:relative;width:27%;align-self:stretch;overflow:hidden;border:0;outline:0;border-radius:0;mask:linear-gradient(90deg,#000 86%,transparent)}
-.partnerFace img{position:absolute;width:255%;height:auto;left:50%;top:46%;transform:translate(-63%,-38%);pointer-events:none}
-.partners .card b{font-size:clamp(20px,5.65cqw,27px)}
-.partners .card em{grid-column:2;margin-left:1cqw;font-size:clamp(12px,3.5cqw,17px)}
 #actions:not(:empty){display:flex;gap:2cqw;justify-content:center;margin-top:1.7cqh}
 .action,.forgeLink{background:#5036285c;color:var(--paper);font-size:clamp(13px,3.55cqw,17px);border:1px solid #c89b67a1;border-radius:3px;min-height:44px;padding:5px}
 .action{flex:1;max-width:75%}
@@ -689,7 +679,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 }
 .draft #eyebrow,#guide .bookRibbon{
  position:absolute;display:flex;top:0;left:5.6%;height:clamp(42px,14cqw,70px);width:14cqw;
- padding-bottom:1.8cqw;background:linear-gradient(90deg,#712616,#ac4531 55%,#712616);
+ padding:0 0 1.8cqw;background:linear-gradient(90deg,#712616,#ac4531 55%,#712616);
  border-inline:3px double #edbc7d;
  clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);
  color:#ffe6b2;font:700 clamp(13px,3.9cqw,20px) Georgia;letter-spacing:0;white-space:nowrap;
@@ -762,7 +752,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 }
 .draft .card:focus-visible,.draft .card:enabled:hover{box-shadow:inset 0 0 0 4px #70cbbb}
 .draft .card:enabled:active{filter:brightness(.92)}
-.draft #actions{margin-top:clamp(10px,2cqh,22px)}
+.draft #actions:not(:empty){margin-top:clamp(10px,2cqh,22px)}
 .draft .action{
  min-height:44px;border:1px solid #caaf77b8;border-radius:3px;
  color:#ffedc6;background:#112b28ba;font:700 clamp(13px,3.65cqw,18px) var(--serif);
@@ -771,16 +761,83 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .draft .action:nth-child(2){color:#a9ede1;border-color:#72b8ac}
 .draft .action:disabled{opacity:.5}
 .draft.excluding .card:disabled{filter:grayscale(1)}
-.draft #summary .chestGain{
- color:#ffebbe;font-weight:700;border-block:1px solid #bfa26e63;background:#041c1f66;
- padding:1.6cqw 1cqw;font-size:clamp(12px,3.42cqw,16px);
+.partnerRule,.partnerRule span,.partnerBonus{display:flex;align-items:center;justify-content:center;gap:1.6cqw}
+.partnerRule{color:#ffedc7;font-weight:600;letter-spacing:-.035em}
+.partnerRule span+span{border-left:1px solid #aa955e;padding-left:2.6cqw;margin-left:1cqw;color:#b6e5d8}
+.partnerRule canvas{position:static;width:clamp(29px,8.4cqw,44px);height:auto;border-radius:50%;border:2px solid;outline:1px solid #916038}
+.draft.partners .card:not(.forgeLink){
+ padding:0 3.6cqw 0 0;gap:1.6cqw;--accent:#713754;
+ min-height:clamp(97px,31cqw,155px);
 }
-.draft.ascend .card{--medal:#a4681c}
+.partners .card:before{z-index:1;border-color:#ab772b85}
+.partnerFace{
+ position:relative;flex:none;width:34%;align-self:stretch;overflow:hidden;
+ background:linear-gradient(120deg,#35221f,#a17248);mask:linear-gradient(90deg,#000 72%,transparent);
+}
+.partnerFace img{position:absolute;width:253%;height:auto;left:50%;top:46%;transform:translate(-63%,-38%);pointer-events:none}
+.draft.partners .card>span{padding-block:2.8cqw;row-gap:1.5cqw}
+.draft.partners .card b{font-size:clamp(21px,5.9cqw,30px)}
+.partnerBonus{
+ grid-column:1/-1;justify-content:start;gap:1cqw;font-size:clamp(12px,3.37cqw,17px);line-height:1.35;
+ color:var(--accent);font-weight:700;letter-spacing:-.04em;
+}
+.partnerBonus:last-child{padding-top:1.4cqw;border-top:1px solid #ac733d59}
+.partnerBonus:not(:last-child){font:700 clamp(15px,4.1cqw,21px) var(--serif)}
+.draft.partners .action{color:#b7f6e7;border-color:#74ae9c}
+@container (max-width:360px){
+ .draft #eyebrow{font-size:12px}
+ .partnerFace{width:30%}
+ .draft.partners .card:not(.forgeLink){padding-right:3cqw}
+}
+
+/* A chest uses the same receipt during combat and while choosing an evolution. */
+#treasure,.chestGain{
+ display:flex;align-items:center;color:#fff2cf;background:linear-gradient(115deg,#214942,#0a2524 70%);
+ border:1px solid #bd965d;border-radius:4px;font:600 clamp(12px,3.5cqw,17px)/1.3 "Malgun Gothic",sans-serif;
+ letter-spacing:-.035em;padding:1.5cqw 3.1cqw 1.5cqw 1.2cqw;
+}
+#treasure{
+ bottom:26%;box-shadow:inset 0 0 0 2px #102420,inset 0 0 0 3px #e2af605e,0 4px 14px #0c0706ba;
+ padding:1.8cqw 3.6cqw 1.8cqw 1.6cqw;
+}
+.chestGain+.chestGain{margin-top:1cqw}
+.chestSource{
+ display:flex;flex-direction:column;align-items:center;flex:none;width:21cqw;
+ font:700 clamp(12px,3.4cqw,17px) var(--serif);color:#ffe1a3;
+}
+.chestSource canvas{position:static;width:clamp(31px,9.7cqw,48px);height:auto}
+.chestRewards{display:grid;gap:1cqw;flex:1;border-left:1px solid #cdaa697d;padding-left:3cqw}
+.chestRewards b{display:flex;align-items:center;gap:1.5cqw}
+.chestRewards canvas{position:static;flex:none;width:clamp(21px,6.3cqw,31px);height:auto;background:#311e18;border:1px solid #cd9c55;border-radius:4px}
+.chestRewards .boon canvas{background:#0d3332;border-color:#67b9ab;border-radius:28%}
+.rankChange{white-space:nowrap;margin-left:auto;padding-left:1.4cqw;color:#ecd6ad;font-variant-numeric:tabular-nums}
+.rankChange strong{color:#95ffe0;font-size:1.16em}
+.chestRewards .money{justify-content:start;gap:1.5cqw}
+.chestRewards .money:before{width:clamp(21px,6.3cqw,31px);height:auto;aspect-ratio:1}
+.draft.ascend .card:not(.forgeLink){--medal:#a4681c;background:linear-gradient(110deg,#fabe4055,transparent 69%),var(--page)}
+.draft.ascend .card>span{grid-template-columns:1fr}
+.ascend .recipe{grid-column:1/-1;color:#604024}
+.ascend .recipe canvas:last-of-type{background:#103733;border-radius:30%;border-color:#286458}
 @media(max-height:710px){
  .draft .popup{padding-block:15px}
  .draft #summary .slots{--tile:clamp(24px,8cqw,33px);margin-bottom:10px}
  .draft .card:not(.forgeLink){min-height:82px;--dial:clamp(40px,13.7cqw,56px);padding-block:8px}
  .draft .card>span{row-gap:3px}
+}
+@media(max-height:560px){
+ .draft.partners .popup{padding-block:8px}
+ .draft.partners #eyebrow,.draft.ascend #eyebrow{height:42px}
+ .draft.partners .card:not(.forgeLink){min-height:19cqh}
+ .partners .card:has(.partnerBonus:last-child) .partnerFace{width:min(30%,21cqh)}
+ .draft.partners .card>span{row-gap:2px;padding-block:5px}
+ .draft.partners .card b{font-size:17px}
+ .partnerBonus:last-child{padding-top:2px}
+ .draft.partners #actions:not(:empty){margin:5px auto 0}
+ #treasure{bottom:max(26%,calc(20% + 30px));padding-block:5px;font-size:12px}
+ #treasure .chestSource{flex-direction:row;width:auto;padding-right:7px;font-size:12px}
+ #treasure .chestSource canvas{width:30px}
+ #treasure .chestRewards{gap:2px;padding-left:7px}
+ #treasure .chestRewards canvas{width:18px}
 }
 
 /* Bestiary pages share the spellbook binding, ribbon and parchment with the draft. */
@@ -5341,23 +5398,45 @@ function showTeam(){
 function choice(name,tag,desc,image,fn){
  const b=button('',()=>{if(state==='level'){sfx('select');fn()}},'card');
  b.append(image);
- b.insertAdjacentHTML('beforeend','<span><b>'+name+'</b><em>'+tag+'</em><small>'+desc+'</small></span>');
+ const body=ui(b,'span');
+ ui(body,'b','',name);
+ if(tag)ui(body,'em','',tag);
+ ui(body,'small','',desc);
  return b;
 }
 function partners(){
- const g=game;
- modal('level','','짝꿍 선택',g.team.length?'둘 다 Lv.'+ALLY_MAX+' 달성 시 연계기 해금':'1분 30초부터 짝꿍 기술 강화');
- $('overlay').classList.add('partners');
+ const g=game,first=g.team[0];
+ modal('level',first?'2 / 2':'1 / 2','짝꿍 선택');
+ $('overlay').classList.add('draft','partners');
+ const rule=ui($('summary'),'div','partnerRule');
+ if(first){
+   const member=ui(rule,'span');
+   member.append(badge(first.id),friends[first.id].name+' Lv.'+first.lv);
+   ui(rule,'span','','둘 다 Lv.'+ALLY_MAX+'에 연계기 해금');
+ }else{
+   ui(rule,'i','unlockStar').setAttribute('aria-hidden','true');
+   rule.append(g.t>=90?'추가 기술 즉시 해금':'1분 30초에 추가 기술 해금');
+   action('연계기 보기',()=>{
+     showGuide();
+     selectGuideTab($('pairsTab'));
+   });
+ }
  for(const [id,f] of Object.entries(friends)){
    if(g.hero===id||g.team.some(p=>p.id===id))continue;
    const face=document.createElement('div');
    face.className='partnerFace';
    face.append($('pick-'+id).querySelector('img').cloneNode());
    const pair=pairSkill([...g.team,{id}]);
-   const card=choice(f.name,f.skill,pair?'연계기 · '+pair.name:f.desc+' → '+f.combo,face,()=>{
+   const card=choice(f.name,pair?f.skill:'',pair?pair.desc:f.skill+' · '+f.desc,face,()=>{
      g.team.push({id,lv:1,link:g.t>=90,cool:.1,volleys:0});
      showTeam();resume();refresh();soundtrack.greet(id);
    });
+   card.dataset.partner=id;
+   const body=card.querySelector('span');
+   const bonus=ui(body,'span','partnerBonus');
+   ui(bonus,'i','unlockStar').setAttribute('aria-hidden','true');
+   bonus.append(pair?pair.name:f.link+' · '+f.combo);
+   if(pair)body.querySelector('small').before(bonus);
    card.title=f.name+' · '+f.skill+' → '+f.link;
  }
 }
@@ -6488,12 +6567,12 @@ function offerEvolution(page=0){
  if(g.evolutionGains.length){
    // A weapon can offer two paths but only evolve once. Show all remaining gains on the last pick.
    const count=opts.every(o=>o.id===opts[0].id)?g.evolutionGains.length:1;
-   for(const gain of g.evolutionGains.slice(0,count))ui($('summary'),'div','chestGain',gain);
+   for(const gain of g.evolutionGains.slice(0,count))showChestReward(ui($('summary'),'div','chestGain'),gain);
    g.treasureUntil=0;
  }
  for(const {id,passive} of opts.slice(page*3,page*3+3)){
    const [name,text]=weaponBook[id][4][passive];
-   const b=choice(name,'진화',text,skillIcon(id),()=>{
+   const b=choice(name,'',text,skillIcon(id,passive),()=>{
      g.evolved[id]=passive;g.evolutionGains.shift();
      if(id===g.hero)g.fire=0;else g.clocks[id]=0;
      drawSlots($('slots'));market?.cue(g,'level');sfx(id==='lens'&&passive==='power'?'sun':'evolve');
@@ -6501,7 +6580,8 @@ function offerEvolution(page=0){
      resume();announce('✦ '+name);refresh();
    });
    b.dataset.evolve=id+'-'+passive;
-   noteChoice(b,{text:skillName(id)+' + '+skillName(passive)});
+   const recipe=ui(b.querySelector('span'),'span','recipe');
+   recipe.append(skillIcon(id),skillName(id),' + ',skillIcon(passive),skillName(passive));
  }
  if(opts.length>3)action('다음 '+(page+1)+' / '+Math.ceil(opts.length/3),()=>offerEvolution((page+1)%Math.ceil(opts.length/3)));
 }
@@ -7730,16 +7810,35 @@ function runBonuses(){
    cooldown:1-profile.speed*.04,pull:profile.pull*12+gear.head,nextCoin:4,
    slowUntil:0,bleedUntil:0,treasureUntil:0,magnetUntil:0,boss:null,victory:null};
 }
-function treasure(type,n,levels){
- const notice=$('treasure'),title=type==='royal'?'보스 상자':'정예 상자';
- const gains=Object.entries(levels).map(([id,count])=>skillName(id)+' +'+count+' · Lv.'+game.upgrade[id]);
- notice.setAttribute('aria-label',[title,...gains,n?'각인전 +'+n:''].join(' '));
- notice.replaceChildren();
- const rewards=ui(notice,'div');
- for(const gain of gains)ui(rewards,'b','',gain);
- if(n)ui(rewards,'span','money','+'+n);
- if(market)notice.prepend(market.chestArt(type));
- game.treasureUntil=game.t+2.9;
+function showChestReward(row,{type,ranks,coins}){
+ row.replaceChildren();
+ const source=ui(row,'span','chestSource');
+ if(market){
+   const art=market.chestArt(type);
+   // The HUD owns the cached sprite. Simultaneous pickups need independent copies in the book.
+   const icon=row===$('treasure')?art:art.cloneNode();
+   if(icon!==art)icon.getContext('2d').drawImage(art,0,0);
+   source.append(icon);
+ }
+ const title=type==='royal'?'보스 상자':'정예 상자';
+ source.append(title);
+ const label=[title];
+ const rewards=ui(row,'div','chestRewards');
+ for(const {id,from,to} of ranks){
+   // A later evolution choice must not rename the base skill that received these ranks.
+   const name=(weaponBook[id]||passiveBook[id])[0];
+   const gain=ui(rewards,'b',passiveBook[id]?'boon':'arm');
+   gain.append(skillIcon(id,null),name+' ');
+   const change=ui(gain,'span','rankChange',from+' → ');
+   ui(change,'strong','',to);
+   label.push(name+' '+from+'레벨에서 '+to+'레벨');
+ }
+ if(coins){
+   ui(rewards,'span','money','각인전 +'+coins);
+   label.push('각인전 '+coins+'개');
+ }
+ if(row!==$('treasure'))row.setAttribute('role','group');
+ row.setAttribute('aria-label',label.join(', '));
 }
 function openBox(p){
  const g=game,royal=p.type==='royal',levels={};
@@ -7760,14 +7859,14 @@ function openBox(p){
  }
  const coins=royal?[0,12,25][left]:left?6+Math.floor(rand()*6):0;
  if(coins)bankCoins(coins);
- treasure(p.type,coins,levels);
+ // Snapshot the ranks before another chest in the same frame can change them.
+ const ranks=Object.entries(levels).map(([id,n])=>({id,from:g.upgrade[id]-n,to:g.upgrade[id]}));
+ const reward={type:p.type,ranks,coins};
+ showChestReward($('treasure'),reward);
+ g.treasureUntil=g.t+2.9;
  market?.cue(g,p.type);
  burst(p,'#ffdc63',22);sfx(royal?'royal':'box');
- if(!g.victory&&!p.final&&evolutionOptions().length){
-   const gains=Object.entries(levels).map(([id,n])=>skillName(id)+' '+(g.upgrade[id]-n)+' → '+g.upgrade[id]);
-   if(coins)gains.push('각인전 +'+coins);
-   g.evolutionGains.push((royal?'보스':'정예')+' 상자 · '+gains.join(' / '));
- }
+ if(!g.victory&&!p.final&&evolutionOptions().length)g.evolutionGains.push(reward);
 }
 function drawPrize(p,t){
  const coin=p.type==='coin';

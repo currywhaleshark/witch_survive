@@ -94,23 +94,45 @@ function showTeam(){
 function choice(name,tag,desc,image,fn){
  const b=button('',()=>{if(state==='level'){sfx('select');fn()}},'card');
  b.append(image);
- b.insertAdjacentHTML('beforeend','<span><b>'+name+'</b><em>'+tag+'</em><small>'+desc+'</small></span>');
+ const body=ui(b,'span');
+ ui(body,'b','',name);
+ if(tag)ui(body,'em','',tag);
+ ui(body,'small','',desc);
  return b;
 }
 function partners(){
- const g=game;
- modal('level','','짝꿍 선택',g.team.length?'둘 다 Lv.'+ALLY_MAX+' 달성 시 연계기 해금':'1분 30초부터 짝꿍 기술 강화');
- $('overlay').classList.add('partners');
+ const g=game,first=g.team[0];
+ modal('level',first?'2 / 2':'1 / 2','짝꿍 선택');
+ $('overlay').classList.add('draft','partners');
+ const rule=ui($('summary'),'div','partnerRule');
+ if(first){
+   const member=ui(rule,'span');
+   member.append(badge(first.id),friends[first.id].name+' Lv.'+first.lv);
+   ui(rule,'span','','둘 다 Lv.'+ALLY_MAX+'에 연계기 해금');
+ }else{
+   ui(rule,'i','unlockStar').setAttribute('aria-hidden','true');
+   rule.append(g.t>=90?'추가 기술 즉시 해금':'1분 30초에 추가 기술 해금');
+   action('연계기 보기',()=>{
+     showGuide();
+     selectGuideTab($('pairsTab'));
+   });
+ }
  for(const [id,f] of Object.entries(friends)){
    if(g.hero===id||g.team.some(p=>p.id===id))continue;
    const face=document.createElement('div');
    face.className='partnerFace';
    face.append($('pick-'+id).querySelector('img').cloneNode());
    const pair=pairSkill([...g.team,{id}]);
-   const card=choice(f.name,f.skill,pair?'연계기 · '+pair.name:f.desc+' → '+f.combo,face,()=>{
+   const card=choice(f.name,pair?f.skill:'',pair?pair.desc:f.skill+' · '+f.desc,face,()=>{
      g.team.push({id,lv:1,link:g.t>=90,cool:.1,volleys:0});
      showTeam();resume();refresh();soundtrack.greet(id);
    });
+   card.dataset.partner=id;
+   const body=card.querySelector('span');
+   const bonus=ui(body,'span','partnerBonus');
+   ui(bonus,'i','unlockStar').setAttribute('aria-hidden','true');
+   bonus.append(pair?pair.name:f.link+' · '+f.combo);
+   if(pair)body.querySelector('small').before(bonus);
    card.title=f.name+' · '+f.skill+' → '+f.link;
  }
 }
