@@ -8,7 +8,11 @@
   @keyframes rise{from{opacity:0;translate:0 5px}}
 }
 /* A single row leaves both the movement surface and the boss bar clear. */
-#kitBar{position:absolute;top:calc(100% + 4px);left:0;width:100%;padding:7px 3% 13px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#061222be,transparent)}
+#kitBar{
+ position:absolute;top:calc(100% + var(--xpHeight));left:0;width:100%;height:var(--kitHeight);
+ padding:7px 3.2% 12px;display:flex;align-items:center;justify-content:space-between;
+ background:linear-gradient(#091e20e0,#091d205c 65%,transparent);
+}
 .slots{--tile:clamp(26px,8.45cqw,40px);display:flex;align-items:center;gap:3.2cqw}
 .slots>div{display:flex;gap:.95cqw;color:#e6b970;position:relative}
 .slots .passive{color:#66cfc6}
@@ -21,13 +25,21 @@
 .slot b{position:absolute;right:-2px;bottom:-2px;padding:0 2px;min-width:14px;height:15px;text-align:center;font:800 12px/13px Arial;border:1px solid #e1ba78;color:#ffe5aa;background:#101d2a;border-radius:4px}
 .passive .slot b{color:#a4fff3;border-color:#59b9ad}
 .slot.ready,.slot.evolved{border-color:#fff1bb;box-shadow:0 0 7px #ffbf61cc,inset 0 0 9px #fff2b480}
-.slot.ready:after{content:"✦";font:16px/1 Arial;position:absolute;left:-4px;top:-5px;color:#fff4ad;text-shadow:0 0 3px #7a4815,0 0 5px #ffb348}
+/* The lower-left ::after is reserved for the socketed name piece. */
+.slot.ready:before{content:"✦";font:16px/1 Arial;position:absolute;left:-4px;top:-5px;color:#fff4ad;text-shadow:0 0 3px #7a4815,0 0 5px #ffb348}
 .slot.evolved{background:linear-gradient(140deg,#e1a352,#58372c 58%,#d09133)}
 #slots .dual:before{content:"";position:absolute;left:-1px;right:-1px;bottom:-8px;height:4px;border-radius:2px;box-shadow:0 0 0 1px #091421;background:repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 1px),#291429 calc(12.5% - 1px) 12.5%),linear-gradient(90deg,#ff8ebe,#ffe19b var(--flurry,0%),#452039 var(--flurry,0%))}
 .slot.evolved b{display:grid;place-items:center;background:#ffe2a1;border-color:#fff5d3;color:#5e2e16;font-size:0}
 .slot.evolved b:before{content:"";position:absolute;width:11px;height:11px;background:#42230a;clip-path:polygon(50% 0,66% 34%,100% 50%,66% 66%,50% 100%,34% 66%,0 50%,34% 34%)}
 #slots .slot:empty,#slots .passive:not(:has(canvas)){display:none}
-#slots{--tile:clamp(24px,7.65cqw,37px)}
+#slots{--tile:inherit;gap:3.8cqw}
+#slots>div{gap:1.25cqw}
+#slots .passive:before{left:-1.9cqw;background:linear-gradient(transparent,#f6cf85,transparent)}
+#slots .slot{box-shadow:inset 0 0 0 1px #1d100dcc,0 2px 4px #040d14c9}
+#slots .slot.ready,#slots .slot.evolved{box-shadow:0 0 6px #ffbf61ab,inset 0 0 8px #ffda85a6}
+#slots .slot b:not(:empty),#team b{font:700 clamp(11px,3.1cqw,14px)/1.15 Arial;height:auto;min-width:1.23em;text-align:center}
+#slots .weapon b:not(:empty){background:#301c12;color:#fff1c4}
+#slots .passive b{background:#082e2a}
 #overlay,#guide,.settingsDialog{
  --ink:#302219;--red:#922e1e;--green:#1c5346;--rule:#82583566;
  --page:linear-gradient(#fff4dba8,#f2e0c0a1),var(--sheet) center/110% 133%,#f0dfbd;

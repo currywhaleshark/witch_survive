@@ -127,7 +127,12 @@ function refresh(){
    $('playerHealth').setAttribute('aria-valuenow',Math.ceil(g.hp));
    $('playerHealth').setAttribute('aria-valuemax',g.maxHP);
  }
- $('xp').style.width=Math.min(100,g.xp/g.need*100)+'%';
+ const progress=Math.min(100,g.xp/g.need*100);
+ if(g.shownXP!==progress){
+   g.shownXP=progress;
+   $('xp').style.width=progress+'%';
+   $('xp').parentElement.setAttribute('aria-valuenow',Math.floor(progress));
+ }
  $('bossBar').hidden=!g.boss;
  if(g.boss){
    write('bossName',g.boss.spec.name);

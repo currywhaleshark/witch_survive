@@ -157,6 +157,10 @@ function chestArrows(g,top,bottom){
    if(s<2*w+h)return {x:x+2*w+h-s,y:y+h};
    return {x,y:y+length-s};
  }
+ function crowded(pos){
+   // A wave banner on a short screen can bring the top edge down to the witch.
+   return Math.abs(pos.x-cx)<40&&Math.abs(pos.y-cy)<58||arrows.some(a=>distance(a,pos)<39);
+ }
  for(const p of g.drops){
    if(p.type!=='elite'&&p.type!=='royal')continue;
    const dx=p.x-g.x,dy=p.y-g.y;
@@ -166,8 +170,8 @@ function chestArrows(g,top,bottom){
    const t=Math.min(tx,ty),x=cx+dx*t-inset,y=cy+dy*t-top-inset;
    const s=tx<ty?(dx>0?w+y:2*(w+h)-y):(dy>0?2*w+h-x:x);
    let pos=edge(s);
-   for(let i=1;i<=2*arrows.length+2&&arrows.some(a=>distance(a,pos)<39);i++){
-     pos=edge(s+42*Math.ceil(i/2)*(i%2?1:-1));
+   for(let i=1;i<=2*arrows.length+4&&crowded(pos);i++){
+     pos=edge(s+42*Math.ceil(i/2)*(i%2?1:-1)*(dx<0?-1:1));
    }
    arrows.push({...pos,type:p.type,a:angle(g,p)});
  }

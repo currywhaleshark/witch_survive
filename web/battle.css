@@ -1,4 +1,8 @@
 /* Shared spellbook binding, ribbons and parchment. */
+#frame{
+ --bookArt:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 136'%3E%3Cg fill='none' stroke='%23dbbb77' stroke-width='.65' opacity='.35'%3E%3Ccircle cx='180' cy='124' r='117'/%3E%3Ccircle cx='180' cy='124' r='113' stroke-dasharray='1 5' stroke-width='4'/%3E%3Ccircle cx='180' cy='124' r='106'/%3E%3Cpath d='M4 125L180 7l176 118M8 97L90 10 206 88 298 31 350 75M60 120Q179 -49 297 119' opacity='.48'/%3E%3C/g%3E%3Cg fill='%23f4d697'%3E%3Cpath d='M180 1l2 5 6 1-6 2-2 6-2-6-6-2 6-1ZM299 24l1 5 5 2-5 1-1 6-2-6-5-1 5-2Z'/%3E%3Ccircle cx='82' cy='68' r='2'/%3E%3Ccircle cx='272' cy='65' r='1.5'/%3E%3Ccircle cx='325' cy='52' r='1.3'/%3E%3Ccircle cx='307' cy='73' r='1'/%3E%3Ccircle cx='35' cy='83' r='1.2'/%3E%3C/g%3E%3C/svg%3E");
+ --ribbon:linear-gradient(90deg,#712616,#ac4531 55%,#712616);
+}
 #overlay.draft,#overlay.report,#guide::backdrop,.settingsDialog::backdrop{
  background:radial-gradient(ellipse at center,#0a111761,#060909bd);
  backdrop-filter:blur(4px);
@@ -11,14 +15,14 @@
  --brass:#e5bf79;
  padding:clamp(16px,2.8cqh,31px) 3.8cqw clamp(15px,2.5cqh,28px);
  background:
-   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 136'%3E%3Cg fill='none' stroke='%23dbbb77' stroke-width='.65' opacity='.35'%3E%3Ccircle cx='180' cy='124' r='117'/%3E%3Ccircle cx='180' cy='124' r='113' stroke-dasharray='1 5' stroke-width='4'/%3E%3Ccircle cx='180' cy='124' r='106'/%3E%3Cpath d='M4 125L180 7l176 118M8 97L90 10 206 88 298 31 350 75M60 120Q179 -49 297 119' opacity='.48'/%3E%3C/g%3E%3Cg fill='%23f4d697'%3E%3Cpath d='M180 1l2 5 6 1-6 2-2 6-2-6-6-2 6-1ZM299 24l1 5 5 2-5 1-1 6-2-6-5-1 5-2Z'/%3E%3Ccircle cx='82' cy='68' r='2'/%3E%3Ccircle cx='272' cy='65' r='1.5'/%3E%3Ccircle cx='325' cy='52' r='1.3'/%3E%3Ccircle cx='307' cy='73' r='1'/%3E%3Ccircle cx='35' cy='83' r='1.2'/%3E%3C/g%3E%3C/svg%3E") center top / 100% auto no-repeat,
+   var(--bookArt) center top / 100% auto no-repeat,
    radial-gradient(ellipse at 50% 0,#25534a,#102f2d 50%,#0c2425);
  border:1px solid #f0cc83;border-radius:8px;
  box-shadow:inset 0 0 0 4px #142422,inset 0 0 0 5px #ddb77387,0 0 0 3px #312519,0 16px 44px #070202ab;
 }
 .draft #eyebrow,.bookRibbon{
  position:absolute;display:flex;top:0;left:5.6%;height:clamp(42px,14cqw,70px);width:14cqw;
- padding:0 0 1.8cqw;background:linear-gradient(90deg,#712616,#ac4531 55%,#712616);
+ padding:0 0 1.8cqw;background:var(--ribbon);
  border-inline:3px double #edbc7d;
  clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);
  color:#ffe6b2;font:700 clamp(13px,3.9cqw,20px) Georgia;letter-spacing:0;white-space:nowrap;
