@@ -102,7 +102,7 @@ function refresh(){
  const g=game;
  const write=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value};
  write('lv','Lv.'+g.level);
- write('time',timeText(Math.ceil(Math.max(0,LIMIT-g.t))));
+ write('time',timeText(Math.ceil(Math.max(0,LIMIT-(g.victory?.time??g.t)))));
  write('count',String(g.kills));
  write('earned',String(g.coins));
  if(g.sewing&&g.shownStacks!==g.sewing.stacks){
@@ -126,7 +126,8 @@ function refresh(){
    $('bossHP').style.width=Math.max(0,100*g.boss.hp/g.boss.max)+'%';
  }
  $('wave').hidden=g.t>=g.banner;
- const message=g.toast>g.t?g.message:g.bleedUntil>g.t?'출혈':g.slowUntil>g.t?'냉기':g.magnetUntil>g.t?'자석  '+Math.ceil(g.magnetUntil-g.t)+'초':'';
+ const message=g.victory?(g.victory.collected?'':'보스 상자에 다가가세요 · ')+'정산까지 '+Math.ceil(g.victory.end-g.t)+'초':
+   g.toast>g.t?g.message:g.bleedUntil>g.t?'출혈':g.slowUntil>g.t?'냉기':g.magnetUntil>g.t?'자석  '+Math.ceil(g.magnetUntil-g.t)+'초':'';
  write('tip',message);
  $('tip').hidden=state!=='play'||!message;
 }
@@ -161,7 +162,7 @@ function battleRecord(g){
  const row=ui($('summary'),'div','runStats');
  const stats=state==='pause'?
    [['체력',Math.ceil(g.hp)+'/'+g.maxHP],['보스',g.cleared+'/'+bosses.length],['상자',g.boxes],['각인전','+'+g.coins]]:
-   [['시간',timeText(Math.floor(g.t))],['처치',g.kills],['보스',g.cleared+'/'+bosses.length],['상자',g.boxes]];
+   [['시간',timeText(Math.floor(g.victory?.time??g.t))],['처치',g.kills],['보스',g.cleared+'/'+bosses.length],['상자',g.boxes]];
  for(const [label,value] of stats)ui(ui(row,'span','',label),'b','',value);
  if(g.team.length){
    const team=ui($('summary'),'div','allies');
@@ -192,7 +193,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 window.addEventListener('pagehide',pause);
 function finish(won){
  const g=game;g.won=won;
- if(won)clearDistrict(g);
  if(g.kills>best){best=g.kills;try{localStorage.setItem(BEST_KEY,best)}catch{}}
  trackBest();
  modal('end',g.district.name,won?'민원 처리 완료':'야근 확정');
@@ -364,7 +364,7 @@ function tick(dt){
  const g=game;
  g.area=1+passiveRate('area');g.duration=1+passiveRate('duration');
  g.t+=dt;
- if(g.t>=LIMIT-1e-7||g.boss&&g.t>=g.deadline-1e-7){g.t=g.boss?g.deadline:LIMIT;refresh();finish(false);return}
+ if(!g.victory&&(g.t>=LIMIT-1e-7||g.boss&&g.t>=g.deadline-1e-7)){g.t=g.boss?g.deadline:LIMIT;refresh();finish(false);return}
  const held=(a,b)=>Number(keys.has(a)||keys.has(b));
  let dx=held('d','arrowright')-held('a','arrowleft'),dy=held('s','arrowdown')-held('w','arrowup');
  if(stick){dx=stick.dx/32;dy=stick.dy/32}
@@ -381,6 +381,20 @@ function tick(dt){
    g.walk=g.velocity>1?g.walk+dt*12:0;g.face=heading;
  }else g.walk=g.velocity=g.turn=0;
  g.spawn-=dt;g.fire-=dt;g.shot-=dt;g.immune-=dt;g.shake=Math.max(0,g.shake-dt*32);
+ if(!g.victory)combatStep(g,dt);
+ else if(g.firearm)trackFirearm(g,null,dt);
+ if(state!=='play')return;
+ pickups(dt);
+ collectStars(g,dt);
+ for(const p of g.parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}
+ g.parts=g.parts.filter(p=>p.life>0);g.effects=g.effects.filter(p=>(p.life-=dt)>0);
+ if(g.victory){
+   if(g.t>=g.victory.end-1e-7){finish(true);return}
+ }else if(g.evolutionBoxes)offerEvolution();
+ else if(g.xp>=g.need&&g.t>=g.nextLevel){g.nextLevel=g.t+5;levelUp()}
+ refresh();
+}
+function combatStep(g,dt){
  waves(dt);
  if(state!=='play')return;
  for(let i=0;i<g.mobs.length;i++){
@@ -411,8 +425,9 @@ function tick(dt){
  machinery(dt);
  moveShots(dt);
  g.mobs=g.mobs.filter(m=>m.hp>0);
- if(g.boss?.hp<=0){beatBoss();if(state==='end')return}
- pickups(dt);
+ if(g.boss?.hp<=0)beatBoss();
+}
+function collectStars(g,dt){
  let collected=0;
  for(const s of g.stars){
    s.age+=dt;const d=distance(s,g)||1;
@@ -425,11 +440,6 @@ function tick(dt){
    g.xp=(Math.round(g.xp*100)+collected*XP_PERCENT)/100;
    g.stars=g.stars.filter(s=>!s.gone);market?.cue(g,'xp');sfx('xp');
  }
- for(const p of g.parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}
- g.parts=g.parts.filter(p=>p.life>0);g.effects=g.effects.filter(p=>(p.life-=dt)>0);
- if(g.evolutionBoxes)offerEvolution();
- else if(g.xp>=g.need&&g.t>=g.nextLevel){g.nextLevel=g.t+5;levelUp()}
- refresh();
 }
 const street=document.createElement('canvas');
 function makeStreet(){
@@ -527,7 +537,7 @@ function draw(){
  }
  terrainFX(g);
  for(const cast of g.comboCasts)drawCombo(cast);
- market?.magic(ctx,g,HERO_SCALE,market.reduceMotion);
+ if(!g.victory)market?.magic(ctx,g,HERO_SCALE,market.reduceMotion);
  if(g.flasks.length)market?.flaskGround(ctx,g);
  market?.threatFloor(ctx,g,ENEMY_MINE,market.reduceMotion);
  if(g.mines.length)market?.drawBarrels(ctx,g,img.mechanics,market.active,market.reduceMotion);
@@ -589,6 +599,7 @@ function draw(){
  vignette.addColorStop(0,'#07122200');
  vignette.addColorStop(1,pain>0?'rgba(205,42,57,'+(.25+.55*pain)+')':market?.active?'#03091666':'#03091699');
  ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
+ drawChestArrows(g);
  if(stick){
    const box=field.getBoundingClientRect(),unit=W/box.width,x=(stick.x-box.left)*unit,y=(stick.y-box.top)*unit;
    circle(x,y,46*unit,'#a8ecff14','#daffff77',1.4);

@@ -60,7 +60,7 @@ function runBonuses(){
    hp:maxHP,maxHP,coins:0,boxes:0,cleared:0,power:1+profile.power*.10+gear.medium/100,
    guard:(kit.guard||0)+profile.guard*.05+gear.brooch/100,tempo:1/(1+gear.gloves/100),
    cooldown:1-profile.speed*.04,pull:profile.pull*12+gear.head,nextCoin:4,
-   slowUntil:0,bleedUntil:0,treasureUntil:0,magnetUntil:0,boss:null};
+   slowUntil:0,bleedUntil:0,treasureUntil:0,magnetUntil:0,boss:null,victory:null};
 }
 function treasure(type,n,levels){
  const notice=$('treasure'),title=type==='royal'?'보스 상자':'정예 상자';
@@ -75,6 +75,7 @@ function treasure(type,n,levels){
 }
 function openBox(p){
  const g=game,royal=p.type==='royal',levels={};
+ if(p.final&&g.victory)g.victory.collected=true;
  g.boxes++;
  // Prefer two different skills. A single remaining skill can take both ranks.
  let left=royal?2:1;
@@ -90,8 +91,8 @@ function openBox(p){
  if(coins)bankCoins(coins);
  treasure(p.type,coins,levels);
  market?.cue(g,p.type);
- burst(p,'#ffdc63',22);if(!p.final)sfx(royal?'royal':'box');
- if(!p.final&&evolutionOptions().length)g.evolutionBoxes++;
+ burst(p,'#ffdc63',22);sfx(royal?'royal':'box');
+ if(!g.victory&&!p.final&&evolutionOptions().length)g.evolutionBoxes++;
 }
 function drawPrize(p,t){
  const coin=p.type==='coin';
@@ -116,6 +117,53 @@ function drawPrize(p,t){
  }
  ctx.restore();
 }
+// Project onto the visible field from the witch's feet, below the HUD.
+function chestArrows(g,top,bottom){
+ const inset=28,cx=W/2,cy=H*HERO_Y,w=W-2*inset,h=bottom-top-2*inset;
+ const arrows=[];
+ // Walk along the perimeter when several chests lie in the same direction.
+ function edge(s){
+   const length=2*(w+h);
+   s=(s%length+length)%length;
+   const x=inset,y=top+inset;
+   if(s<w)return {x:x+s,y};
+   if(s<w+h)return {x:x+w,y:y+s-w};
+   if(s<2*w+h)return {x:x+2*w+h-s,y:y+h};
+   return {x,y:y+length-s};
+ }
+ for(const p of g.drops){
+   if(p.type!=='elite'&&p.type!=='royal')continue;
+   const dx=p.x-g.x,dy=p.y-g.y;
+   if(Math.abs(dx)<=cx&&cy+dy>=top&&cy+dy<=bottom)continue;
+   const tx=(cx-inset)/Math.abs(dx);
+   const ty=(dy<0?cy-top-inset:bottom-inset-cy)/Math.abs(dy);
+   const t=Math.min(tx,ty),x=cx+dx*t-inset,y=cy+dy*t-top-inset;
+   const s=tx<ty?(dx>0?w+y:2*(w+h)-y):(dy>0?2*w+h-x:x);
+   let pos=edge(s);
+   for(let i=1;i<=2*arrows.length+2&&arrows.some(a=>distance(a,pos)<39);i++){
+     pos=edge(s+42*Math.ceil(i/2)*(i%2?1:-1));
+   }
+   arrows.push({...pos,type:p.type,a:angle(g,p)});
+ }
+ return arrows;
+}
+function drawChestArrows(g){
+ if(!g.drops.some(p=>p.type==='elite'||p.type==='royal'))return;
+ const unit=W/field.clientWidth;
+ const top=($('wave').hidden?$('kitBar'):$('wave')).getBoundingClientRect().bottom*unit;
+ const bottom=$('bossBar').hidden?H:$('bossBar').getBoundingClientRect().top*unit;
+ for(const p of chestArrows(g,top,bottom)){
+   const royal=p.type==='royal',color=royal?'#ffbe60':'#e5a4ff';
+   ctx.save();ctx.translate(p.x,p.y);
+   circle(0,0,16,'#100b1dec','#100b1d',3);
+   circle(0,0,15,royal?'#5e1528':'#39205b',color,1.6);
+   if(market)ctx.drawImage(market.chestArt(p.type),-15,-12,30,26);
+   ctx.rotate(p.a);
+   ctx.beginPath();ctx.moveTo(26,0);ctx.lineTo(14,-9);ctx.lineTo(17,0);ctx.lineTo(14,9);ctx.closePath();
+   ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='#160e22';ctx.stroke();
+   ctx.fillStyle=color;ctx.fill();ctx.restore();
+ }
+}
 const bosses=[
  {at:240,name:'환불 불가',sheet:'boss.webp',hp:1500,size:157,attacks:['can','rush']},
  {at:540,name:'수문지기',sheet:'sluice.webp',hp:3600,size:151,attacks:['flood','rush','tide']},
@@ -133,16 +181,27 @@ function startBoss(spec){
  g.banner=0;soundtrack.sync();sfx(['danger','sluice','boiler','vault'][bosses.indexOf(spec)]||'danger');
  soundtrack.partner('strong');
 }
+const VICTORY_SECONDS=5;
 function beatBoss(){
  const g=game,b=g.boss;
  g.boss=null;g.deadline=null;g.cleared++;g.cans=[];g.bombs=[];g.immune=Math.max(2,g.immune);
  g.bleedUntil=g.slowUntil=0;
  const box={x:b.x,y:b.y,type:'royal',final:g.cleared===bosses.length};
  g.drops.push(box);
- if(box.final){pickups();refresh();finish(true);return}
+ announce(b.spec.name+' 격파');soundtrack.sync();sfx('bossDown');
+ if(box.final){
+   // Secure the clear now. The player can still walk to loot before the results.
+   g.victory={time:g.t,end:g.t+VICTORY_SECONDS,collected:false};
+   clearDistrict(g);
+   g.immune=0;
+   g.doll=null;
+   if(g.sewing)g.sewing.swing=null;
+   for(const list of [g.mobs,g.shots,g.specialShots,g.marks,g.guns,g.mines,g.flasks,
+       g.comboCasts,g.fields,g.threads,g.rings,g.zones,g.arcs])list.length=0;
+   return;
+ }
  g.restUntil=g.t+6;g.nextBreach=g.restUntil+5;
  for(const k in g.special)g.special[k]=g.restUntil+rand()*5;
- announce(b.spec.name+' 격파');soundtrack.sync();sfx('bossDown');
 }
 function bombAt(m,x,y){
  game.bombs.push({x,y,attack:m.attack,damage:enemyAttack(m).ranged,life:ENEMY_MINE.air+ENEMY_MINE.burn,fromX:m.x,fromY:m.y});

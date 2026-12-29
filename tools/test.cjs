@@ -288,9 +288,17 @@ fs.mkdirSync('check',{recursive:true});
      game.t=bosses[i].at;waves(.01);ok(game.boss.spec===bosses[i],'boss order');
      ok(game.boss.hp===[1500,3600,6100,10600][i]&&game.boss.max===game.boss.hp,'boss starting HP');
      hit(game.boss,game.boss.max);tick(1/60);
-     if(i<3)ok(state==='play'&&game.drops.some(p=>p.type==='royal'),'boss chest');
+     const box=game.drops.find(p=>p.type==='royal');
+     ok(state==='play'&&box,'boss chest');
+     const {x,y}=box;
+     game.magnetUntil=game.t+6;
      for(let j=0;j<50;j++)pickups();
+     ok(game.boxes===i&&box.x===x&&box.y===y&&!box.pull,'stationary boss chest during magnet');
+     game.x=x;game.y=y;pickups();pickups();
+     ok(game.boxes===i+1&&!game.drops.includes(box),'walk to each boss chest');
    }
+   ok(state==='play'&&game.victory.collected,'time to collect final reward');
+   for(let i=0;i<300;i++)tick(1/60);
    ok(state==='end'&&game.won&&game.cleared===4&&game.boxes===4,'four bosses');
    start();game.t=1199.999;tick(1/60);ok(!game.won&&state==='end','final timeout');
    return 'items, four bosses, win, timeout and reset OK'
@@ -393,7 +401,7 @@ fs.mkdirSync('check',{recursive:true});
      window.resetSeed(456+trial);start();
      const evolvedAt=[],street=Array.from({length:4},()=>({samples:0,visible:0}));
      let max=0;
-     for(let f=0;f<60*LIMIT+20;f++){
+     for(let f=0;f<60*(LIMIT+VICTORY_SECONDS)+20;f++){
        const g=game;
        if(state==='level'){
          const cards=[...document.querySelectorAll('.card')];
@@ -429,7 +437,7 @@ fs.mkdirSync('check',{recursive:true});
      }
      const g=game;
      const visible=street.map(s=>s.samples?(s.visible/s.samples).toFixed(1):'-').join('/');
-     results.push({id,rank:k*5,t:Math.floor(g.t),hp:Math.ceil(g.hp),kills:g.kills,level:g.level,coins:g.coins,boxes:g.boxes,cleared:g.cleared,won:g.won,max,boss:Math.round(g.boss?.hp||0),evolutions:evolvedAt.join('/'),visible});
+     results.push({id,rank:k*5,t:Math.floor(g.victory?.time??g.t),hp:Math.ceil(g.hp),kills:g.kills,level:g.level,coins:g.coins,boxes:g.boxes,cleared:g.cleared,won:g.won,max,boss:Math.round(g.boss?.hp||0),evolutions:evolvedAt.join('/'),visible});
    }
    refresh=realRefresh;refresh();draw();return results;
  },{circleOnly,trials:process.argv.includes('--balance')?3:1});

@@ -53,6 +53,55 @@ const {pathToFileURL}=require('node:url');
   });
   await snap('chest');
   assert.equal(await p.locator('#treasure b').count(),2);
+  await p.evaluate(()=>{
+   start();const g=game;
+   g.t=240;startBoss(bosses[0]);g.mobs=[g.boss];
+   g.drops=[
+    {type:'elite',x:-800,y:0},{type:'royal',x:800,y:0},{type:'elite',x:900,y:0},
+    {type:'royal',x:0,y:-900},{type:'elite',x:0,y:900},{type:'royal',x:600,y:-1800},
+    {type:'coin',x:900,y:100,value:2},{type:'magnet',x:850,y:110},{type:'elite',x:-90,y:115}
+   ];
+   const a=chestArrows(g,120,H-90);
+   check(a.length===6,'only out-of-view chests');
+   check(a[0].x===28&&a[1].x===W-28&&a[3].y===148&&a[4].y===H-118,'four edges');
+   check(a[5].x>W/2&&a[5].y===148&&a[5].a===angle(g,g.drops[5]),'diagonal');
+   check(a.every((p,i)=>a.slice(0,i).every(q=>distance(p,q)>=39)),'arrows separated');
+   g.magnetUntil=g.t+6;g.pull=1000;
+   for(let i=0;i<90;i++)pickups();
+   check(g.drops[0].x===-800&&g.drops[1].x===800&&g.coins===2,'magnet skips chests');
+   refresh();draw();state='capture';
+  });
+  await snap('arrows');
+  await p.evaluate(()=>{
+   game.x=700;check(chestArrows(game,120,H-90).length===5,'hide visible chest arrows');
+   start();const g=game;
+   g.t=LIMIT-.05;g.cleared=3;g.shops=[];startBoss(bosses[3]);
+   Object.assign(g.boss,{x:260,y:0,speed:0});
+   hit(g.boss,1e6);g.xp=g.need;g.hp=1;tick(1/60);
+   check(state==='play'&&g.victory&&g.prize&&g.boxes===0&&!g.mobs.length,'safe victory');
+   const t=g.t;
+   pause();check(g.t===t&&state==='pause','pause during victory');resume();
+   for(let i=0;i<30;i++)tick(1/60);
+   check(state==='play'&&g.t>LIMIT&&g.hp===1&&g.level===1,'victory overrides timeout and level-up');
+   refresh();draw();state='capture';
+  });
+  await snap('victory');
+  await p.evaluate(()=>{
+   const g=game;state='play';keys.add('d');
+   for(let i=0;i<100;i++)tick(1/60);
+   keys.clear();
+   check(g.x>220&&g.victory.collected&&g.boxes===1&&g.coins===g.district.coins+25,'walk to final reward');
+   check(!chestArrows(g,100,H).length,'no stale arrow');
+   draw();state='capture';
+  });
+  await snap('final-reward');
+  await p.evaluate(()=>{
+   state='play';
+   for(let i=130;i<299;i++)tick(1/60);
+   check(state==='play'&&game.boxes===1,'full victory delay');
+   tick(1/60);
+   check(state==='end'&&game.won&&$('summary').textContent.includes('19:59'),'result records defeat time');
+  });
   const pairs=await p.evaluate(()=>pairSkills.map(s=>s.key));
   assert.equal(new Set(pairs).size,6);
   for(const key of pairs){
@@ -112,6 +161,6 @@ const {pathToFileURL}=require('node:url');
    check(!game.comboSkill&&!game.comboCasts.length&&!game.comboNext&&!$('team').classList.contains('paired'),'run reset');
   });
   assert.deepEqual(errors,[]);
-  console.log('Six automatic combos, haste, overlapping effects, crowd control, rewards, passive caps and reset OK');
+  console.log('Chest arrows, manual pickup, delayed victory, six automatic combos, haste, overlapping effects, crowd control, rewards, passive caps and reset OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

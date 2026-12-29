@@ -88,7 +88,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{pathToFileURL}
        ok(g.boss.hp===Math.round(spec.hp*d.hp),'boss hp');
        g.boss.hp=0;beatBoss();
      }
-     ok(g.won&&state==='end'&&c.bag.length===n+1&&g.prize.rank>=d.min,'prize');
+     ok(state==='play'&&c.bag.length===n+1&&g.prize.rank>=d.min,'prize saved on defeat');
+     for(let f=0;f<300;f++)tick(1/60);
+     ok(g.won&&state==='end'&&!g.boxes&&g.coins===d.coins,'unopened chests stay unclaimed');
      clearDistrict(g);ok(c.clears[i]===1&&c.bag.length===n+1,'no duplicate');
    },i);
    if(i===0)await snap('clear');

@@ -407,12 +407,12 @@ function pickups(dt=1/60){
  const g=game;
  g.drops=g.drops.filter(p=>{
    const d=distance(p,g);
-   if(p.type==='royal'||p.type==='coin'&&(d<90+g.pull||g.magnetUntil>g.t))p.pull=true;
-   if(p.pull&&!p.final&&d>35){
+   if(p.type==='coin'&&(p.pull||d<90+g.pull||g.magnetUntil>g.t)&&d>35){
+     p.pull=true;
      const step=Math.min(1,dt*Math.max(4,360/d));
      p.x+=(g.x-p.x)*step;p.y+=(g.y-p.y)*step;
    }
-   if(!p.final&&d>42)return true;
+   if(d>42)return true;
    if(p.type==='coin'){bankCoins(p.value);market?.cue(g,'coin');sfx('coin');return false}
    if(p.type==='elite'||p.type==='royal'){openBox(p);return false}
    const heal=p.type==='heart';
