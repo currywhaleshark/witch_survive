@@ -112,8 +112,41 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
    },{hero,route,rank,base});
   }
   // The fixture jumps past the briefing and a full 19-minute shift.
-  // Both images must already be requested before opening the first report.
-  await p.evaluate(()=>Promise.all([img.seal.decode(),img.districts.decode()]));
+  // All artwork must already be requested before opening the first report.
+  await p.evaluate(()=>Promise.all([img.seal.decode(),img.districts.decode(),img.overtime.decode()]));
+  const panels=new Set();
+  for(const hero of ['gear','glass','thread','spore']){
+   const timeout=hero==='glass'||hero==='spore';
+   await p.evaluate(({hero,timeout})=>{
+    home();selectWitch(hero);start();
+    const g=game;
+    Object.assign(g,{level:28,t:541,kills:2672,boxes:4,coins:152,cleared:1});
+    profile.coins=2202;
+    g.team=['glass','thread','spore'].filter(id=>id!==hero).slice(0,2).map(id=>({id,lv:4,link:true,cool:1}));
+    showTeam();
+    for(const [id,n] of Object.entries({[hero]:6,turret:3,storm:3,coil:1,pierce:3,haste:2,crit:2})){
+     for(let i=0;i<n;i++)upgradeSkill(id);
+    }
+    g.damageBySkill=new Map([[hero,62480],['storm',47356],['turret',29018],['combo',20376]]);
+    if(timeout){startBoss(bosses[1]);g.t=g.deadline}else g.hp=0;
+    refresh();draw();tick(1/60);
+   },{hero,timeout});
+   assert.equal(await p.textContent('.overtime .reason'),timeout?'시간 초과':'체력 소진');
+   assert.equal(await p.getAttribute('.overtimeScene','data-hero'),hero);
+   assert.equal(await p.locator('.seal,.wonItem,.clearScene').count(),0);
+   const panel=await p.evaluate(()=>{
+    const style=getComputedStyle(document.querySelector('.overtimeScene'),'::before');
+    if(!style.backgroundImage.includes(img.overtime.src))throw Error('missing defeat background');
+    return style.backgroundPosition;
+   });
+   panels.add(panel);
+   if(hero==='gear')await layouts('loss-gear');else await snap('loss-'+hero);
+   await tap('.damageStats summary');
+   assert.equal(await p.locator('.damageStats li').count(),4);
+   await tap('.damageStats summary');await tap('#options .primary');
+   assert.deepEqual(await p.evaluate(()=>[state,game.hero,game.damageBySkill.size,$('overlay').classList.contains('report')]),['play',hero,0,false]);
+  }
+  assert.equal(panels.size,4);
   await win('gear',0,0,'rubber_boots');
   assert.ok(await p.evaluate(()=>getComputedStyle(document.querySelector('.seal')).backgroundImage.includes(img.seal.src)
      &&getComputedStyle(document.querySelector('.clearScene')).backgroundImage.includes(img.districts.src)));
@@ -154,6 +187,6 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
   assert.equal(await p.textContent('#options .primary'),'한 판 더');
   await tap('#options .primary');assert.equal(await p.evaluate(()=>state),'play');
   assert.deepEqual(errors,[]);
-  console.log('Draft, evolution, overkill, partners, damage ranks, gear swap/undo, persistence and next district OK');
+  console.log('Draft, evolution, partners, damage ranks, four overtime panels, retry, clear, gear swap/undo, persistence and next district OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

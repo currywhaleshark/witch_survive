@@ -79,7 +79,7 @@
 .runStats span{display:grid;gap:4px;flex:1}
 .runStats span+span{border-left:1px solid var(--rule)}
 .runStats b{font:700 clamp(14px,4.2cqw,21px) Arial;color:var(--ink)}
-.allies,.reason,.bossNote,.rewardTotal{margin:1.5cqh auto}
+.allies,.bossNote,.rewardTotal{margin:1.5cqh auto}
 .allies span{gap:1.3cqw}
 .duoStatus{color:#abebd9;margin:0 0 1.4cqh;font-weight:bold}
 .rewardTotal{font:bold clamp(16px,4.4cqw,21px) Georgia}

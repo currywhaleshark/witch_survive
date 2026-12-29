@@ -31,8 +31,8 @@ function load(src){
 }
 const variants=Object.values(VARIANTS).flat();
 readProfile();
-// Start both downloads early without making decorative art a requirement for play.
-for(const src of ['districts.webp','seal.webp']){
+// Preload the result illustrations without blocking play.
+for(const src of ['districts.webp','seal.webp','overtime.webp']){
  load(src).catch(err=>console.warn(err));
  const name=src.split('.')[0];
  $('frame').style.setProperty('--'+name,'url("'+img[name].src+'")');
@@ -78,7 +78,7 @@ function switchTo(next){
  $('office').hidden=state!=='office';
  $('hud').hidden=['title','office'].includes(state);
  $('hud').inert=next!=='play';
- $('overlay').classList.remove('draft','ascend','partners','cleared','excluding');
+ $('overlay').classList.remove('draft','ascend','partners','report','cleared','overtime','excluding');
  $('overlay').classList.toggle('paused',next==='pause');
  if($('guide').open)$('guide').close();
  $('actions').replaceChildren();
@@ -253,22 +253,26 @@ function finish(won){
  const g=game;g.won=won;
  if(g.kills>best){best=g.kills;try{localStorage.setItem(BEST_KEY,best)}catch{}}
  trackBest();
- modal('end',won?'0'+(g.route+1)+'　'+g.district.name:g.district.name,won?'민원 처리 완료':'야근 확정');
+ modal('end','0'+(g.route+1)+'　'+g.district.name,won?'민원 처리 완료':'야근 확정');
+ $('overlay').classList.add('report',won?'cleared':'overtime');
+ const scene=ui($('heading'),'span',won?'clearScene':'overtimeScene');
+ scene.setAttribute('aria-hidden','true');
  if(won){
-   $('overlay').classList.add('cleared');
-   const scene=ui($('heading'),'span','clearScene');
-   scene.setAttribute('aria-hidden','true');
    scene.style.setProperty('--location',g.route*25+'%');
    scene.append($('figure-'+g.hero).cloneNode());
    scene.firstChild.removeAttribute('id');
+ }else{
+   scene.dataset.hero=g.hero;
+   const timedOut=g.t>=LIMIT||g.boss&&g.t>=g.deadline;
+   ui($('heading'),'span',timedOut?'reason timeout':'reason',timedOut?'시간 초과':'체력 소진');
  }
- if(!won)ui($('summary'),'div','reason',g.t>=LIMIT||g.boss&&g.t>=g.deadline?'시간 초과':'체력 소진');
  battleRecord(g);
- const reward=ui($('summary'),'div','rewardTotal',(won?friends[g.hero].name+' ':'')+'Lv.'+g.level);
+ const reward=ui($('summary'),'div','rewardTotal',friends[g.hero].name+' Lv.'+g.level);
  ui(reward,'span','money','+'+g.coins);
  ui(reward,'small','','보유 '+profile.coins);
  if(!saved)ui($('summary'),'strong','','저장 불가 · 이 창에서만 유지');
- if(won){showPrize(g);showDamageStats(g)}
+ if(won)showPrize(g);
+ showDamageStats(g);
  button('한 판 더',start,won&&g.route+1<districts.length?'card forgeLink':'primary');
  if(won)button('장비 공방',()=>workbench(g.prize),'forgeLink');
  button('영구 각인',shop,'card forgeLink');button('마녀 선택',home,'secondary');
