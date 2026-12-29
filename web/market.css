@@ -40,7 +40,7 @@
 #slots .slot b:not(:empty),#team b{font:700 clamp(11px,3.1cqw,14px)/1.15 Arial;height:auto;min-width:1.23em;text-align:center}
 #slots .weapon b:not(:empty){background:#301c12;color:#fff1c4}
 #slots .passive b{background:#082e2a}
-#overlay,#guide,.settingsDialog,#title .intro,#office[data-staff=kang]{
+#overlay,#guide,.settingsDialog,#title .intro,#office.bookOffice{
  --ink:#302219;--red:#922e1e;--green:#1c5346;--rule:#82583566;
  --page:linear-gradient(#fff4dba8,#f2e0c0a1),var(--sheet) center/110% 133%,#f0dfbd;
  --wood:repeating-linear-gradient(1deg,transparent 0 4px,#11040120 5px 6px,transparent 9px 12px),linear-gradient(#34231c,#170f0d);
