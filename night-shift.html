@@ -763,15 +763,26 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .pathHint:before{content:"";width:6px;height:6px;flex:none;rotate:45deg;border:1px solid currentColor;margin-inline:2px}
 .draft .card.unlocks{background:linear-gradient(100deg,#ffc76552,#fff9d925),var(--page)}
 .draft .card.unlocks:before{border:1px solid #b17d2f;box-shadow:0 0 0 2px #d5993d66}
-.pathHint.unlock{color:#913321;font-weight:700}
+.pathHint.unlock,.recipe.unlock{color:#913321;font-weight:700}
 .pathHint.unlock:before{background:currentColor;outline:1px solid;outline-offset:2px}
-.passiveRoutes{grid-column:1/-1;display:grid;gap:2px}
-.passiveRoutes .pathHint{word-break:keep-all}
-.passiveRoutes .routeStatus{margin-left:auto;white-space:nowrap}
-.routeRequirement{font-size:clamp(11.5px,3.16cqw,16px);color:#67522f;font-weight:600}
+.evolutionRoutes{grid-column:1/-1;display:grid;gap:3px;margin-top:1px}
+.recipe{
+ display:flex;align-items:center;gap:1.45cqw;word-break:keep-all;
+ font:600 clamp(12px,3.27cqw,16px)/1.25 "Malgun Gothic",sans-serif;
+ color:#5c472f;letter-spacing:-.035em;
+}
+.recipe canvas{
+ position:static;flex:none;width:clamp(18px,5.3cqw,26px);height:auto;aspect-ratio:1;
+ border-radius:4px;background:#2b1d15;border:1px solid #926234;
+}
+.arm .recipe canvas{background:#103733;border-radius:30%;border-color:#286458}
+.unlockStar{
+ width:1.15em;height:1.15em;flex:none;background:linear-gradient(#ffce49,#bd650c);
+ clip-path:polygon(50% 0,62% 36%,100% 50%,62% 64%,50% 100%,38% 64%,0 50%,38% 36%);
+}
 @container (max-width:360px){
- .draft .card.boon:has(.passiveRoutes){--dial:12cqw;gap:3cqw;padding-inline:3.2cqw}
- .passiveRoutes .pathHint{gap:1cqw}
+ .draft .card:has(.evolutionRoutes){--dial:12cqw;gap:3cqw;padding-inline:3.2cqw}
+ .recipe{gap:1.1cqw}
 }
 .draft .card:focus-visible,.draft .card:enabled:hover{box-shadow:inset 0 0 0 4px #70cbbb}
 .draft .card:enabled:active{filter:brightness(.92)}
@@ -973,18 +984,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 }
 @media(max-height:460px){
  .draft .popup,.report .popup{max-height:98%}
- .draft .popup:has(.passiveRoutes){padding-block:9px}
+ .draft .popup:has(.evolutionRoutes){padding-block:9px}
  .draft #heading{font-size:21px;margin:0 0 7px}
  .draft .card:not(.forgeLink){min-height:62px;--dial:36px;padding-block:6px}
  .draft .card b{font-size:15px}
  .draft .card small,.draft .pathHint{font-size:12px}
  .draft .card>span{row-gap:0}
- .draft .card.boon:has(.passiveRoutes){gap:3cqw;padding-inline:3.2cqw}
- .draft .boon:has(.passiveRoutes)>span{grid-template-columns:auto minmax(0,1fr) auto;column-gap:2cqw}
- .draft .boon:has(.passiveRoutes) small{grid-area:1/2;line-height:1.2;text-wrap:balance;word-break:keep-all}
- .draft .boon:has(.passiveRoutes) em{grid-column:3}
- .passiveRoutes{gap:0}
- .passiveRoutes .pathHint,.routeRequirement{line-height:1.24}
+ .draft .card:has(.evolutionRoutes){gap:3cqw;padding-inline:3.2cqw}
+ .draft .card:has(.evolutionRoutes)>span{grid-template-columns:auto minmax(0,1fr) auto;column-gap:2cqw}
+ .draft .card:has(.evolutionRoutes) small{grid-area:1/2;line-height:1.2;text-wrap:balance;word-break:keep-all}
+ .draft .card:has(.evolutionRoutes) em{grid-column:3}
+ .evolutionRoutes{gap:1px}
+ .recipe{font-size:12px}
+ .recipe canvas{width:15px}
  .draft #options,.draft #summary .slots,.draft #actions{margin:4px auto;gap:5px}
  .report .popup{--banner:62px}
  .cleared .seal{width:11cqw}
@@ -6185,24 +6197,7 @@ function describeCard(id){
  const effect=book[3]+' '+(n>1?amount(n-1)+' → ':'')+amount(n)+(id==='crit'?' · 피해 2배':'');
  return [book[0],tag,effect,skillIcon(id)];
 }
-// Show every matching weapon for a passive, with the closest evolutions first.
-function passiveHint(id){
- const g=game,rank=g.upgrade[id]+1;
- const weapons=g.weapons.filter(w=>!g.evolved[w]&&weaponBook[w][4][id]);
- if(!weapons.length)return;
- weapons.sort((a,b)=>g.upgrade[b]-g.upgrade[a]);
- const routes=weapons.map(w=>{
-   const text=skillName(w)+' → '+weaponBook[w][4][id][0];
-   const maxed=g.upgrade[w]===WEAPON_MAX,ready=maxed&&rank===REQUIRED_RANK;
-   let status='';
-   if(rank>=REQUIRED_RANK){
-     status=maxed?(ready?'상자 진화':'진화 가능'):'무기 '+g.upgrade[w]+'/'+WEAPON_MAX;
-   }
-   return {text,status,ready};
- });
- const requirement=rank<REQUIRED_RANK?'무기 Lv.'+WEAPON_MAX+' + '+skillName(id)+' Lv.'+REQUIRED_RANK+' 필요':'';
- return {routes,requirement,ready:routes.some(route=>route.ready)};
-}
+// A weapon previews its matching passives. A passive previews the weapons in this run.
 function upgradeHint(id){
  const g=game;
  if(id.startsWith('ally-')){
@@ -6211,33 +6206,46 @@ function upgradeHint(id){
    const left=g.team.reduce((n,p)=>n+ALLY_MAX-p.lv,0)-1;
    return {ready:!left,text:pair.name+(left?' · '+left+'단계 남음':' · 연계기 해금')};
  }
- if(passiveBook[id])return passiveHint(id);
  const weapon=weaponBook[id];
- if(!weapon||g.evolved[id])return;
- const paths=g.passives.filter(p=>weapon[4][p]);
- if(!paths.length){
-   const possible=Object.keys(weapon[4]).filter(p=>!g.excluded.has(p)&&g.passives.length<PASSIVE_SLOTS);
-   return {text:possible.length?'진화 조건 · '+possible.map(skillName).join(' 또는 '):'진화 조합 없음'};
- }
- const p=paths.find(key=>g.upgrade[key]>=REQUIRED_RANK)||paths[0],name=weapon[4][p][0];
- const levels=WEAPON_MAX-g.upgrade[id]-1,ranks=Math.max(0,REQUIRED_RANK-g.upgrade[p]);
- if(!levels&&!ranks){
-   const more=paths.filter(key=>g.upgrade[key]>=REQUIRED_RANK).length-1;
-   return {ready:true,text:'상자 진화 해금 · '+name+(more?' 외 '+more:'')};
- }
- if(levels&&ranks)return {text:'진화 조건 · '+skillName(id)+' Lv.'+WEAPON_MAX+' + '+skillName(p)+' Lv.'+REQUIRED_RANK};
- return {text:name+' · '+(levels?'무기':skillName(p))+' '+(levels||ranks)+'단계 남음'};
+ let partners;
+ if(weapon&&!g.evolved[id]){
+   partners=g.passives.filter(p=>weapon[4][p]);
+   if(!partners.length&&g.passives.length<PASSIVE_SLOTS){
+     partners=Object.keys(weapon[4]).filter(p=>!g.excluded.has(p));
+   }
+ }else if(passiveBook[id]){
+   partners=g.weapons.filter(w=>!g.evolved[w]&&weaponBook[w][4][id]);
+ }else return;
+ if(!partners.length)return;
+ partners.sort((a,b)=>g.upgrade[b]-g.upgrade[a]);
+ const routes=partners.map(partner=>{
+   const [w,p]=weapon?[id,partner]:[partner,id];
+   const ready=weapon?g.upgrade[w]+1===WEAPON_MAX&&g.upgrade[p]>=REQUIRED_RANK:
+     g.upgrade[w]===WEAPON_MAX&&g.upgrade[p]+1===REQUIRED_RANK;
+   return {partner,ready,text:skillName(partner)+' → '+weaponBook[w][4][p][0]};
+ });
+ return {routes,ready:routes.some(row=>row.ready)};
 }
 function noteChoice(card,hint){
  if(!hint)return;
  card.classList.toggle('unlocks',!!hint.ready);
  const body=card.querySelector('span');
- const group=hint.routes?ui(body,'span','passiveRoutes'):body;
- for(const row of hint.routes||[hint]){
-   const line=ui(group,'span',row.ready?'pathHint unlock':'pathHint',row.text);
-   if(row.status)ui(line,'span','routeStatus',row.status);
+ if(!hint.routes){
+   ui(body,'span',hint.ready?'pathHint unlock':'pathHint',hint.text);
+   return;
  }
- if(hint.requirement)ui(group,'span','routeRequirement',hint.requirement);
+ const group=ui(body,'span','evolutionRoutes');
+ for(const {partner,text,ready} of hint.routes){
+   const line=ui(group,'span',ready?'recipe unlock':'recipe');
+   const icon=skillIcon(partner);
+   icon.setAttribute('aria-hidden','true');
+   line.append(icon,text);
+   if(ready){
+     const star=ui(line,'i','unlockStar');
+     star.setAttribute('role','img');
+     star.setAttribute('aria-label','상자 진화 해금');
+   }
+ }
 }
 function action(text,fn,disabled=false){
  const b=button(text,fn,'action');b.disabled=disabled;$('actions').append(b);return b;
