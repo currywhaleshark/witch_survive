@@ -41,6 +41,12 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
   });
   const haste='[data-skill=haste]';
   assert.match(await p.textContent(haste),/−5% → −10%.*개틀링 캐논/);
+  const routes=s=>p.locator('[data-skill='+s+'] .passiveRoutes .pathHint');
+  assert.equal(await routes('haste').count(),3);
+  assert.match(await routes('haste').first().textContent(),/산탄포 → 개틀링 캐논.*상자 진화/);
+  assert.match(await routes('haste').nth(1).textContent(),/자동포탑 → 군집 드론.*무기 3\/7/);
+  assert.match(await routes('haste').nth(2).textContent(),/유리 폭풍 → 광속 유리날/);
+  assert.equal(await p.locator(haste+' .pathHint.unlock').count(),1);
   assert.match(await p.textContent('[data-skill=ally-thread]'),/반사 시침.*해금/);
   assert.equal(await p.evaluate(()=>game.upgrade.haste),1);
   await layouts('draft');
@@ -52,7 +58,27 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
   assert.equal(await p.evaluate(()=>game.upgrade.haste),2);
   assert.equal(await p.evaluate(()=>upgradeHint('haste').ready),false);
   await p.evaluate(()=>{
-   start();
+   home();selectWitch('spore');start();
+   const g=game;g.level=29;
+   for(const [id,n] of Object.entries({spore:5,shear:7,flask:6,snare:5,duration:1})){
+    for(let k=0;k<n;k++)upgradeSkill(id);
+   }
+   showOffers(['duration','area','power']);
+  });
+  assert.match(await routes('duration').first().textContent(),/큰가위 베기 → 시침 가위/);
+  assert.match(await routes('area').first().textContent(),/큰가위 베기 → 원형 재단/);
+  assert.match(await p.textContent('[data-skill=area] .routeRequirement'),/무기 Lv.7 \+ 범위 Lv.2/);
+  await layouts('passive');
+  await p.evaluate(()=>{
+   game.evolved.shear='area';
+   upgradeSkill('flask');upgradeSkill('snare');upgradeSkill('snare');
+   showOffers(['duration','area','power']);
+  });
+  assert.equal(await routes('duration').count(),2);
+  assert.equal(await p.locator('[data-skill=duration] .pathHint.unlock').count(),2);
+  assert.doesNotMatch(await p.textContent('#options'),/큰가위 베기|시침 가위/);
+  await p.evaluate(()=>{
+   home();selectWitch('gear');start();
    for(let k=0;k<6;k++)upgradeSkill('gear');
    upgradeSkill('haste');
    openBox({type:'elite',x:0,y:0});openBox({type:'elite',x:0,y:0});tick(1/60);

@@ -119,7 +119,13 @@ const {pathToFileURL}=require('node:url');
        home();selectWitch(witches[id]?id:'gear');start();
        const g=game;g.immune=100;g.mobs=[];g.need=1e8;g.spawn=100;g.fire=100;
        for(let i=g.upgrade[id];i<7;i++)upgradeSkill(id);
-       upgradeSkill(passive);upgradeSkill(passive);
+       const route=book[0]+' → '+book[4][passive][0];
+       const hint=()=>upgradeHint(passive)?.routes.find(r=>r.text===route);
+       if(!hint()||hint().ready)throw Error('new passive '+route);
+       upgradeSkill(passive);
+       if(!hint()?.ready)throw Error('unlock preview '+route);
+       upgradeSkill(passive);
+       if(!hint()||hint().ready)throw Error('already unlocked '+route);
        const m=spawn(0,40);m.hp=m.max=100000;m.speed=0;
        g.drops=[{x:0,y:0,type:'elite'}];tick(1/60);
        const button=document.querySelector('[data-evolve="'+id+'-'+passive+'"]');
@@ -134,6 +140,7 @@ const {pathToFileURL}=require('node:url');
        }
        if(!(m.hp<initial&&Number.isFinite(m.hp)&&g.evolved[id]===passive&&state==='play'))throw Error('combat '+id+'-'+passive);
        if(!(g.damageBySkill.get(id+':'+passive)>0))throw Error('missing damage '+id+'-'+passive);
+       if(hint())throw Error('already evolved '+route);
        count++;
      }
    }

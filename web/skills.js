@@ -220,7 +220,24 @@ function describeCard(id){
  const effect=book[3]+' '+(n>1?amount(n-1)+' → ':'')+amount(n)+(id==='crit'?' · 피해 2배':'');
  return [book[0],tag,effect,skillIcon(id)];
 }
-// Preview the nearest recipe after this choice, without changing the run.
+// Show every matching weapon for a passive, with the closest evolutions first.
+function passiveHint(id){
+ const g=game,rank=g.upgrade[id]+1;
+ const weapons=g.weapons.filter(w=>!g.evolved[w]&&weaponBook[w][4][id]);
+ if(!weapons.length)return;
+ weapons.sort((a,b)=>g.upgrade[b]-g.upgrade[a]);
+ const routes=weapons.map(w=>{
+   const text=skillName(w)+' → '+weaponBook[w][4][id][0];
+   const maxed=g.upgrade[w]===WEAPON_MAX,ready=maxed&&rank===REQUIRED_RANK;
+   let status='';
+   if(rank>=REQUIRED_RANK){
+     status=maxed?(ready?'상자 진화':'진화 가능'):'무기 '+g.upgrade[w]+'/'+WEAPON_MAX;
+   }
+   return {text,status,ready};
+ });
+ const requirement=rank<REQUIRED_RANK?'무기 Lv.'+WEAPON_MAX+' + '+skillName(id)+' Lv.'+REQUIRED_RANK+' 필요':'';
+ return {routes,requirement,ready:routes.some(route=>route.ready)};
+}
 function upgradeHint(id){
  const g=game;
  if(id.startsWith('ally-')){
@@ -229,41 +246,33 @@ function upgradeHint(id){
    const left=g.team.reduce((n,p)=>n+ALLY_MAX-p.lv,0)-1;
    return {ready:!left,text:pair.name+(left?' · '+left+'단계 남음':' · 연계기 해금')};
  }
+ if(passiveBook[id])return passiveHint(id);
  const weapon=weaponBook[id];
- if(!weapon&&!passiveBook[id])return;
- const paths=[];
- for(const w of weapon?[id]:g.weapons){
-   if(g.evolved[w])continue;
-   const recipes=weaponBook[w][4];
-   const partners=weapon?g.passives:[id];
-   for(const p of partners){
-     if(!recipes[p])continue;
-     const [name]=recipes[p];
-     const wl=g.upgrade[w]+Number(w===id),pl=g.upgrade[p]+Number(p===id);
-     const levels=WEAPON_MAX-wl,ranks=Math.max(0,REQUIRED_RANK-pl);
-     paths.push({left:levels+ranks,name,w,p,levels,ranks});
-   }
- }
+ if(!weapon||g.evolved[id])return;
+ const paths=g.passives.filter(p=>weapon[4][p]);
  if(!paths.length){
-   if(!weapon)return;
    const possible=Object.keys(weapon[4]).filter(p=>!g.excluded.has(p)&&g.passives.length<PASSIVE_SLOTS);
    return {text:possible.length?'진화 조건 · '+possible.map(skillName).join(' 또는 '):'진화 조합 없음'};
  }
- paths.sort((a,b)=>a.left-b.left);
- const {left,name,w,p,levels,ranks}=paths[0];
- if(!left){
-   const ready=!!weapon||g.upgrade[id]<REQUIRED_RANK;
-   const more=paths.filter(path=>!path.left).length-1;
-   return {ready,text:(ready?'상자 진화 해금':'진화 가능')+' · '+name+(more?' 외 '+more:'')};
+ const p=paths.find(key=>g.upgrade[key]>=REQUIRED_RANK)||paths[0],name=weapon[4][p][0];
+ const levels=WEAPON_MAX-g.upgrade[id]-1,ranks=Math.max(0,REQUIRED_RANK-g.upgrade[p]);
+ if(!levels&&!ranks){
+   const more=paths.filter(key=>g.upgrade[key]>=REQUIRED_RANK).length-1;
+   return {ready:true,text:'상자 진화 해금 · '+name+(more?' 외 '+more:'')};
  }
- if(levels&&ranks)return {text:'진화 조건 · '+skillName(w)+' Lv.'+WEAPON_MAX+' + '+skillName(p)+' Lv.'+REQUIRED_RANK};
- const need=levels?(weapon?'무기':skillName(w)):skillName(p);
- return {text:name+' · '+need+' '+left+'단계 남음'};
+ if(levels&&ranks)return {text:'진화 조건 · '+skillName(id)+' Lv.'+WEAPON_MAX+' + '+skillName(p)+' Lv.'+REQUIRED_RANK};
+ return {text:name+' · '+(levels?'무기':skillName(p))+' '+(levels||ranks)+'단계 남음'};
 }
 function noteChoice(card,hint){
  if(!hint)return;
  card.classList.toggle('unlocks',!!hint.ready);
- ui(card.querySelector('span'),'span','pathHint',hint.text);
+ const body=card.querySelector('span');
+ const group=hint.routes?ui(body,'span','passiveRoutes'):body;
+ for(const row of hint.routes||[hint]){
+   const line=ui(group,'span',row.ready?'pathHint unlock':'pathHint',row.text);
+   if(row.status)ui(line,'span','routeStatus',row.status);
+ }
+ if(hint.requirement)ui(group,'span','routeRequirement',hint.requirement);
 }
 function action(text,fn,disabled=false){
  const b=button(text,fn,'action');b.disabled=disabled;$('actions').append(b);return b;
