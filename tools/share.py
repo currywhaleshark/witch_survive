@@ -17,7 +17,7 @@ def build(output=None):
     for file in scripts[:-1]:
         html=html.replace(f'<script src="{file}"></script>','')
     table={f.name:data(f.name) for f in web.iterdir() if f.suffix in ['.webp','.png','.jpg'] and "'"+f.name+"'" in js}
-    for name in ('audio/night.mp3','audio/boss.mp3','audio/spells.mp3','audio/original.mp3','audio/voices.mp3','audio/toss.wav','audio/smash.wav'):
+    for name in ('audio/night.mp3','audio/boss.mp3','audio/spells.mp3','audio/original.mp3','audio/voices.mp3','audio/toss.wav','audio/smash.wav','audio/xp.wav'):
         table[name]=data(name)
     js=js.replace('im.src=src','im.src=assets[src]')
     # Serve the same offline renderer from web/index.html and the standalone game.

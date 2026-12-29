@@ -2,7 +2,7 @@
 // Each cue has relative gain, retrigger gap, then [offset, duration] takes.
 const soundCuts={
  ...originalEffects,
- xp:[.37,.20,[[7.292,.163]]],
+ xp:[.37,.20,[[0,.6065]]],
  evolve:[.68,.8,[[11.159,1.87]]],
  win:[.86,1.5,[[14.999,1.75]]],
  loss:[.61,1.5,[[16.869,1.852]]],
@@ -13,7 +13,7 @@ const soundtrack=(()=>{
  let ctx,master,music,fx,otherFx,speech,current,pickupVoice,started=false;
  let line=null,pending=null;
  const tracks={},lastCue={},takeIndex={},voices=new Set();
- const separate=new Set(['toss','smash']);
+ const separate=new Set(['xp','toss','smash']);
  const alerts=new Set(['hurt','rush','iron','chalk','warn','danger','hiss','elite','sluice','boiler','vault','windup']);
  const priority=new Set([...alerts,'box','royal','level','evolve','win','loss','select','heal','drop','magnet']);
  const impacts=new Set(['hit','break','snipHit','glassHit','seedHit']);
@@ -161,7 +161,7 @@ const soundtrack=(()=>{
    const [level,gap,takes]=soundCuts[name];
    const now=ctx.currentTime;
    if(now-lastCue[name]<gap)return;
-   // XP has its own voice. Its minimum gap is longer than the sample.
+   // XP has its own voice, even when all regular effects are busy.
    const pickup=name==='xp';
    if(!pickup&&voices.size>=(priority.has(name)?10:name==='crit'||name==='smash'?8:6))return;
    const impact=impacts.has(name);
@@ -172,6 +172,12 @@ const soundtrack=(()=>{
    if(!pickup)lastOther=now;
    const startTime=pickup?Math.max(now,lastOther+.034):now;
    if(pickup){
+     // Let a single chime ring out. Fade its tail when the next star sounds.
+     if(pickupVoice){
+       pickupVoice.volume.cancelScheduledValues(startTime);
+       pickupVoice.volume.setTargetAtTime(0,startTime,.003);
+       pickupVoice.source.stop(startTime+.015);
+     }
      pickupStep=now-lastCue.xp<.65?Math.min(4,pickupStep+1):0;
      // Make room for the pop without ducking music, damage or warning cues.
      const gain=otherFx.gain;
@@ -196,10 +202,10 @@ const soundtrack=(()=>{
    gain.gain.setValueAtTime(level*amount,end-.018);
    gain.gain.linearRampToValueAtTime(0,end);
    source.connect(gain);gain.connect(pickup||alerts.has(name)?fx:otherFx);
-   if(pickup)pickupVoice=source;
+   if(pickup)pickupVoice={source,volume:gain.gain};
    else voices.add(source);
    source.onended=()=>{
-     if(pickupVoice===source)pickupVoice=null;
+     if(pickupVoice?.source===source)pickupVoice=null;
      voices.delete(source);source.disconnect();gain.disconnect();
    };
    source.start(startTime,offset);source.stop(end);
@@ -246,7 +252,7 @@ const soundtrack=(()=>{
      if(!ctx)return;
      if(document.hidden){
        sync();
-       pickupVoice?.stop();
+       pickupVoice?.source.stop();
        for(const source of voices)source.stop();
        ctx.suspend().catch(()=>{});
      }

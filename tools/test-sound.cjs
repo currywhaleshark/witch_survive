@@ -55,12 +55,12 @@ const fs=require('node:fs');
    assert.deepEqual(await page.evaluate(()=>[$('musicVolume').value,$('fxVolume').value]),['46','74']);
    await page.tap('#start');
    await page.waitForFunction(()=>audit.starts.some(e=>matchesLine(e,'kang')));
-   await page.waitForFunction(()=>audit.files.length===7&&peak()>.001);
+   await page.waitForFunction(()=>audit.files.length===8&&peak()>.001);
    await page.tap('#dispatch');
    await page.evaluate(()=>{game.need=1e6;game.immune=1e6});
-   await page.waitForFunction(()=>audit.files.length===7&&audit.ctx.state==='running'&&peak()>.001,null,{timeout:15000});
+   await page.waitForFunction(()=>audit.files.length===8&&audit.ctx.state==='running'&&peak()>.001,null,{timeout:15000});
    const sizes=await page.evaluate(()=>audit.files.sort((a,b)=>a-b));
-   assert.ok(sizes.every((s,i)=>Math.abs(s-[.42,.43,19.321,44,109.99,148.01,148.254][i])<.08));
+   assert.ok(sizes.every((s,i)=>Math.abs(s-[.42,.43,.6065,19.321,44,109.99,148.01,148.254][i])<.08));
    await page.waitForFunction(()=>audit.starts.some(x=>!x.loop));
    await page.waitForTimeout(2600);
    await page.evaluate(()=>{game.t=240;game.team=[{id:'thread',lv:1,cool:2,volleys:0},{id:'glass',lv:1,cool:1}];startBoss(bosses[0])});
@@ -113,7 +113,7 @@ const fs=require('node:fs');
    await page.tap('#pause');await page.tap('#settings');
    assert.deepEqual(await page.evaluate(()=>[$('musicVolume').value,$('fxVolume').value,$('voiceVolume').value]),['39','0','37']);
    await page.tap('#muteAll');
-   await page.waitForFunction(()=>audit.files.length===7&&peak()>.002);
+   await page.waitForFunction(()=>audit.files.length===8&&peak()>.002);
    await page.setViewportSize({width:320,height:568});
    await page.screenshot({path:'check/sound-settings-small.png',animations:'disabled'});
    await page.tap('#settingsPanel .primary');
@@ -147,13 +147,15 @@ const fs=require('node:fs');
      for(let i=0;i<250;i++)sfx('xp');
      const events=audit.starts.slice(n);
      return game.xp>0&&events.length===2&&matchesCue(events[0],'crit')&&
-       matchesCue(events[1],'xp')&&events[1].pitch===1;
+       matchesCue(events[1],'xp')&&Math.abs(events[1].length-.6065)<.001&&events[1].pitch===1;
    }));
    await page.waitForTimeout(250);
    assert.ok(await page.evaluate(()=>{
      sfx('xp');
      return audit.starts.at(-1).pitch>1;
    }));
+   await page.waitForTimeout(100);
+   assert.equal(await page.evaluate(()=>[...audit.active].filter(s=>Math.abs(s.buffer.duration-.6065)<.001).length),1);
    // Fill all ten regular voices, then collect XP during the same volley.
    await page.waitForFunction(()=>!audit.active.size);
    assert.ok(await page.evaluate(()=>{
