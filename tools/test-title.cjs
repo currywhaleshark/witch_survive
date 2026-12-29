@@ -19,6 +19,11 @@ const fs=require('node:fs');
    await p.waitForSelector('#start:enabled');
    await p.evaluate(async()=>{sound=false;await document.fonts.ready});
    assert.ok(await p.evaluate(()=>document.fonts.check('700 22px Duty')&&document.querySelectorAll('#art img').length===4));
+   if(file==='web/index.html'){
+    await p.evaluate(()=>{start();pause()});
+    const paper=await p.locator('.runStats').evaluate(el=>getComputedStyle(el).backgroundImage);
+    assert.ok(paper.includes(new URL('paper.webp',p.url()).href),paper);
+   }
   }
   for(const [id,name] of Object.entries({gear:'유진',glass:'지은',thread:'민지',spore:'수진'})){
    await p.tap('#pick-'+id);
