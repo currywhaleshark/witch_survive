@@ -1,14 +1,15 @@
 'use strict';
 // Keep the existing save key so a previous purse and engraving ranks survive.
 const SAVE_KEY='nightMarket.engraving.v1';
+// Key, name, effect, icon, step, unit, starting value (before engraving).
 const engravings=[
- ['power','마력','모든 공격 피해 +10%',0],
- ['life','생명','최대 체력 +12',13],
- ['guard','수호','받는 피해 −5%',4],
- ['speed','속사','기본 공격 간격 −4%',9],
- ['pull','인력','별과 각인전 수집 반경 +12',2],
- ['reroll','재추첨','한 판에 새로고침 +1회',8],
- ['banish','봉인','한 판에 새 기술 제외 +1회',7]
+ ['power','마력','공격 피해',0,10,'%'],
+ ['life','생명','최대 체력',13,12,''],
+ ['guard','수호','받는 피해',4,-5,'%'],
+ ['speed','속사','공격 간격',9,-4,'%'],
+ ['pull','인력','수집 반경',2,12,''],
+ ['reroll','재추첨','한 판에',8,1,'회',2],
+ ['banish','봉인','새 기술 제외',7,1,'회']
 ];
 const prices=[18,42,85,145,225];
 const profile={coins:0};
@@ -28,28 +29,84 @@ function saveProfile(){
 function bankCoins(n){
  game.coins+=n;profile.coins+=n;saveProfile();
 }
-function shop(){renderShop('')}
-function renderShop(purchase){
- const desk=openOffice('mare',purchase||'한 번 새기면 네 명 모두에게 적용돼.',purchase?'stamp':'mare');
- section(desk,'각인 대장','단계당 효과');
- const rows=ui(desk,'div','engravingList');
- for(const [key,name,desc,tile] of engravings){
-   const rank=profile[key],price=prices[rank];
-   const buy=press(rows,'engraving','',()=>{
-     if(!desk.contains(buy)||state!=='office'||profile[key]!==rank||price==null||profile.coins<price)return;
-     profile.coins-=price;profile[key]++;saveProfile();wakeAudio();sfx('engrave');
-     renderShop(name+' '+profile[key]+'단계 각인 완료.');
-     desk.querySelector('[data-key="'+key+'"]').scrollIntoView({block:'nearest'});
-   },price==null||profile.coins<price);
-   buy.dataset.key=key;
-   const art=document.createElement('canvas');art.width=art.height=64;
-   art.getContext('2d').drawImage(img.abilities,tile%4*64,Math.floor(tile/4)*64,64,64,0,0,64,64);
-   buy.append(art);
-   const dots=prices.map((_,n)=>'<i class="'+(n<rank?'lit':'')+'"></i>').join('');
-   buy.insertAdjacentHTML('beforeend','<span><b>'+name+'</b><em class="ranks">'+dots+'</em><small>'+desc+'</small></span>'+
-      '<span class="price '+(price?'money':'')+'">'+(price||'최대')+'</span>');
-   buy.setAttribute('aria-label',name+' '+rank+'단계, '+desc+(price?', 각인전 '+price:' 최대'));
+function mareLine(purchased){
+ const remaining=engravings.filter(([key])=>profile[key]<prices.length);
+ if(!remaining.length)return '됐다, 마지막 칸까지 다 찍었다. 이젠 너희 넷 다 무사히 돌아오기만 해.';
+ if(!purchased){
+   const needed=Math.min(...remaining.map(([key])=>prices[profile[key]]))-profile.coins;
+   if(needed>0)return '각인전이 '+needed+'개 모자라네. 율무차나 한 잔 하고 가라. 특별 봉사반은 공짜야.';
+   return '뭐 하러 넷이 다 줄을 서냐? 도장 한 번이면 다음 당직부터 다 같이 쓸 수 있어.';
  }
+ const [key,name,,,,,base=0]=purchased,rank=profile[key];
+ if(rank===prices.length)return name+' 각인은 여기까지야. 빈칸이 있어야 나도 도장을 더 찍어 주지.';
+ const remarks={
+   power:'힘 좀 붙었다고 혼자 앞장서진 마라.',
+   life:'체력 좀 늘었다고 밤새울 생각은 말고.',
+   guard:'그래도 바닥이 번쩍이면 일단 피해라.',
+   speed:'내 도장 찍는 손도 좀 빨라지면 좋겠네.',
+   pull:'이제 별이랑 각인전 줍겠다고 멀리 갈 일은 좀 줄겠네.',
+   reroll:'영 마음에 안 들면 다시 골라. 한 판에 '+(base+rank)+'번이야.',
+   banish:'안 배울 기술은 미리 줄 그어 둬. 두 번 들춰 보지 말고.'
+ };
+ return name+' '+rank+'단계, 찍었다. '+remarks[key];
+}
+function shop(){
+ const desk=openOffice('mare',mareLine());
+ const cards=engravings.map(entry=>{
+   const [key,name,,tile]=entry;
+   const buy=press(desk,'engraving bookPage','',()=>{
+     const price=prices[profile[key]];
+     if(state!=='office'||!desk.contains(buy)||price==null||profile.coins<price)return;
+     profile.coins-=price;profile[key]++;saveProfile();wakeAudio();sfx('engrave');
+     if(!saved&&!desk.querySelector('.notice'))ui(desk,'p','notice','저장 불가 · 이 창에서만 유지');
+     $('balance').textContent=profile.coins;
+     $('speech').textContent=mareLine(entry);
+     showClerk('mare','stamp');
+     refresh(key);
+   });
+   buy.dataset.key=key;
+   buy.onkeydown=e=>{if(e.key==='Enter'&&e.repeat)e.preventDefault()};
+   const art=ui(buy,'canvas');art.width=art.height=64;
+   art.getContext('2d').drawImage(img.abilities,tile%4*64,Math.floor(tile/4)*64,64,64,0,0,64,64);
+   const info=ui(buy,'span','engravingInfo');
+   const line=ui(info,'b','',name);
+   const ranks=ui(line,'span','ranks');
+   for(const _ of prices)ui(ranks,'i');
+   const effect=ui(info,'small'),cost=ui(buy,'span','price');
+   return {entry,buy,ranks,effect,cost};
+ });
+ // Keep the controls mounted while the new balance changes affordability across the book.
+ function refresh(purchased){
+   for(const {entry,buy,ranks,effect,cost} of cards){
+     const [key,name,label,,step,unit,base=0]=entry;
+     const rank=profile[key],price=prices[rank],max=price==null;
+     const value=n=>{
+       const v=base+n*step;
+       return (v<0?'−':step>0&&unit!=='회'?'+':'')+Math.abs(v)+unit;
+     };
+     buy.disabled=max||profile.coins<price;
+     buy.classList.toggle('complete',max);
+     buy.classList.toggle('justBought',key===purchased);
+     for(const [i,dot] of [...ranks.children].entries()){
+       dot.classList.toggle('lit',i<rank);
+       dot.classList.toggle('fresh',key===purchased&&i===rank-1);
+     }
+     effect.replaceChildren();
+     if(key==='speed')ui(effect,'span','basicAttack','기본 ');
+     effect.append(label+' '+value(rank));
+     if(!max)ui(effect,'strong','',' → '+value(rank+1));
+     cost.replaceChildren();
+     if(max){
+       ui(cost,'i','seal');cost.append('최대');
+     }else{
+       ui(cost,'span','money',price);
+       if(buy.disabled&&profile.coins)ui(cost,'small','',(price-profile.coins)+' 부족');
+     }
+     const status=max?'최대 단계':'각인전 '+price+'개'+(buy.disabled?', '+(price-profile.coins)+'개 부족':'');
+     buy.setAttribute('aria-label',name+' '+rank+'단계, '+effect.textContent+', '+status);
+   }
+ }
+ refresh();
 }
 function home(){game=null;switchTo('title');selectWitch(selected);$('wallet').textContent=profile.coins}
 function runBonuses(){

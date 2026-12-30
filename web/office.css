@@ -65,11 +65,6 @@
 .textAction{font-size:13px;color:var(--red);padding:9px}
 #desk p{font-size:clamp(13px,3.7cqw,16px);line-height:1.55;color:var(--ink)}
 #desk .notice{padding:1.6cqh 0;text-align:center;color:var(--red)}
-.sectionTitle{font:700 clamp(15px,4.25cqw,21px) var(--serif);display:flex;align-items:center;gap:9px;margin:2.3cqh 0 1.35cqh;color:var(--ink)}
-.sectionTitle:first-child{margin-top:0}
-.sectionTitle:after{content:"";height:1px;background:var(--rule);flex:1}
-.sectionTitle span{order:1;color:var(--muted);font:700 clamp(12px,3.3cqw,16px) var(--serif)}
-.sectionTitle button{order:2;padding:2px 3px}
 
 /* Shared spellbook counters. */
 #office.bookOffice{
@@ -229,7 +224,7 @@
 .lootRow strong{flex:none;font-size:12px;color:var(--cyan)}
 
 #desk .lootIcon{background:radial-gradient(ellipse at bottom,color-mix(in srgb,var(--quality) 25%,#19150f),#221c19 88%);border-radius:3px;box-shadow:inset 0 0 0 1px #3d2f23}
-#desk .lootRow,.engraving{
+#desk .lootRow{
  display:flex;align-items:center;gap:2.4cqw;text-align:left;width:100%;margin:0;
  background:none;box-shadow:none;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:1.05cqh .6cqw;
 }
@@ -237,18 +232,8 @@
 #desk .lootRow:disabled{opacity:.69}
 #desk .lootInfo{min-width:0;overflow-wrap:anywhere}
 #desk .lootInfo em{font-size:clamp(11px,3.15cqw,15px)}
-#desk .lootInfo small,.engraving small{display:block;color:var(--muted);font-size:clamp(12px,3.4cqw,16px);font-weight:500;margin-top:3px;line-height:1.42}
+#desk .lootInfo small{display:block;color:var(--muted);font-size:clamp(12px,3.4cqw,16px);font-weight:500;margin-top:3px;line-height:1.42}
 #desk .lootRow strong{font-size:clamp(11px,3.1cqw,15px);color:var(--red)}
-.engraving{min-height:clamp(55px,7.7cqh,83px)}
-.engraving:disabled{opacity:1}
-.engraving canvas{width:clamp(36px,11cqw,54px);height:auto;border-radius:3px;background:#17201c}
-.engraving span:first-of-type{flex:1}
-.engraving b{font:700 clamp(15px,4.3cqw,20px) var(--serif)}
-.engraving .price{display:flex;justify-content:center;align-items:center;min-width:17cqw;min-height:36px;background:var(--red);color:#fff2d6!important;box-shadow:inset 0 0 0 2px var(--red),inset 0 0 0 3px #e9cca399}
-.engraving:disabled .price{color:var(--muted)!important;background:#a1824c20;box-shadow:inset 0 0 0 1px var(--rule)}
-.ranks{display:inline-flex;gap:4px;margin-left:9px;vertical-align:middle}
-.ranks i{width:7px;height:7px;transform:rotate(45deg);border:1px solid #8b775c}
-.ranks .lit{background:var(--red);border-color:var(--red)}
 @media(hover:hover){
  #desk button:enabled:hover{filter:brightness(1.08)}
  #desk .goldAction:enabled:hover,#desk button[aria-pressed=true]:hover{background-color:var(--red)}
@@ -264,20 +249,14 @@
  #staff{min-height:clamp(100px,18cqh,130px);padding-block:9px}
  #speech{font-size:13px;line-height:1.4;margin-top:5px}
  #desk{padding-block:10px}
- .sectionTitle{margin:9px 0}
  .crew{margin-bottom:9px}
  .crew button{min-height:40px}
- .engraving{min-height:50px;padding-block:5px}
- .engraving canvas{width:35px}
- .engraving small{font-size:12px;margin:0}
 }
 @media(max-height:600px){
  #staff{min-height:92px}
  #speech{font-size:12px}
  #desk{padding-block:7px}
  .crew button{min-height:37px}
- .engraving{min-height:44px;padding-block:2px}
- .engraving b{font-size:14px}
 }
 @media(max-aspect-ratio:1/2){
  #staff{min-height:43cqw}
@@ -817,4 +796,83 @@
  .tunedPiece b{font-size:12px}
  .tunedPiece small{font-size:11px}
  .tuneSkill b{font-size:12px;gap:3px;letter-spacing:-.04em;min-width:0}
+}
+
+/* Mare's seven entries share the parchment and seal used in the battle book. */
+#office[data-staff=mare]{--gap:clamp(4px,.9cqh - var(--safe)*.035,11px)}
+#office[data-staff=mare] #desk{flex:1 0 0;min-height:min-content}
+#desk .engraving{
+ flex:1 0 44px;min-height:44px;display:flex;text-align:left;width:100%;
+ padding:0 3.6cqw 0 4.1cqw;gap:3.2cqw;container:entry / size;
+}
+#desk .engraving:focus-visible{outline:2px solid var(--red);outline-offset:-6px}
+#desk .engraving.justBought:before{border-color:#b25727}
+.engraving canvas{
+ width:clamp(29px,min(14cqw,67cqh),64px);height:auto;aspect-ratio:1;flex:none;
+ border:1.5px solid #ffe6a3;border-radius:50%;padding:1.25cqw;
+ background:radial-gradient(ellipse at bottom,#214d46,#11151c 83%);
+ box-shadow:0 0 0 1px #653813,0 0 0 3px #f7d79a,0 0 0 4px #8d5d2e9c,0 3px 6px #72442154;
+}
+.engravingInfo{flex:1;min-width:0}
+.engravingInfo b{
+ display:flex;align-items:center;gap:3.6cqw;
+ font:700 clamp(14px,min(5.55cqw,30cqh),24px)/1.15 var(--serif);
+}
+.ranks{display:flex;gap:clamp(5px,1.65cqw,8px)}
+.ranks i{
+ width:clamp(7px,2.45cqw,11px);aspect-ratio:1;rotate:45deg;
+ border:1px solid #8c6d46;background:#fff9dc9c;
+}
+.ranks .lit{background:var(--red);border-color:#8e3521}
+.engravingInfo small{
+ display:block;margin-top:clamp(2px,6cqh,7px);color:#4a3528;letter-spacing:-.025em;
+ font:600 clamp(12px,4.1cqw,18px)/1.24 Arial,"Malgun Gothic",sans-serif;white-space:nowrap;
+}
+.engravingInfo strong{color:#105748}
+.engraving .price{
+ flex:none;display:flex;align-items:center;justify-content:center;gap:1.25cqw;
+ width:clamp(58px,21cqw,93px);height:clamp(34px,69cqh,56px);border-radius:3px;
+ background:var(--ribbon);color:#fff2cc;box-shadow:inset 0 0 0 1px #6a291b,inset 0 0 0 3px #a74124,inset 0 0 0 4px #f4c777b0;
+}
+#desk .engraving .money{font-size:clamp(14px,5cqw,22px);gap:1cqw}
+.engraving .money:before{width:1.17em;height:1.17em}
+.engraving:disabled:not(.complete) .price{
+ flex-direction:column;gap:1px;background:#c4a16c29;color:#62472d;
+ box-shadow:inset 0 0 0 1px #a576436b;
+}
+#desk .engraving:disabled .money{font-size:clamp(13px,4.5cqw,19px)}
+.engraving .price small{font:600 clamp(11px,3.4cqw,15px)/1.15 "Malgun Gothic",sans-serif}
+.engraving.complete .price{color:#912b1c;background:none;box-shadow:none;font:700 clamp(12px,3.85cqw,18px) var(--serif)}
+.engraving .seal{width:min(11cqw,60cqh);margin:0}
+@media(prefers-reduced-motion:no-preference){
+ .engraving.justBought .seal{animation:stampReport .31s backwards}
+ .ranks .fresh{animation:pressInk .26s ease-out}
+ @keyframes pressInk{from{scale:2.1;opacity:.12}70%{scale:.85}}
+}
+@media(max-height:600px){
+ #office[data-staff=mare] #desk{padding-block:7px}
+ #office[data-staff=mare] #staff{min-height:80px}
+}
+@media(max-height:510px) and (min-width:550px){
+ #office[data-staff=mare] #officeScroll{
+  grid-template-areas:none;grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:minmax(66px,1fr) repeat(3,minmax(44px,1fr));grid-auto-flow:column;
+  gap:var(--gap) 8px;
+ }
+ #office[data-staff=mare] #staff{
+  grid-area:auto;min-height:0;padding:1px 4% 1px 24%;
+  background-size:auto,100% 504%;
+ }
+ #office[data-staff=mare] #staff img{width:min(29%,23cqh);top:0;left:10%}
+ #office[data-staff=mare] #staffName{font-size:14px;line-height:1.1}
+ #office[data-staff=mare] #speech{line-height:1.28;margin-top:2px;font-size:clamp(12px,1.68vw,14px)}
+ #desk .engraving{padding-inline:12px 10px;gap:8px}
+}
+@container entry (width < 285px){
+ .engravingInfo .basicAttack{display:none}
+}
+@container entry (width < 265px){
+ .engravingInfo small{letter-spacing:-.05em}
+ .engraving canvas{width:29px}
+ .engraving .price{width:54px}
 }

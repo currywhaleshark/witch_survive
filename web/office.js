@@ -22,11 +22,6 @@ function press(parent,cls,text,act,disabled=false){
  b.disabled=disabled;b.onclick=act;
  return b;
 }
-function section(parent,left,right){
- const header=ui(parent,'h3','sectionTitle',left);
- if(right)ui(header,'span','',right);
- return header;
-}
 function pieceText(id){return namePieces[id].name+' · '+pieceEffect(id).label}
 function socketLine(skill){
  const id=profile.campaign.sockets[skill];
@@ -72,19 +67,23 @@ function initOffice(){
    b.onclick=links[id];b.disabled=false;
  }
 }
-function openOffice(id,line,portrait=id){
+function showClerk(id,portrait=id){
+ const current=$('staff').querySelector('img');
+ if(current?.src===img[portrait].src)return;
+ current?.remove();
+ const face=img[portrait].cloneNode();
+ face.alt=id!=='mare'?offices[id][0]:portrait==='stamp'?'도장을 찍는 마레':'커피를 든 마레';
+ $('staff').prepend(face);
+}
+function openOffice(id,line){
  const entering=state!=='office'||$('office').dataset.staff!==id;
  if(state!=='office'){game=null;switchTo('office')}
  $('office').dataset.staff=id;
- $('office').classList.toggle('bookOffice',id!=='mare');
  if(entering)soundtrack.greet(id);
  const [name,title]=offices[id];
  $('officeTitle').textContent=title;
  $('balance').textContent=profile.coins;
- $('staff').querySelector('img')?.remove();
- const face=img[portrait].cloneNode();
- face.alt=id!=='mare'?name:portrait==='stamp'?'도장을 찍는 마레':'커피를 든 마레';
- $('staff').prepend(face);$('staffName').textContent=name;
+ showClerk(id);$('staffName').textContent=name;
  $('speech').textContent=line;
  for(const b of $('counters').children)b.setAttribute('aria-pressed',b.dataset.staff===id);
  $('officeScroll').scrollTop=0;

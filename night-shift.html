@@ -291,11 +291,6 @@ p b{color:var(--cyan)}
 .textAction{font-size:13px;color:var(--red);padding:9px}
 #desk p{font-size:clamp(13px,3.7cqw,16px);line-height:1.55;color:var(--ink)}
 #desk .notice{padding:1.6cqh 0;text-align:center;color:var(--red)}
-.sectionTitle{font:700 clamp(15px,4.25cqw,21px) var(--serif);display:flex;align-items:center;gap:9px;margin:2.3cqh 0 1.35cqh;color:var(--ink)}
-.sectionTitle:first-child{margin-top:0}
-.sectionTitle:after{content:"";height:1px;background:var(--rule);flex:1}
-.sectionTitle span{order:1;color:var(--muted);font:700 clamp(12px,3.3cqw,16px) var(--serif)}
-.sectionTitle button{order:2;padding:2px 3px}
 
 /* Shared spellbook counters. */
 #office.bookOffice{
@@ -455,7 +450,7 @@ p b{color:var(--cyan)}
 .lootRow strong{flex:none;font-size:12px;color:var(--cyan)}
 
 #desk .lootIcon{background:radial-gradient(ellipse at bottom,color-mix(in srgb,var(--quality) 25%,#19150f),#221c19 88%);border-radius:3px;box-shadow:inset 0 0 0 1px #3d2f23}
-#desk .lootRow,.engraving{
+#desk .lootRow{
  display:flex;align-items:center;gap:2.4cqw;text-align:left;width:100%;margin:0;
  background:none;box-shadow:none;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:1.05cqh .6cqw;
 }
@@ -463,18 +458,8 @@ p b{color:var(--cyan)}
 #desk .lootRow:disabled{opacity:.69}
 #desk .lootInfo{min-width:0;overflow-wrap:anywhere}
 #desk .lootInfo em{font-size:clamp(11px,3.15cqw,15px)}
-#desk .lootInfo small,.engraving small{display:block;color:var(--muted);font-size:clamp(12px,3.4cqw,16px);font-weight:500;margin-top:3px;line-height:1.42}
+#desk .lootInfo small{display:block;color:var(--muted);font-size:clamp(12px,3.4cqw,16px);font-weight:500;margin-top:3px;line-height:1.42}
 #desk .lootRow strong{font-size:clamp(11px,3.1cqw,15px);color:var(--red)}
-.engraving{min-height:clamp(55px,7.7cqh,83px)}
-.engraving:disabled{opacity:1}
-.engraving canvas{width:clamp(36px,11cqw,54px);height:auto;border-radius:3px;background:#17201c}
-.engraving span:first-of-type{flex:1}
-.engraving b{font:700 clamp(15px,4.3cqw,20px) var(--serif)}
-.engraving .price{display:flex;justify-content:center;align-items:center;min-width:17cqw;min-height:36px;background:var(--red);color:#fff2d6!important;box-shadow:inset 0 0 0 2px var(--red),inset 0 0 0 3px #e9cca399}
-.engraving:disabled .price{color:var(--muted)!important;background:#a1824c20;box-shadow:inset 0 0 0 1px var(--rule)}
-.ranks{display:inline-flex;gap:4px;margin-left:9px;vertical-align:middle}
-.ranks i{width:7px;height:7px;transform:rotate(45deg);border:1px solid #8b775c}
-.ranks .lit{background:var(--red);border-color:var(--red)}
 @media(hover:hover){
  #desk button:enabled:hover{filter:brightness(1.08)}
  #desk .goldAction:enabled:hover,#desk button[aria-pressed=true]:hover{background-color:var(--red)}
@@ -490,20 +475,14 @@ p b{color:var(--cyan)}
  #staff{min-height:clamp(100px,18cqh,130px);padding-block:9px}
  #speech{font-size:13px;line-height:1.4;margin-top:5px}
  #desk{padding-block:10px}
- .sectionTitle{margin:9px 0}
  .crew{margin-bottom:9px}
  .crew button{min-height:40px}
- .engraving{min-height:50px;padding-block:5px}
- .engraving canvas{width:35px}
- .engraving small{font-size:12px;margin:0}
 }
 @media(max-height:600px){
  #staff{min-height:92px}
  #speech{font-size:12px}
  #desk{padding-block:7px}
  .crew button{min-height:37px}
- .engraving{min-height:44px;padding-block:2px}
- .engraving b{font-size:14px}
 }
 @media(max-aspect-ratio:1/2){
  #staff{min-height:43cqw}
@@ -1043,6 +1022,85 @@ p b{color:var(--cyan)}
  .tunedPiece b{font-size:12px}
  .tunedPiece small{font-size:11px}
  .tuneSkill b{font-size:12px;gap:3px;letter-spacing:-.04em;min-width:0}
+}
+
+/* Mare's seven entries share the parchment and seal used in the battle book. */
+#office[data-staff=mare]{--gap:clamp(4px,.9cqh - var(--safe)*.035,11px)}
+#office[data-staff=mare] #desk{flex:1 0 0;min-height:min-content}
+#desk .engraving{
+ flex:1 0 44px;min-height:44px;display:flex;text-align:left;width:100%;
+ padding:0 3.6cqw 0 4.1cqw;gap:3.2cqw;container:entry / size;
+}
+#desk .engraving:focus-visible{outline:2px solid var(--red);outline-offset:-6px}
+#desk .engraving.justBought:before{border-color:#b25727}
+.engraving canvas{
+ width:clamp(29px,min(14cqw,67cqh),64px);height:auto;aspect-ratio:1;flex:none;
+ border:1.5px solid #ffe6a3;border-radius:50%;padding:1.25cqw;
+ background:radial-gradient(ellipse at bottom,#214d46,#11151c 83%);
+ box-shadow:0 0 0 1px #653813,0 0 0 3px #f7d79a,0 0 0 4px #8d5d2e9c,0 3px 6px #72442154;
+}
+.engravingInfo{flex:1;min-width:0}
+.engravingInfo b{
+ display:flex;align-items:center;gap:3.6cqw;
+ font:700 clamp(14px,min(5.55cqw,30cqh),24px)/1.15 var(--serif);
+}
+.ranks{display:flex;gap:clamp(5px,1.65cqw,8px)}
+.ranks i{
+ width:clamp(7px,2.45cqw,11px);aspect-ratio:1;rotate:45deg;
+ border:1px solid #8c6d46;background:#fff9dc9c;
+}
+.ranks .lit{background:var(--red);border-color:#8e3521}
+.engravingInfo small{
+ display:block;margin-top:clamp(2px,6cqh,7px);color:#4a3528;letter-spacing:-.025em;
+ font:600 clamp(12px,4.1cqw,18px)/1.24 Arial,"Malgun Gothic",sans-serif;white-space:nowrap;
+}
+.engravingInfo strong{color:#105748}
+.engraving .price{
+ flex:none;display:flex;align-items:center;justify-content:center;gap:1.25cqw;
+ width:clamp(58px,21cqw,93px);height:clamp(34px,69cqh,56px);border-radius:3px;
+ background:var(--ribbon);color:#fff2cc;box-shadow:inset 0 0 0 1px #6a291b,inset 0 0 0 3px #a74124,inset 0 0 0 4px #f4c777b0;
+}
+#desk .engraving .money{font-size:clamp(14px,5cqw,22px);gap:1cqw}
+.engraving .money:before{width:1.17em;height:1.17em}
+.engraving:disabled:not(.complete) .price{
+ flex-direction:column;gap:1px;background:#c4a16c29;color:#62472d;
+ box-shadow:inset 0 0 0 1px #a576436b;
+}
+#desk .engraving:disabled .money{font-size:clamp(13px,4.5cqw,19px)}
+.engraving .price small{font:600 clamp(11px,3.4cqw,15px)/1.15 "Malgun Gothic",sans-serif}
+.engraving.complete .price{color:#912b1c;background:none;box-shadow:none;font:700 clamp(12px,3.85cqw,18px) var(--serif)}
+.engraving .seal{width:min(11cqw,60cqh);margin:0}
+@media(prefers-reduced-motion:no-preference){
+ .engraving.justBought .seal{animation:stampReport .31s backwards}
+ .ranks .fresh{animation:pressInk .26s ease-out}
+ @keyframes pressInk{from{scale:2.1;opacity:.12}70%{scale:.85}}
+}
+@media(max-height:600px){
+ #office[data-staff=mare] #desk{padding-block:7px}
+ #office[data-staff=mare] #staff{min-height:80px}
+}
+@media(max-height:510px) and (min-width:550px){
+ #office[data-staff=mare] #officeScroll{
+  grid-template-areas:none;grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:minmax(66px,1fr) repeat(3,minmax(44px,1fr));grid-auto-flow:column;
+  gap:var(--gap) 8px;
+ }
+ #office[data-staff=mare] #staff{
+  grid-area:auto;min-height:0;padding:1px 4% 1px 24%;
+  background-size:auto,100% 504%;
+ }
+ #office[data-staff=mare] #staff img{width:min(29%,23cqh);top:0;left:10%}
+ #office[data-staff=mare] #staffName{font-size:14px;line-height:1.1}
+ #office[data-staff=mare] #speech{line-height:1.28;margin-top:2px;font-size:clamp(12px,1.68vw,14px)}
+ #desk .engraving{padding-inline:12px 10px;gap:8px}
+}
+@container entry (width < 285px){
+ .engravingInfo .basicAttack{display:none}
+}
+@container entry (width < 265px){
+ .engravingInfo small{letter-spacing:-.05em}
+ .engraving canvas{width:29px}
+ .engraving .price{width:54px}
 }
 </style>
 <style>/* Duty is a subset of MaruBuri Bold. © NAVER Corp. © NAVER Cultural Foundation Corp.
@@ -2090,7 +2148,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </div>
     <p id="resetNotice" role="status" hidden>저장 데이터를 초기화했습니다.</p>
   </section>
-  <section id="office" hidden>
+  <section id="office" class="bookOffice" hidden>
     <header><button id="leaveOffice" aria-label="마녀 선택으로">‹</button><h2 id="officeTitle"></h2><span class="money" id="balance"></span></header>
     <div id="officeScroll">
       <div id="staff"><div><b id="staffName"></b><p id="speech" aria-live="polite"></p></div></div>
@@ -8361,11 +8419,6 @@ function press(parent,cls,text,act,disabled=false){
  b.disabled=disabled;b.onclick=act;
  return b;
 }
-function section(parent,left,right){
- const header=ui(parent,'h3','sectionTitle',left);
- if(right)ui(header,'span','',right);
- return header;
-}
 function pieceText(id){return namePieces[id].name+' · '+pieceEffect(id).label}
 function socketLine(skill){
  const id=profile.campaign.sockets[skill];
@@ -8411,19 +8464,23 @@ function initOffice(){
    b.onclick=links[id];b.disabled=false;
  }
 }
-function openOffice(id,line,portrait=id){
+function showClerk(id,portrait=id){
+ const current=$('staff').querySelector('img');
+ if(current?.src===img[portrait].src)return;
+ current?.remove();
+ const face=img[portrait].cloneNode();
+ face.alt=id!=='mare'?offices[id][0]:portrait==='stamp'?'도장을 찍는 마레':'커피를 든 마레';
+ $('staff').prepend(face);
+}
+function openOffice(id,line){
  const entering=state!=='office'||$('office').dataset.staff!==id;
  if(state!=='office'){game=null;switchTo('office')}
  $('office').dataset.staff=id;
- $('office').classList.toggle('bookOffice',id!=='mare');
  if(entering)soundtrack.greet(id);
  const [name,title]=offices[id];
  $('officeTitle').textContent=title;
  $('balance').textContent=profile.coins;
- $('staff').querySelector('img')?.remove();
- const face=img[portrait].cloneNode();
- face.alt=id!=='mare'?name:portrait==='stamp'?'도장을 찍는 마레':'커피를 든 마레';
- $('staff').prepend(face);$('staffName').textContent=name;
+ showClerk(id);$('staffName').textContent=name;
  $('speech').textContent=line;
  for(const b of $('counters').children)b.setAttribute('aria-pressed',b.dataset.staff===id);
  $('officeScroll').scrollTop=0;
@@ -8908,14 +8965,15 @@ function resonance(skill=selected,focus=null){
 'use strict';
 // Keep the existing save key so a previous purse and engraving ranks survive.
 const SAVE_KEY='nightMarket.engraving.v1';
+// Key, name, effect, icon, step, unit, starting value (before engraving).
 const engravings=[
- ['power','마력','모든 공격 피해 +10%',0],
- ['life','생명','최대 체력 +12',13],
- ['guard','수호','받는 피해 −5%',4],
- ['speed','속사','기본 공격 간격 −4%',9],
- ['pull','인력','별과 각인전 수집 반경 +12',2],
- ['reroll','재추첨','한 판에 새로고침 +1회',8],
- ['banish','봉인','한 판에 새 기술 제외 +1회',7]
+ ['power','마력','공격 피해',0,10,'%'],
+ ['life','생명','최대 체력',13,12,''],
+ ['guard','수호','받는 피해',4,-5,'%'],
+ ['speed','속사','공격 간격',9,-4,'%'],
+ ['pull','인력','수집 반경',2,12,''],
+ ['reroll','재추첨','한 판에',8,1,'회',2],
+ ['banish','봉인','새 기술 제외',7,1,'회']
 ];
 const prices=[18,42,85,145,225];
 const profile={coins:0};
@@ -8935,28 +8993,84 @@ function saveProfile(){
 function bankCoins(n){
  game.coins+=n;profile.coins+=n;saveProfile();
 }
-function shop(){renderShop('')}
-function renderShop(purchase){
- const desk=openOffice('mare',purchase||'한 번 새기면 네 명 모두에게 적용돼.',purchase?'stamp':'mare');
- section(desk,'각인 대장','단계당 효과');
- const rows=ui(desk,'div','engravingList');
- for(const [key,name,desc,tile] of engravings){
-   const rank=profile[key],price=prices[rank];
-   const buy=press(rows,'engraving','',()=>{
-     if(!desk.contains(buy)||state!=='office'||profile[key]!==rank||price==null||profile.coins<price)return;
-     profile.coins-=price;profile[key]++;saveProfile();wakeAudio();sfx('engrave');
-     renderShop(name+' '+profile[key]+'단계 각인 완료.');
-     desk.querySelector('[data-key="'+key+'"]').scrollIntoView({block:'nearest'});
-   },price==null||profile.coins<price);
-   buy.dataset.key=key;
-   const art=document.createElement('canvas');art.width=art.height=64;
-   art.getContext('2d').drawImage(img.abilities,tile%4*64,Math.floor(tile/4)*64,64,64,0,0,64,64);
-   buy.append(art);
-   const dots=prices.map((_,n)=>'<i class="'+(n<rank?'lit':'')+'"></i>').join('');
-   buy.insertAdjacentHTML('beforeend','<span><b>'+name+'</b><em class="ranks">'+dots+'</em><small>'+desc+'</small></span>'+
-      '<span class="price '+(price?'money':'')+'">'+(price||'최대')+'</span>');
-   buy.setAttribute('aria-label',name+' '+rank+'단계, '+desc+(price?', 각인전 '+price:' 최대'));
+function mareLine(purchased){
+ const remaining=engravings.filter(([key])=>profile[key]<prices.length);
+ if(!remaining.length)return '됐다, 마지막 칸까지 다 찍었다. 이젠 너희 넷 다 무사히 돌아오기만 해.';
+ if(!purchased){
+   const needed=Math.min(...remaining.map(([key])=>prices[profile[key]]))-profile.coins;
+   if(needed>0)return '각인전이 '+needed+'개 모자라네. 율무차나 한 잔 하고 가라. 특별 봉사반은 공짜야.';
+   return '뭐 하러 넷이 다 줄을 서냐? 도장 한 번이면 다음 당직부터 다 같이 쓸 수 있어.';
  }
+ const [key,name,,,,,base=0]=purchased,rank=profile[key];
+ if(rank===prices.length)return name+' 각인은 여기까지야. 빈칸이 있어야 나도 도장을 더 찍어 주지.';
+ const remarks={
+   power:'힘 좀 붙었다고 혼자 앞장서진 마라.',
+   life:'체력 좀 늘었다고 밤새울 생각은 말고.',
+   guard:'그래도 바닥이 번쩍이면 일단 피해라.',
+   speed:'내 도장 찍는 손도 좀 빨라지면 좋겠네.',
+   pull:'이제 별이랑 각인전 줍겠다고 멀리 갈 일은 좀 줄겠네.',
+   reroll:'영 마음에 안 들면 다시 골라. 한 판에 '+(base+rank)+'번이야.',
+   banish:'안 배울 기술은 미리 줄 그어 둬. 두 번 들춰 보지 말고.'
+ };
+ return name+' '+rank+'단계, 찍었다. '+remarks[key];
+}
+function shop(){
+ const desk=openOffice('mare',mareLine());
+ const cards=engravings.map(entry=>{
+   const [key,name,,tile]=entry;
+   const buy=press(desk,'engraving bookPage','',()=>{
+     const price=prices[profile[key]];
+     if(state!=='office'||!desk.contains(buy)||price==null||profile.coins<price)return;
+     profile.coins-=price;profile[key]++;saveProfile();wakeAudio();sfx('engrave');
+     if(!saved&&!desk.querySelector('.notice'))ui(desk,'p','notice','저장 불가 · 이 창에서만 유지');
+     $('balance').textContent=profile.coins;
+     $('speech').textContent=mareLine(entry);
+     showClerk('mare','stamp');
+     refresh(key);
+   });
+   buy.dataset.key=key;
+   buy.onkeydown=e=>{if(e.key==='Enter'&&e.repeat)e.preventDefault()};
+   const art=ui(buy,'canvas');art.width=art.height=64;
+   art.getContext('2d').drawImage(img.abilities,tile%4*64,Math.floor(tile/4)*64,64,64,0,0,64,64);
+   const info=ui(buy,'span','engravingInfo');
+   const line=ui(info,'b','',name);
+   const ranks=ui(line,'span','ranks');
+   for(const _ of prices)ui(ranks,'i');
+   const effect=ui(info,'small'),cost=ui(buy,'span','price');
+   return {entry,buy,ranks,effect,cost};
+ });
+ // Keep the controls mounted while the new balance changes affordability across the book.
+ function refresh(purchased){
+   for(const {entry,buy,ranks,effect,cost} of cards){
+     const [key,name,label,,step,unit,base=0]=entry;
+     const rank=profile[key],price=prices[rank],max=price==null;
+     const value=n=>{
+       const v=base+n*step;
+       return (v<0?'−':step>0&&unit!=='회'?'+':'')+Math.abs(v)+unit;
+     };
+     buy.disabled=max||profile.coins<price;
+     buy.classList.toggle('complete',max);
+     buy.classList.toggle('justBought',key===purchased);
+     for(const [i,dot] of [...ranks.children].entries()){
+       dot.classList.toggle('lit',i<rank);
+       dot.classList.toggle('fresh',key===purchased&&i===rank-1);
+     }
+     effect.replaceChildren();
+     if(key==='speed')ui(effect,'span','basicAttack','기본 ');
+     effect.append(label+' '+value(rank));
+     if(!max)ui(effect,'strong','',' → '+value(rank+1));
+     cost.replaceChildren();
+     if(max){
+       ui(cost,'i','seal');cost.append('최대');
+     }else{
+       ui(cost,'span','money',price);
+       if(buy.disabled&&profile.coins)ui(cost,'small','',(price-profile.coins)+' 부족');
+     }
+     const status=max?'최대 단계':'각인전 '+price+'개'+(buy.disabled?', '+(price-profile.coins)+'개 부족':'');
+     buy.setAttribute('aria-label',name+' '+rank+'단계, '+effect.textContent+', '+status);
+   }
+ }
+ refresh();
 }
 function home(){game=null;switchTo('title');selectWitch(selected);$('wallet').textContent=profile.coins}
 function runBonuses(){
