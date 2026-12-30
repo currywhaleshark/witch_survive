@@ -19,6 +19,12 @@ const {pathToFileURL}=require('node:url');
   assert.equal(await page.locator('#slots .slot:empty').count(),6);
   assert.equal(await page.locator('#slots .slot:visible').count(),1);
   assert.equal(await page.evaluate(()=>game.rerolls),2);
+  await page.evaluate(()=>{game.hp=58;showOffers(['power','heal'])});
+  assert.equal(await page.textContent('[data-skill=heal] small'),'체력 58 → 93');
+  assert.ok(await page.locator('[data-skill=heal] > canvas').evaluate(icon=>
+   icon.toDataURL()===skillTile(img.repair,0,1).toDataURL()&&icon.toDataURL()!==icon.cloneNode().toDataURL()));
+  await page.tap('[data-skill=heal]');
+  assert.equal(await page.evaluate(()=>game.hp),93);
   await page.evaluate(()=>{
    bankCoins(60);home();shop();$('desk').querySelector('[data-key=banish]').click();
    $('desk').querySelector('[data-key=reroll]').click();

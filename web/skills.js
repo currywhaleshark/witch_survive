@@ -285,7 +285,7 @@ function describeCard(id){
      thread:'연사 간격 −0.13초 · 바늘 피해 +1',spore:'공격 반경 +6 · 타격 피해 +0.7'};
    return [f.skill,f.name+' '+(p.lv+1)+'/'+ALLY_MAX,text[p.id],badge(p.id)];
  }
- if(id==='heal')return ['긴급 수리','','체력 '+Math.ceil(g.hp)+' → '+Math.ceil(Math.min(g.hp+35,g.maxHP)),skillTile(img.abilities,16)];
+ if(id==='heal')return ['긴급 수리','','체력 '+Math.ceil(g.hp)+' → '+Math.ceil(Math.min(g.hp+35,g.maxHP)),skillTile(img.repair,0,1)];
  if(id==='coins')return ['추가 수당','','각인전 +8',skillIcon('mine')];
  const weapon=weaponBook[id],book=weapon||passiveBook[id];
  const tag=(weapon?'무기':'패시브')+' '+(n===1?'신규':n+'/'+(weapon?WEAPON_MAX:PASSIVE_MAX));
