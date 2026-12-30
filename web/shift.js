@@ -117,7 +117,7 @@ function runBonuses(){
  const gear=equipment(selected),kit=witches[selected];
  const maxHP=kit.health+profile.life*12+gear.outfit;
  const route=profile.campaign.route;
- return {route,district:districts[route],reinforce:32,gear,mods:skillMods(profile.campaign.sockets),
+ return {route,district:districts[route],bosses:districtBosses[route],reinforce:32,gear,mods:skillMods(profile.campaign.sockets),
    hp:maxHP,maxHP,coins:0,boxes:0,cleared:0,power:1+profile.power*.10+gear.medium/100,
    guard:(kit.guard||0)+profile.guard*.05+gear.brooch/100,tempo:1/(1+gear.gloves/100),
    cooldown:1-profile.speed*.04,pull:(kit.pull||0)+profile.pull*12+gear.head,nextCoin:4,
@@ -263,9 +263,50 @@ const BOSS_WARNING=5,BOSS_ENTRANCE=1.5;
 const bosses=[
  {at:240,name:'환불 불가',sheet:'boss.webp',glow:'#ff4156',hp:1500,size:157,attacks:['can','rush']},
  {at:540,name:'수문지기',sheet:'sluice.webp',glow:'#47d8ff',hp:3600,size:151,attacks:['flood','rush','tide']},
- {at:840,name:'과열 보일러',sheet:'boiler.webp',glow:'#ff6824',hp:6100,size:165,attacks:['fire','rush','steam']},
+ {at:840,name:'과열 보일러',sheet:'boiler.webp',glow:'#ff6824',hp:6100,size:165,attacks:['fire','rush','steam'],trail:true},
  {at:1140,name:'중앙 환전금고',sheet:'vault.webp',glow:'#ffbc32',hp:10600,size:175,attacks:['gold','vault','rush','goldRing']}
 ];
+// Keep the four hunt times and base HP independent of the local boss mechanics.
+const districtBosses=[bosses,...[
+ [
+   ['건널목 감시자','crossing.webp','#97ef73',158,['crosswalk','lamps','rush']],
+   ['무임승차 단속반','turnstile.webp','#6ddfff',163,['barrier','rush','crosswalk']],
+   ['고압 셔터','shutter.webp','#ffbd48',162,['shutters','rush','roster']],
+   ['길 잃은 문턱','threshold.webp','#bc89ff',180,['maze','shutters','rush','barrier']]
+ ],[
+   ['심해 아귀','angler.webp','#71ffdf',154,['lure','rush','buoy']],
+   ['가라앉은 닻','anchor.webp','#62bdff',166,['anchor','tide','rush']],
+   ['하역 크레인','gantry.webp','#ffb24c',176,['cargo','lure','flood']],
+   ['작살잡이','harpoon.webp','#36e8fa',174,['harpoon','tide','rush','anchor']]
+ ],[
+   ['폭주 지게차','forklift.webp','#ffe344',164,['fork','rush','torch']],
+   ['회전 절단기','saw.webp','#f39752',156,['saw','rush','fork']],
+   ['끓는 용광로','furnace.webp','#ff541d',172,['slag','fire','steam']],
+   ['불벼락 모루','anvil.webp','#ff7e2f',180,['forge','fire','rush','slag'],true]
+ ],[
+   ['시침 파수꾼','dialguard.webp','#90bfef',164,['hands','rush','dial']],
+   ['뒤틀린 천구의','orrery.webp','#9971ff',165,['orbit','hands','flood']],
+   ['자정의 집행자','executor.webp','#ef6191',174,['sentence','rush','hands']],
+   ['멈춰 버린 진자','pendulum.webp','#e5a0ff',180,['pendulum','orbit','rush','sentence']]
+ ]
+].map(row=>row.map(([name,sheet,glow,size,attacks,trail],i)=>({
+ name,sheet,glow,size,attacks,trail,at:bosses[i].at,hp:bosses[i].hp
+})))];
+// Only retain decoded sprites for the current district and the original set.
+function loadDistrictBosses(lineup){
+ for(const row of districtBosses.slice(1))for(const spec of row){
+   const key=spec.sheet.split('.')[0];
+   if(row!==lineup){
+     delete img[key];delete spec.image;delete spec.portrait;
+   }else if(!spec.image){
+     load(spec.sheet).catch(err=>console.warn(err));
+     spec.image=img[key];
+   }
+ }
+}
+function bossArt(g,b){
+ return b.spec.image?.naturalHeight?b.spec:bosses[g.cleared];
+}
 // Keep the usual distance, but don't introduce the boss under the equipment
 // row on short screens or push it into the witch when a counter is in the way.
 function bossEntryAngle(g,spec,r){
@@ -285,15 +326,16 @@ function startBoss(spec){
  const radius=Math.min(215,H*.25);
  const boss=g.boss=spawn(bossEntryAngle(g,spec,radius),radius,'boss');
  const hp=Math.round(spec.hp*g.district.hp);
- Object.assign(boss,{hp,max:hp,spec,cool:1.8,arrived:g.t});
+ Object.assign(boss,{hp,max:hp,spec,cool:1.8,arrived:g.t,followIndex:0});
  g.deadline=Math.min(LIMIT,spec.at+90);
- g.banner=0;soundtrack.sync();sfx(['danger','sluice','boiler','vault'][bosses.indexOf(spec)]||'danger');
+ g.banner=0;soundtrack.sync();sfx(['danger','sluice','boiler','vault'][g.cleared]||'danger');
  soundtrack.partner('strong');
 }
 const VICTORY_SECONDS=5;
 function beatBoss(){
  const g=game,b=g.boss;
  g.boss=null;g.deadline=null;g.cleared++;g.cans=[];g.bombs=[];applyStatus(g,'immune',Math.max(2,g.immune));
+ g.mobs=g.mobs.filter(m=>!m.summoned);
  g.bleedUntil=g.slowUntil=0;
  const box={x:b.x,y:b.y,type:'royal',final:g.cleared===bosses.length};
  g.drops.push(box);
@@ -318,6 +360,104 @@ function bombAt(m,x,y){
 function aimAtPlayer(m,g,a,d){
  m.lock=a;m.tx=g.x;m.ty=g.y;m.length=d+(m.kind==='boss'?104:83);
 }
+// Strikes are fixed in world space once marked. The warning and the hit share
+// the same capsule, disc or annulus. Delayed hits are owned by this boss only.
+const BOSS_LINE_HOLD=.9;
+function planBossStrikes(m,rage){
+ const origin={x:m.x,y:m.y},target={x:m.tx,y:m.ty},a=m.lock;
+ const shift=(p,dir,d)=>({x:p.x+d*Math.cos(dir),y:p.y+d*Math.sin(dir)});
+ // The last sweep can still be live when the next pattern begins.
+ const strikes=m.strikes??=[],previous=strikes.length;
+ function mark(p,r,delay=0,end=null,inner=0){
+   const at=game.t+m.total+delay;
+   strikes.push({...p,r,end,inner,at,until:at+(end?BOSS_LINE_HOLD:.24),fired:false,hit:false});
+ }
+ function strip(p,dir,length,r,delay=0){
+   mark(shift(p,dir,-length),r,delay,shift(p,dir,length));
+ }
+ function ray(dir,r,delay=0){
+   mark(origin,r,delay,shift(origin,dir,310));
+ }
+ const side=a+PI/2;
+ switch(m.attack){
+ case 'crosswalk':
+   for(const y of [-102,0,102])strip(shift(target,PI/2,y),0,180,19);
+   break;
+ case 'barrier':
+   strip(target,a,158,20);strip(target,side,158,20);
+   break;
+ case 'shutters':
+   for(let i=-2;i<=2;i++)strip(shift(target,0,i*74),PI/2,175,29,(2-Math.abs(i))*.32);
+   break;
+ case 'maze':
+   for(const n of [-1,0,1]){
+     strip(shift(target,0,n*115),PI/2,182,17);
+     strip(shift(target,PI/2,n*115),0,182,17,.64);
+   }
+   break;
+ case 'lure':
+   for(let i=0;i<4;i++)mark(shift(target,a,58*(i-1)),41,.21*i);
+   break;
+ case 'anchor':
+   mark(origin,19,0,target);strip(target,side,96,22);mark(target,69,.52);
+   break;
+ case 'cargo':
+   for(let row=0;row<3;row++)for(let i=-1;i<=1;i++){
+     mark({x:target.x+i*125+(row%2?0:58),y:target.y+(row-1)*100},43,row*.36);
+   }
+   break;
+ case 'harpoon':
+   ray(a,16);for(const sign of [-1,1])ray(a+sign*.67,16,.42);
+   if(rage)ray(a,16,.84);
+   break;
+ case 'fork':
+   for(const sign of [-1,1])strip(shift(target,side,sign*42),a,177,24);
+   break;
+ case 'saw':
+   mark(origin,116,0,null,63);mark(origin,202,.54,null,145);
+   break;
+ case 'slag':
+   for(let i=0;i<5;i++)mark(shift(target,a+i*PI/2,i===0?0:92),49,.18*i);
+   break;
+ case 'forge':
+   mark(target,60);mark(target,132,.47,null,90);
+   if(rage)mark(target,202,.94,null,166);
+   break;
+ case 'hands':
+   for(let i=0;i<4;i++)ray(a+i*PI/2,15);
+   for(let i=0;i<4;i++)ray(a+(i+.5)*PI/2,15,.6);
+   break;
+ case 'orbit':
+   for(let i=0;i<6;i++)mark(shift(target,a+i*TAU/6,113),38,i*.16);
+   mark(target,61,.8);
+   break;
+ case 'sentence':
+   strip(target,PI/4,182,23);strip(target,-PI/4,182,23);
+   strip(target,PI/2,205,31,.62);
+   break;
+ case 'pendulum':
+   for(let i=0;i<5;i++)ray(a+(i-2)*.44,21,i*.23);
+   if(rage)ray(a,18,1.25);
+   break;
+ }
+ if(strikes.length>previous)sfx('windup');
+}
+function resolveBossStrikes(g,b){
+ let impact=false;
+ for(let i=b.strikes.length-1;i>=0;i--){
+   const p=b.strikes[i];
+   if(g.t+1e-7>=p.until){b.strikes.splice(i,1);continue}
+   if(g.t+1e-7<p.at||p.hit)continue;
+   if(!p.fired){p.fired=true;impact=true}
+   else if(!p.end)continue; // Discs and rings still hit only on impact.
+   const d=distance(g,p);
+   if(p.end?onAttackLine(g,p,p.end,p.r):d>=p.inner&&d<p.r){
+     p.hit=true;
+     hurt(enemyAttack(b).ranged,p);
+   }
+ }
+ if(impact)sfx(['slam','slam','flood','fire','gold'][g.route]);
+}
 // Build the pattern and play its cue just once, even for a tracking rush.
 function preparePattern(m){
  m.rays=[];m.targets=[];m.tint='#ff826c';m.shotSpeed=145;
@@ -335,16 +475,17 @@ function preparePattern(m){
    }
  };
  const rage=m.hp<m.max/2;
+ if(m.kind==='boss')planBossStrikes(m,rage);
  switch(m.attack){
  case 'lamps':m.tint='#9affc9';m.shotSpeed=130;fan(3,.42);break;
  case 'buoy':m.tint='#8cdeff';m.shotSpeed=122;fan(6,TAU/6,Math.PI/6);break;
  case 'cinder':m.targets.push({x:m.x,y:m.y});break;
  case 'torch':m.tint='#ffb153';m.shotSpeed=185;fan(1,0);mines(1,0);break;
- case 'dial':m.tint='#deb2ff';m.shotSpeed=136;fan(4,TAU/4,m.cycle++%2?Math.PI/4:0);break;
+ case 'dial':m.tint='#deb2ff';m.shotSpeed=136;fan(4,TAU/4,m.cycle%2?Math.PI/4:0);if(!m.spec)m.cycle++;break;
  case 'can':fan(m.spec?(rage?9:7):1,.26);m.shotSpeed=m.spec?173:133;break;
  case 'fuse':mines(1,0);break;
  case 'plaster':m.tint='#ffeec0';fan(3,.21);break;
- case 'roster':m.tint='#89c2ff';m.shotSpeed=178;fan(3,.31,m.cycle++%2?.14:-.14);break;
+ case 'roster':m.tint='#89c2ff';m.shotSpeed=178;fan(3,.31,m.cycle%2?.14:-.14);if(!m.spec)m.cycle++;break;
  case 'brass':m.tint='#ffcb46';fan(5,.29);break;
  case 'counter':m.tint='#ffe094';fan(6,.25);m.shotSpeed=176;break;
  case 'flood':m.tint='#56e5ff';fan(rage?16:12,TAU/(rage?16:12));break;
@@ -366,4 +507,5 @@ function firePattern(m){
  for(const p of m.targets)bombAt(m,p.x,p.y);
  if(m.attack==='can'&&m.kind==='boss')sfx('checkout');
  else if(attackCue[m.attack])sfx(attackCue[m.attack]);
+ if(m===game.boss)queueBossFollowup(game,m);
 }

@@ -11,7 +11,7 @@ const distance=(a,b)=>hypot(a.x-b.x,a.y-b.y);
 function onAttackLine(m,a,b,width){
  const x=b.x-a.x,y=b.y-a.y,dx=m.x-a.x,dy=m.y-a.y;
  const t=Math.max(0,Math.min(1,(dx*x+dy*y)/(x*x+y*y||1)));
- return (dx-x*t)**2+(dy-y*t)**2<(width+m.r)**2;
+ return (dx-x*t)**2+(dy-y*t)**2<(width+(m.r??0))**2;
 }
 const img={}, keys=new Set();
 let state='title', game, stick, W=400,H=800,scale=1, sound=true, last=0, bank=0;
@@ -175,6 +175,7 @@ function start(){
    level:1,nextLevel:0,xp:0,need:xpNeeded(1),kills:0,spawn:.4,damageBySkill:new Map(),moveHint:!profile.dispatched,
    get evolutionBoxes(){return this.evolutionGains.length},
    doll:null,barrage:0,mobs:[],shots:[],stars:[],parts:[],guns:[],marks:[],effects:[]};
+ loadDistrictBosses(game.bosses);
  profile.dispatched=true;saveProfile();
  if(game.firearm)trackFirearm(game,null,0);
  switchTo('play');
@@ -203,21 +204,21 @@ function updateBossBar(g,write){
  vitals.hidden=!b;
  if(next){
    const left=next.at-g.t;
-   write('bossAlert',next===bosses[bosses.length-1]?'최종 보스 출현 임박':'보스 출현 임박');
+   write('bossAlert',next===g.bosses[g.bosses.length-1]?'최종 보스 출현 임박':'보스 출현 임박');
    write('bossCountdown',String(Math.max(1,Math.ceil(left))));
    $('bossCountdown').style.setProperty('--left',Math.round(360*left/BOSS_WARNING)+'deg');
    return;
  }
- const {spec}=b,portrait=$('bossPortrait');
- if(!spec.portrait){
-   const cell=spec.image.naturalHeight/8;
-   const tile=spec.portrait=document.createElement('canvas');
+ const {spec}=b,art=bossArt(g,b),portrait=$('bossPortrait');
+ if(!art.portrait){
+   const cell=art.image.naturalHeight/8;
+   const tile=art.portrait=document.createElement('canvas');
    tile.width=tile.height=96;
-   paintTile(tile,spec.image,0,cell*2,cell);
+   paintTile(tile,art.image,0,cell*2,cell);
  }
- if(!portrait.contains(spec.portrait)){
+ if(!portrait.contains(art.portrait)){
    portrait.querySelector('canvas')?.remove();
-   portrait.append(spec.portrait);
+   portrait.append(art.portrait);
    vitals.style.setProperty('--aura',spec.glow);
  }
  vitals.classList.toggle('arriving',g.t-b.arrived<BOSS_ENTRANCE);
@@ -345,7 +346,7 @@ $('confirmLeave').onclick=()=>{
 };
 function pause(){
  if(state!=='play')return;
- const g=game,next=bosses[g.cleared];
+ const g=game,next=g.bosses[g.cleared];
  modal('pause','Lv.'+g.level,'일시 정지');
  $('overlay').classList.add('draft');
  const close=press($('summary'),'','',resume);

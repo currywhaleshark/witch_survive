@@ -292,7 +292,7 @@ function waves(dt){
    g.stage=stage;
    if(stage<4){announce(stages[stage]);sfx('wave')}
  }
- const next=bosses[g.cleared];
+ const next=g.bosses[g.cleared];
  if(!g.boss&&next){
    if(g.t>=next.at)startBoss(next);
    else if(g.t>=next.at-BOSS_WARNING&&g.bossWarning!==next){
@@ -381,7 +381,7 @@ function enemyStep(m,dt){
  const charging=m.dash>0;
  if(charging){
    m.dash-=dt;dir=m.lock;speed=rushSpeed;
-   if(m.spec===bosses[2]&&g.t>=(m.trail||0)){
+   if(m.spec?.trail&&g.t>=(m.trail||0)){
      bombAt(m,m.x,m.y);m.trail=g.t+.21;
    }
    if(m.dash<=0)m.recover=.55;
@@ -422,12 +422,13 @@ function enemyStep(m,dt){
    m.cool-=dt;
    const range=boss||elite?205:k==='chalk'?192:185;
    if((boss||elite)&&d>225)speed=Math.min(256,110+(d-225)*1.7);
-   if(d<range&&m.cool<=0){
+   if(m.follow?.type==='sweep')speed=0;
+   else if(d<range&&m.cool<=0){
      m.attack=m.foe?m.foe.attack:m.spec?m.spec.attacks[m.cycle++%m.spec.attacks.length]:
        m.variant?m.variant.sheet.split('.')[0]:k==='chalk'?'rush':k==='fuse'?'fuse':'can';
      aimAtPlayer(m,g,a,d);
-     preparePattern(m);
      m.wind=m.total=m.attack==='rush'?(boss?1.15:.89):boss?.92:.65;
+     preparePattern(m);
      speed=0;
    }else if(k!=='chalk'&&d<(boss?110:145))speed=0;
  }
@@ -457,11 +458,18 @@ function enemyStep(m,dt){
 }
 function hazards(dt){
  const g=game;
+ if(g.boss?.hp>0&&g.boss.strikes?.length)resolveBossStrikes(g,g.boss);
+ if(g.boss?.hp>0&&g.boss.follow)advanceBossFollowup(g,g.boss);
  if(g.t<g.bleedUntil&&g.t>=g.bleedTick){takeDamage(g,ENEMY_DAMAGE.bleed,true);g.bleedTick=g.t+.6}
  if(g.vent&&g.t>=g.vent.end)g.vent=null;
  if(g.vent&&distance(g,g.vent)<STEAM.radius)hurt(ENEMY_DAMAGE.steam,g.vent);
- for(const p of g.cans){
-   p.life-=dt;p.x+=Math.cos(p.a)*p.speed*dt;p.y+=Math.sin(p.a)*p.speed*dt;
+ // Split children start moving on the next simulation step.
+ for(let i=0,n=g.cans.length;i<n;i++){
+   const p=g.cans[i];
+   p.life-=dt;
+   if(p.mode)advanceBossShot(g,p,dt);
+   else{p.x+=Math.cos(p.a)*p.speed*dt;p.y+=Math.sin(p.a)*p.speed*dt}
+   if(p.life<=0)continue;
    if(distance(g,p)<15){if(hurt(p.damage,p)&&p.chill)applyStatus(g,'slow',.65);p.life=0}
  }
  for(const p of g.bombs){
@@ -661,10 +669,11 @@ function drawEnemy(m,g){
  if(m.big||m.fast||boss)circle(m.x,m.y+4,m.r,null,boss?'#ff645c':m.big?'#ffa65b':'#ed858a99',boss?3:1.4);
  if(m.flash>0)ctx.globalAlpha=.57;
  const posed=!regular||m.foe;
- const frame=posed&&m.wind>0?8:posed&&(m.dash>0||m.recover>0)?9:Math.floor(m.phase+g.t*(m.fast?16:10))%8;
- const facing=m.wind>0||m.dash>0?m.lock:angle(m,m.formation||g);
+ const sweep=m.follow?.type==='sweep'?m.follow:null;
+ const frame=sweep?(sweep.active?9:8):posed&&m.wind>0?8:posed&&(m.dash>0||m.recover>0)?9:Math.floor(m.phase+g.t*(m.fast?16:10))%8;
+ const facing=sweep?sweep.angle:m.wind>0||m.dash>0?m.lock:angle(m,m.formation||g);
  const lift=m.foe===localFoes.gull&&m.dash>0?5:m.foe?m.foe.lift:regular?4:m.kind==='hound'?8:size*.23;
- sprite(boss?m.spec.image:elite?m.spec.art.image:v?v.image:m.foe?m.foe.image:img[m.kind],frame,m,size,facing,-lift);
+ sprite(boss?bossArt(g,m).image:elite?m.spec.art.image:v?v.image:m.foe?m.foe.image:img[m.kind],frame,m,size,facing,-lift);
  ctx.globalAlpha=1;
  const y=m.y-(regular?34:size*.56);
  if(elite)market?.eliteBadge(ctx,m);

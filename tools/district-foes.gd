@@ -10,6 +10,25 @@ const ACTORS := {
 	"winder": ["act4_wave2_v1/a4_winder", .4, 1.98, "attack", "attack"],
 	"warper": ["act4_mid_v1/a4_warper", 1.06, 3.2, "a4_slow", "a4_slow"]
 }
+# Bosses use the same eight bearings and two action columns as street enemies.
+const BOSSES := {
+	"crossing": ["signal_v2/crossing_keeper/crossing_keeper_v2", "signal", "attack"],
+	"turnstile": ["station_legs_v3/q3_turnstile/q3_turnstile_v3", "charge_prepare", "charge"],
+	"shutter": ["shutter_v2/electric_shutter_v2", "charge_prepare", "attack"],
+	"threshold": ["boss_v2/q4_threshold/q4_threshold_v2", "maze", "refraction"],
+	"angler": ["act3_waterworks_v1/a3_angler/a3_angler_v1", "charge_prepare", "charge"],
+	"anchor": ["foundry_v2/sunken_anchor/sunken_anchor_v2", "hook_throw", "hook_throw"],
+	"gantry": ["act2_avenue_v1/a2_gantry/a2_gantry", "signal", "throw"],
+	"harpoon": ["act2_avenue_v1/a2_keeper/a2_keeper", "fog", "harpoon"],
+	"forklift": ["avenue_v2/a2_forklift/a2_forklift_v2", "charge_prepare", "charge"],
+	"saw": ["shipyard_v2/power_saw/power_saw_v2", "melee", "attack"],
+	"furnace": ["foundry_v2/a2_furnace/a2_furnace_v2", "overheat", "ladle"],
+	"anvil": ["act2_avenue_v1/a2_anvil_boss/a2_anvil_boss", "forge_barrage", "anvil_slam"],
+	"dialguard": ["act4_mid_v1/a4_dial_guard", "guard", "a4_bash"],
+	"orrery": ["act4_mid_v1/a4_orrery", "a4_spiral", "a4_spiral"],
+	"executor": ["act4_wave2_v1/a4_executor", "wind", "sweep_r"],
+	"pendulum": ["act4_mid_v1/a4_pendulum_boss", "lock_0447", "sweep"]
+}
 var view: SubViewport
 var camera: Camera3D
 
@@ -18,8 +37,9 @@ func _initialize():
 
 func bake():
 	var folder := OS.get_cmdline_user_args()[0]
+	var bosses := OS.get_cmdline_user_args().has("--bosses")
 	view = SubViewport.new()
-	view.size = Vector2i(320,320)
+	view.size = Vector2i(512,512) if bosses else Vector2i(320,320)
 	view.transparent_bg = true
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(view)
@@ -37,8 +57,9 @@ func bake():
 		sun.rotation_degrees = Vector3(-23,-36 if side < 0 else 146,0)
 		sun.light_color = Color(1,.91,.8) if side < 0 else Color(.55,.83,1)
 		sun.light_energy = 2.0 if side < 0 else 2.8
-	for key in ACTORS:
-		var spec: Array = ACTORS[key]
+	var actors := BOSSES if bosses else ACTORS
+	for key in actors:
+		var spec: Array = actors[key]
 		var doc := GLTFDocument.new()
 		var state := GLTFState.new()
 		var path := folder.path_join(spec[0]+".glb")
@@ -50,11 +71,23 @@ func bake():
 		view.add_child(actor)
 		var player := actor.find_children("*","AnimationPlayer",true,false)[0] as AnimationPlayer
 		player.playback_auto_capture = false
-		var focus := Vector3(0,spec[1],0)
-		camera.size = spec[2]
+		var focus := Vector3(0,1.5 if bosses else spec[1],0)
+		camera.size = 11.0 if bosses else spec[2]
+		if bosses:
+			# Measure a front pose first so differently scaled rigs retain detail.
+			player.play("move")
+			player.pause()
+			player.seek(0,true)
+			camera.position = focus + Vector3(0,tan(deg_to_rad(28)),-1)*18.0
+			camera.look_at(focus)
+			await RenderingServer.frame_post_draw
+			var bounds := view.get_texture().get_image().get_used_rect()
+			focus.y += (.5 - float(bounds.get_center().y)/view.size.y)*camera.size/cos(deg_to_rad(28))
+			var margin := 2.7 if key=="saw" else 2.15
+			camera.size *= margin*maxf(bounds.size.x,bounds.size.y)/view.size.x
 		for frame in 10:
 			if key=="gull" and frame==9: focus.y=1.3
-			var clip: String = "move" if frame<8 else spec[frame-5]
+			var clip: String = "move" if frame<8 else spec[frame-7 if bosses else frame-5]
 			if not player.has_animation(clip):
 				push_error(path+" missing "+clip)
 				quit(1)
@@ -64,7 +97,7 @@ func bake():
 			player.seek(player.current_animation_length*(frame/8.0 if frame<8 else .27 if frame==8 else .52),true)
 			for d in 8:
 				var a := (d+2)*PI/4.0
-				camera.position = focus + Vector3(sin(a),tan(deg_to_rad(28)),cos(a))*7.0
+				camera.position = focus + Vector3(sin(a),tan(deg_to_rad(28)),cos(a))*(18.0 if bosses else 7.0)
 				camera.look_at(focus)
 				await RenderingServer.frame_post_draw
 				var image := view.get_texture().get_image()

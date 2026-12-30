@@ -7,12 +7,13 @@ import subprocess
 from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
-stage = root / 'check/district-foes'
 parser = argparse.ArgumentParser()
 parser.add_argument('--actors', type=Path, default=root.parent/'witch/game/assets/actors')
 parser.add_argument('--godot', default=os.environ.get('GODOT','godot'))
 parser.add_argument('--pack-only', action='store_true')
+parser.add_argument('--bosses', action='store_true')
 args = parser.parse_args()
+stage = root / ('check/district-bosses' if args.bosses else 'check/district-foes')
 stage.mkdir(exist_ok=True, parents=True)
 if not args.pack_only:
     (stage/'project.godot').write_text('''config_version=5
@@ -30,18 +31,22 @@ shader_compiler/shader_cache/enabled=false
         info.wShowWindow = subprocess.SW_HIDE
     subprocess.run([args.godot,'--path',str(stage),'--log-file',str(stage/'render.log'),
                     '--audio-driver','Dummy','--resolution','64x64','--disable-vsync',
-                    '--fixed-fps','60','--script','res://foes.gd','--',str(args.actors.resolve())],
+                    '--fixed-fps','60','--script','res://foes.gd','--',str(args.actors.resolve()),
+                    *(['--bosses'] if args.bosses else [])],
                    startupinfo=info,check=True,timeout=240)
-    log = (stage/'render.log').read_text(encoding='utf8')
-    if log.count('Rendered ')!=8 or 'SCRIPT ERROR:' in log:
-        raise RuntimeError(log)
 
-preview = Image.new('RGB',(8*142,8*142),'#1b263b')
+log = (stage/'render.log').read_text(encoding='utf8')
+keys = [line.split()[1] for line in log.splitlines() if line.startswith('Rendered ')]
+if len(keys)!=(16 if args.bosses else 8) or 'SCRIPT ERROR:' in log:
+    raise RuntimeError(log)
+preview = Image.new('RGB',(8*142,len(keys)*142),'#1b263b')
 sheets = {}
 bad = []
-for i,key in enumerate(['cart','caller','gull','buoy','slag','welder','winder','warper']):
-    size = 96
+for i,key in enumerate(keys):
+    size = 144 if args.bosses else 96
     sheet = sheets[key] = Image.new('RGBA',(10*size,8*size))
+    frames = {}
+    extent = 0
     for d in range(8):
         for f in range(10):
             name = f'{key}-{d}-{f}.png'
@@ -49,10 +54,18 @@ for i,key in enumerate(['cart','caller','gull','buoy','slag','welder','winder','
                 x,y,r,b = src.getchannel('A').getbbox()
                 if min(x,y,src.width-r,src.height-b) < 3:
                     bad.append(name)
-                sheet.paste(src.resize((size,size),Image.Resampling.LANCZOS),(f*size,d*size))
-                if f==0 and d<6 or d==1 and f>=8:
-                    frame=src.resize((142,142),Image.Resampling.LANCZOS)
-                    preview.paste(frame,((d if f==0 else f-2)*142,i*142),frame)
+                frames[d,f] = src.copy()
+                center = src.width // 2
+                extent = max(extent,center-x,center-y,r-center,b-center)
+    # Keep the same pivot for all movement frames, windup and impact.
+    for (d,f),src in frames.items():
+        if args.bosses:
+            lo,hi = center-extent-5,center+extent+5
+            src = src.crop((lo,lo,hi,hi))
+        sheet.paste(src.resize((size,size),Image.Resampling.LANCZOS),(f*size,d*size))
+        if f==0 and d<6 or d==1 and f>=8:
+            frame=src.resize((142,142),Image.Resampling.LANCZOS)
+            preview.paste(frame,((d if f==0 else f-2)*142,i*142),frame)
 preview.save(stage/'preview.png')
 if bad:
     raise ValueError('Frame border: '+', '.join(bad[:60]))
