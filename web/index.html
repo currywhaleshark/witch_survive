@@ -147,6 +147,23 @@
       </div>
     </form>
   </dialog>
+  <dialog id="leaveDialog" class="settingsDialog" role="alertdialog" aria-labelledby="leaveTitle" aria-describedby="leaveDetails">
+    <form method="dialog">
+      <span class="bookRibbon" aria-hidden="true">
+        <svg viewBox="0 0 28 28"><path d="M13 5H5v18h8M11 14h13m-5-5 5 5-5 5"/></svg>
+      </span>
+      <h2 id="leaveTitle">전투 포기</h2>
+      <div id="leaveDetails" class="bookPage">
+        <p>마녀 선택 화면으로 돌아갈까요?</p>
+        <p id="leaveWarning"></p>
+        <p id="leaveKept"></p>
+      </div>
+      <div class="settingsActions">
+        <button type="button" id="confirmLeave" class="action">포기하기</button>
+        <button class="primary" autofocus>취소</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="guide" aria-labelledby="guideHeading">
     <header>
       <span class="bookRibbon" aria-hidden="true">

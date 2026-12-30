@@ -38,10 +38,20 @@ const fs=require('node:fs');
   await p.evaluate(()=>{start();pause()});
   assert.equal(await p.textContent('.bossNote'),'환불 불가 · 04:00 후 등장');
   await snap('rest');
+  const leave='.pauseLinks .secondary';
+  assert.equal(await p.textContent(leave),'전투 포기');
+  await p.focus(leave);await p.keyboard.press('Enter');
+  assert.ok(await p.isVisible('#leaveDialog'));
+  assert.ok(await p.isHidden('#leaveKept'));
+  assert.ok(await p.evaluate(()=>document.activeElement===document.querySelector('#leaveDialog [autofocus]')));
+  await snap('leave-start');
+  await p.keyboard.press('Enter');
+  assert.ok(await p.evaluate(()=>state==='pause'&&!$('leaveDialog').open&&game.t===0));
   await p.evaluate(()=>{
    home();selectWitch('gear');start();
    const g=game;
-   Object.assign(g,{level:22,t:541,cleared:1,boxes:4,coins:152,hp:82});
+   Object.assign(g,{level:22,t:541,cleared:1,boxes:4,hp:82});
+   bankCoins(152);
    for(const [id,n] of Object.entries({gear:6,turret:5,storm:3,mine:1,pierce:3,haste:2,crit:2})){
     for(let k=0;k<n;k++)upgradeSkill(id);
    }
@@ -55,6 +65,14 @@ const fs=require('node:fs');
   assert.equal(await p.locator('.paused #summary .slot').count(),7);
   assert.match(await p.textContent('.duoStatus'),/반사 시침.*자동 공격/);
   await layouts('pause','.paused .popup');
+  await tap(leave);
+  assert.match(await p.textContent('#leaveKept'),/152개/);
+  await layouts('leave','#leaveDialog');
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('#leaveDialog',{state:'hidden'});
+  assert.deepEqual(await p.evaluate(()=>[state,game.t,game.hp,game.boss.spec.name]),['pause',541,82,'수문지기']);
+  await tap(leave);await tap('#leaveDialog [autofocus]');
+  assert.ok(await p.evaluate(()=>state==='pause'&&game.t===541&&game.team.length===2));
   await tap('.pauseLinks .action:first-child');
   await tap('#pairsTab');
   assert.match(await p.textContent('#partnerGuide'),/연계 중/);
@@ -82,8 +100,27 @@ const fs=require('node:fs');
   await tap('#options .primary');
   assert.equal(await p.evaluate(()=>state),'play');
   await p.keyboard.press('Escape');
-  await tap('.pauseLinks .secondary');
-  assert.equal(await p.evaluate(()=>state),'title');
+  await tap(leave);
+  assert.equal(await p.evaluate(()=>state),'pause');
+  await tap('#confirmLeave');
+  assert.deepEqual(await p.evaluate(()=>[state,game,$('leaveDialog').open,$('wallet').textContent,
+   JSON.parse(localStorage.getItem(SAVE_KEY)).coins,profile.campaign.clears[0]]),['title',null,false,'152',152,0]);
+  // The clear is already banked while the final chest can still be collected.
+  await p.evaluate(()=>{
+   start();game.cleared=3;startBoss(bosses[3]);beatBoss();pause();
+  });
+  assert.equal(await p.textContent(leave),'나가기');
+  await tap(leave);await snap('leave-victory');
+  assert.match(await p.textContent('#leaveWarning'),/보스 상자/);
+  await tap('#leaveDialog [autofocus]');
+  await p.evaluate(()=>{
+   resume();const box=game.drops.find(p=>p.final);game.x=box.x;game.y=box.y;pickups();pause();
+  });
+  await tap(leave);
+  assert.match(await p.textContent('#leaveWarning'),/정산/);
+  assert.equal(await p.textContent('#confirmLeave'),'나가기');
+  await tap('#confirmLeave');
+  assert.deepEqual(await p.evaluate(()=>[state,profile.campaign.clears[0],profile.campaign.bag.length]),['title',1,1]);
   await tap('#settings');
   assert.equal(await p.textContent('#voiceValue'),'100%');
   await tap('#resetSave');
@@ -93,6 +130,6 @@ const fs=require('node:fs');
   await p.waitForSelector('#settingsPanel',{state:'hidden'});
   assert.equal(await p.evaluate(()=>state),'title');
   assert.deepEqual(errors,[]);
-  console.log('Pause, boss timing, guide, audio controls, reset cancellation, resume and 5 viewport sizes OK');
+  console.log('Pause, exit confirmation, cancellation, saved rewards, victory, guide, audio, reset and 5 viewport sizes OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

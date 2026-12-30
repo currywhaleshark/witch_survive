@@ -90,6 +90,7 @@ function switchTo(next){
  $('overlay').classList.remove('draft','ascend','partners','report','cleared','overtime','excluding');
  $('overlay').classList.toggle('paused',next==='pause');
  if($('guide').open)$('guide').close();
+ if($('leaveDialog').open)$('leaveDialog').close();
  $('actions').replaceChildren();
  $('overlay').firstElementChild.scrollTop=0;
  $('treasure').hidden=true;
@@ -206,6 +207,21 @@ function battleRecord(g,host=$('summary')){
    if(pair)ui(host,'div','duoStatus',pair.name+' · '+(g.comboSkill?'자동 공격 '+comboInterval().toFixed(1)+'초':'둘 다 Lv.'+ALLY_MAX+'에 해금'));
  }
 }
+function askLeave(){
+ if(state!=='pause')return;
+ const {victory,coins}=game;
+ $('leaveTitle').textContent=victory?'전투 종료':'전투 포기';
+ $('confirmLeave').textContent=victory?'나가기':'포기하기';
+ $('leaveWarning').textContent=!victory?'이번 전투는 이어서 할 수 없습니다.':
+   victory.collected?'정산 화면을 건너뜁니다.':'남은 보스 상자는 열 수 없습니다.';
+ const kept=$('leaveKept');
+ kept.hidden=!victory&&!coins;
+ kept.textContent=victory?'클리어 기록과 획득한 보상은 유지됩니다.':'모은 각인전 '+coins+'개는 유지됩니다.';
+ $('leaveDialog').showModal();
+}
+$('confirmLeave').onclick=()=>{
+ if(state==='pause'&&$('leaveDialog').open)home();
+};
 function pause(){
  if(state!=='play')return;
  const g=game,next=bosses[g.cleared];
@@ -224,7 +240,9 @@ function pause(){
  battleRecord(g,sheet);
  const links=ui($('summary'),'div','pauseLinks');
  press(links,'action','진화 도감',showGuide);
- press(links,'action secondary','마녀 선택',home);
+ const leave=press(links,'action secondary',g.victory?'나가기':'전투 포기',askLeave);
+ leave.setAttribute('aria-haspopup','dialog');
+ leave.setAttribute('aria-controls','leaveDialog');
  button('계속하기',resume);
 }
 $('pause').onclick=pause;
@@ -318,7 +336,7 @@ field.onpointermove=e=>{
 };
 field.onpointerup=field.onpointercancel=field.onlostpointercapture=e=>{if(stick?.id===e.pointerId)stick=null};
 window.addEventListener('keydown',e=>{
- if($('guide').open||$('settingsPanel').open)return;
+ if($('guide').open||$('settingsPanel').open||$('leaveDialog').open)return;
  const key=e.key.toLowerCase();
  if(e.repeat)return;
  if(key==='escape'){state==='office'?home():state==='pause'?resume():pause();return}

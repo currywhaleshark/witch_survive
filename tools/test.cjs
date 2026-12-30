@@ -38,7 +38,7 @@ fs.mkdirSync('check',{recursive:true});
    assert.equal(await page.locator('.card').count(),2);
    await page.locator('.card').first().tap();
    assert.ok(await page.evaluate(()=>new Set([game.hero,...game.team.map(p=>p.id)]).size===3));
-   await page.tap('#pause');await page.locator('.secondary').tap();
+   await page.tap('#pause');await page.tap('.pauseLinks .secondary');await page.tap('#confirmLeave');
  }
  await page.setViewportSize({width:360,height:640});await snap('shortTitle');
  await page.setViewportSize({width:390,height:844});
