@@ -1,5 +1,6 @@
 'use strict';
 const LIMIT=1200;
+const LOW_HEALTH_RATIO=.3;
 const STEAM={delay:1.6,blast:55,duration:7.7,radius:48};
 const ENEMY_MINE={radius:48,air:.9,burn:2.7};
 // Base damage before district and guard modifiers. Shots and mines share ranged damage.
@@ -340,7 +341,7 @@ function hurt(amount,source=game){
  g.hurtAt=g.t;market?.cue(g,'hurt',source);
  const previous=g.hp;
  g.hp=Math.max(0,g.hp-amount*g.district.damage*(1-g.guard));applyStatus(g,'immune',1.15);sfx('hurt');
- if(g.hp>0&&previous>g.maxHP*.3&&g.hp<=g.maxHP*.3)soundtrack.partner('hp');
+ if(g.hp>0&&previous>g.maxHP*LOW_HEALTH_RATIO&&g.hp<=g.maxHP*LOW_HEALTH_RATIO)soundtrack.partner('hp');
  for(const o of g.mobs){
    if(o.kind==='boss'||o.wind>0||o.dash>0||o.formation||distance(g,o)>64)continue;
    const a=angle(g,o);o.x+=Math.cos(a)*36;o.y+=Math.sin(a)*36;

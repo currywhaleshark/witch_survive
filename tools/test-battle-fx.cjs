@@ -98,7 +98,45 @@ const fs=require('node:fs');
    sound=false;start();game.hp-=5;upgradeSkill('heal');heavyImpact(game);draw();state='capture';
    return $('heavyShake').disabled&&game.shakeAt<0&&game.healing.amount===5;
   }));
+  // Minji's 120 HP and 10% guard put the warning boundary at 36 HP.
+  await p.evaluate(()=>{
+   home();selectWitch('thread');start();
+   const g=game;
+   const check=(visible,name)=>{
+    refresh();
+    const edge=getComputedStyle($('hud'),'::after');
+    if(+edge.opacity!==Number(visible)||edge.pointerEvents!=='none'||edge.animationName!=='none')
+      throw Error('Low HP warning: '+name);
+   };
+   g.hp=45;g.t=12;hurt(10);
+   if(g.hp!==36)throw Error('Expected exactly 30% HP');
+   check(true,'at threshold');
+   g.t+=2;check(true,'after the hit flash');
+   healPlayer(.01);check(false,'just above threshold');
+   g.bleedUntil=g.t+2;g.bleedTick=g.t;hazards(.01);check(true,'bleeding');
+   pause();check(false,'paused');resume();check(true,'resumed');
+   g.hp=0;check(false,'defeated');
+   g.hp=1;g.victory={time:g.t,end:g.t+5};check(false,'cleared');
+   home();selectWitch('glass');start();check(false,'next battle');
+   const next=game;
+   Object.assign(next,{t:95.25,level:11,kills:315,coins:14,hp:30,xp:4,need:10});
+   for(const id of ['lens','flask','pierce','area'])upgradeSkill(id);
+   next.breach={x:62,y:87,life:.51};
+   refresh();draw();state='capture';
+  });
+  for(const [width,height] of [[390,844],[568,320],[1280,900]]){
+   await p.setViewportSize({width,height});
+   assert.ok(await p.evaluate(()=>{
+    draw();
+    const edge=getComputedStyle($('hud'),'::after');
+    return edge.opacity==='1'&&Math.abs(parseFloat(edge.top)+parseFloat(edge.height)-field.clientHeight)<1;
+   }));
+   await p.screenshot({path:'check/low-health-'+width+'.png'});
+  }
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  await p.evaluate(()=>{healPlayer(5);refresh()});
+  await p.waitForFunction(()=>getComputedStyle($('hud'),'::after').opacity==='0');
   assert.deepEqual(errors,[]);
-  console.log('Hearts, repair, thread pull, caps, volley and combo shake, pause, settings, reload and reduced motion OK');
+  console.log('Healing, shake, settings, reduced motion, 30% HP threshold, recovery, bleed, pause, victory and restart OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

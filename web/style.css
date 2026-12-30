@@ -28,7 +28,7 @@ p b{color:var(--cyan)}
  --kitHeight:calc(var(--tile) + 19px);
  position:absolute;inset:0 0 auto;height:calc(var(--bar) + env(safe-area-inset-top));
  display:flex;align-items:center;padding:env(safe-area-inset-top) 1.5cqw 0 3.2cqw;
- pointer-events:none;font-variant-numeric:tabular-nums;
+ pointer-events:none;font-variant-numeric:tabular-nums;isolation:isolate;
  background:radial-gradient(ellipse at 50% 0,#285952,#103533 64%,#0c2627);
  box-shadow:inset 0 -1px #dbb670,inset 0 -4px #081e20,inset 0 -5px #d4af6154;
 }
@@ -36,6 +36,16 @@ p b{color:var(--cyan)}
  content:"";position:absolute;inset:env(safe-area-inset-top) 0 4px;
  background:var(--bookArt) center top / 93% auto no-repeat;
  mask:linear-gradient(90deg,transparent 30%,black 34% 66%,transparent 70%);
+}
+/* Keep the steady warning behind the controls, independent of the brief hit flash. */
+#hud:after{
+ content:"";position:absolute;z-index:-1;pointer-events:none;opacity:0;
+ inset:calc(100% + var(--xpHeight)) 0 auto;height:calc(100cqh - 100% - var(--xpHeight));
+ box-shadow:inset 0 0 11cqmin 1cqmin #ee233450,inset 0 0 24cqmin #bd102521;
+}
+#hud.lowHealth:not([inert]):after{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+ #hud:not([inert]):after{transition:opacity .32s ease-in-out}
 }
 .portrait{
  flex:none;width:calc(var(--bar) - 12px);aspect-ratio:1;border-radius:50%;overflow:hidden;

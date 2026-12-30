@@ -176,6 +176,7 @@ function refresh(){
    $('slots').style.setProperty('--flurry',g.shownStacks*12.5+'%');
  }
  $('treasure').hidden=state!=='play'||g.t>=g.treasureUntil;
+ $('hud').classList.toggle('lowHealth',!g.victory&&g.hp>0&&g.hp<=g.maxHP*LOW_HEALTH_RATIO);
  if(g.shownHP!==g.hp||g.shownMax!==g.maxHP){
    g.shownHP=g.hp;g.shownMax=g.maxHP;
    $('hp').style.width=g.hp*100/g.maxHP+'%';
