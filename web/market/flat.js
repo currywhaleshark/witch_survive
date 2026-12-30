@@ -1,4 +1,5 @@
-import { BLOCK, ROW, HALF_W, HALF_H } from './layout.mjs';
+import { BLOCK, ROW, HALF_W, HALF_H,roofOpacity } from './layout.mjs';
+import { places,paintDistrict } from './districts.js';
 import { paintStone } from './paving.js';
 import { shops } from './stalls.js';
 import { cacheBitmap, glow, palette, stroke } from './magic.js';
@@ -29,15 +30,17 @@ function wash(c,x,y,w,h,color){
   for(const [offset,tint] of color)ramp.addColorStop(offset,tint);
   c.fillStyle=ramp;c.fillRect(x,y,w,h);
 }
-export function paintRoad(c){
+export function paintRoad(c,route=0){
   const rand=seeded(3756);
+  c.canvas.route=route;
   c.scale(2,2);
-  paintStone(c,rand);
+  if(route)paintDistrict(c,rand,route);
+  else paintStone(c,rand);
   // Soft blue pools and broken slivers of sky on the wet stone.
   for(let i=0;i<35;i++){
     const x=rand()*BLOCK,y=rand()*ROW*2;
     for(const dx of [0,x<BLOCK/2?BLOCK:-BLOCK])for(const dy of [0,y<ROW?ROW*2:-ROW*2]){
-      glow(c,x+dx,y+dy,87,'#2968ab',.13,.66);
+      glow(c,x+dx,y+dy,87,route?ink(places[route].lamp):'#2968ab',route ? .063 : .13,.66);
     }
   }
   for(let i=0;i<1800;i++){
@@ -155,27 +158,38 @@ function strand(c){
   }
 }
 
-export function flatStreet(c,g,stone,w,h,ox,oy){
+export function flatStreet(c,g,stone,w,h,ox,oy,scenery){
   // Same paving origin and shop footprints as the orthographic camera.
   const left=-ox,top=-oy;
   const x0=Math.floor(left/BLOCK+.5)*BLOCK-BLOCK/2;
   const y0=Math.floor((top+ROW/2)/(ROW*2))*ROW*2-ROW/2;
+  const route=g.route||0,row=(route-1)*740;
+  if(stone.route!==route){
+    const tile=stone.getContext('2d');
+    tile.save();paintRoad(tile,route);tile.restore();
+  }
   for(let x=x0;x<left+w;x+=BLOCK)for(let y=y0;y<top+h;y+=ROW*2)
     c.drawImage(stone,x,y,BLOCK+.5,ROW*2+.5);
-  if(g.route){
-    c.fillStyle=g.district.tint+'15';c.fillRect(left,top,w,h);
-  }
   for(const shop of g.shops){
-    if(Math.abs(shop.x+ox-w/2)>w/2+126||Math.abs(shop.y+oy-h/2)>h/2+135)continue;
+    if(Math.abs(shop.x+ox-w/2)>w/2+126||Math.abs(shop.y+oy-h/2)>h/2+165)continue;
     c.save();c.translate(shop.x,shop.y);c.rotate(-shop.angle);
-    stamp(c,shop.id,0,0,180,216,shopfront);
+    if(route){
+      const color=ink(places[route].lights[shop.id===0?1:0]);
+      oval(c,0,26,69,20,'#03061899');
+      glow(c,0,38,79,color,.34,1.28);
+      c.globalAlpha=roofOpacity(shop,g);
+      c.drawImage(scenery,shop.id*400,row,400,440,-100,-160,200,220);
+    }else stamp(c,shop.id,0,0,180,216,shopfront);
     c.restore();
   }
   for(let y=y0+70;y<top+h+86;y+=2*ROW){
     const fade=Math.min(1,(Math.abs(y-g.y-12)-30)/58);
     if(fade<=0)continue;
     c.save();c.globalAlpha=fade;
-    for(let x=x0+BLOCK/2;x<left+w+182;x+=BLOCK)stamp(c,'lights',x,y,364,176,strand);
+    for(let x=x0+BLOCK/2;x<left+w+182;x+=BLOCK){
+      if(route)c.drawImage(scenery,0,row+440,728,300,x-182,y-90,364,150);
+      else stamp(c,'lights',x,y,364,176,strand);
+    }
     c.restore();
   }
   glow(c,g.x,g.y,80,palette[g.hero].light,.27);

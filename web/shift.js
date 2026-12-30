@@ -336,6 +336,11 @@ function preparePattern(m){
  };
  const rage=m.hp<m.max/2;
  switch(m.attack){
+ case 'lamps':m.tint='#9affc9';m.shotSpeed=130;fan(3,.42);break;
+ case 'buoy':m.tint='#8cdeff';m.shotSpeed=122;fan(6,TAU/6,Math.PI/6);break;
+ case 'cinder':m.targets.push({x:m.x,y:m.y});break;
+ case 'torch':m.tint='#ffb153';m.shotSpeed=185;fan(1,0);mines(1,0);break;
+ case 'dial':m.tint='#deb2ff';m.shotSpeed=136;fan(4,TAU/4,m.cycle++%2?Math.PI/4:0);break;
  case 'can':fan(m.spec?(rage?9:7):1,.26);m.shotSpeed=m.spec?173:133;break;
  case 'fuse':mines(1,0);break;
  case 'plaster':m.tint='#ffeec0';fan(3,.21);break;
@@ -351,12 +356,13 @@ function preparePattern(m){
  case 'goldRing':m.tint='#ffbb41';fan(18,TAU/18);m.shotSpeed=178;break;
  }
 }
-const attackCue={can:'can',plaster:'plaster',roster:'plaster',brass:'counter',counter:'counter',
+const attackCue={lamps:'plaster',buoy:'flood',cinder:'vent',torch:'fire',dial:'gold',
+ can:'can',plaster:'plaster',roster:'plaster',brass:'counter',counter:'counter',
  flood:'flood',tide:'flood',fire:'fire',steam:'vent',gold:'gold',goldRing:'gold',vault:'slam'};
 function firePattern(m){
  const damage=enemyAttack(m).ranged;
  for(const a of m.rays)game.cans.push({x:m.x,y:m.y,a,attack:m.attack,damage,life:3,speed:m.shotSpeed,
-   tint:m.attack==='can'?null:m.tint,chill:['flood','tide','roster'].includes(m.attack)});
+   tint:m.attack==='can'?null:m.tint,chill:['flood','tide','roster','dial'].includes(m.attack)});
  for(const p of m.targets)bombAt(m,p.x,p.y);
  if(m.attack==='can'&&m.kind==='boss')sfx('checkout');
  else if(attackCue[m.attack])sfx(attackCue[m.attack]);

@@ -1,9 +1,10 @@
 import * as T from 'three';
 import {BLOCK,ROW} from './layout.mjs';
+import {paintDistrict} from './districts.js';
 
 // Seeded separately from gameplay. The RGB map holds stone, seams and brass
 // inlays. A second, tileable grain map breaks the reflected signs into puddles.
-export function paving(){
+export function paving(route=0){
   let seed=3756;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   function tile(canvas){
@@ -16,7 +17,8 @@ export function paving(){
   canvas.width=BLOCK*3;canvas.height=ROW*6;
   const c=canvas.getContext('2d');
   c.scale(3,3);
-  paintStone(c,random);
+  if(route)paintDistrict(c,random,route);
+  else paintStone(c,random);
   const noise=document.createElement('canvas');
   noise.width=noise.height=256;
   const d=noise.getContext('2d'),data=d.createImageData(256,256);
@@ -99,7 +101,8 @@ uniform sampler2D stone, grain, reflection;
 uniform vec2 center, size, hero, beam;
 uniform float time, power;
 uniform vec3 flashes[4];
-uniform vec3 aura, district;
+uniform vec3 aura, lampTint, warm, cool;
+uniform float rain;
 uniform vec3 windows[6];
 const vec2 block = vec2(${BLOCK}.0, ${ROW}.0);
 void main(){
@@ -121,11 +124,11 @@ void main(){
   // The free-standing strings of lights and the sparse stalls have separate anchors.
   vec2 lamp=vec2(abs(fract(street.x)-.5)*block.x-129.,
                  mod(p.y-70.+1.5*block.y,2.*block.y)-block.y);
-  col+=vec3(1.,.36,.075)*exp(-dot(lamp,lamp)*.000245)*sheen*.66;
+  col+=lampTint*exp(-dot(lamp,lamp)*.000245)*sheen*.66;
   for(int i=0;i<6;i++){
     if(windows[i].z==0.)break;
     vec2 light=p-windows[i].xy;
-    vec3 tint=windows[i].z>0.?vec3(1.,.26,.12):vec3(.03,.59,.75);
+    vec3 tint=windows[i].z>0.?warm:cool;
     col+=tint*exp(-dot(light,light)*.00019)*sheen*.65;
   }
   col += mirror*mirror*sheen*.52+mirror*.16;
@@ -144,7 +147,6 @@ void main(){
   vec3 seed=texture2D(grain,(cell+.5)/256.).rgb;
   float phase=fract(time*.67+seed.r);
   vec2 ripple=(fract(p/57.)-.5+(seed.gb-.5)*.53)*vec2(1.,1.7);
-  col += vec3(.26,.5,.68)*(1.-smoothstep(.0,.023,abs(length(ripple)-phase*.21)))*(1.-phase)*sheen*.43;
-  col*=mix(vec3(1.),district,.46);
+  col += vec3(.26,.5,.68)*(1.-smoothstep(.0,.023,abs(length(ripple)-phase*.21)))*(1.-phase)*sheen*.43*rain;
   gl_FragColor=vec4(col,1.);
 }`;

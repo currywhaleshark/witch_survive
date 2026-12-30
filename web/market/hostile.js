@@ -183,6 +183,12 @@ function missile(c,p,reduced){
     c.fillStyle='#ffecc4';
     for(const y of [-8,6])c.fillRect(-6,y,12,2);
     c.rotate(-.38);c.fillRect(-5,-1.7,10,3.4);
+  }else if(p.attack==='dial'){
+    // Keep the common red enemy outline around the clock face.
+    disc(c,7,'#512d7d',color,1.4);
+    if(!reduced)c.rotate(-p.life*5);
+    stroke(c,0,-5,0,0,'#ffffff',1.7);
+    stroke(c,0,0,3,2,'#ffe598',1.7);
   }else if(p.chill){
     c.beginPath();c.moveTo(-10,0);c.lineTo(-2,-6);c.lineTo(11,0);c.lineTo(-2,6);c.closePath();
     c.fillStyle='#226ecf';c.fill();c.strokeStyle='#d2ffff';c.lineWidth=1.6;c.stroke();
@@ -195,11 +201,18 @@ function missile(c,p,reduced){
     disc(c,6.4,color,'#ffdb63',1.2);
     c.fillStyle='#85381d';c.fillRect(-2.7,-2.7,5.4,5.4);
     glint(c,4,-4,3.5,1);
-  }else if(p.attack==='fire'){
+  }else if(p.attack==='fire'||p.attack==='torch'){
     const flicker=reduced?0:Math.sin(p.life*28)*3;
     c.beginPath();c.moveTo(-d,flicker);c.lineTo(-3,-7);c.lineTo(5,0);c.lineTo(-3,7);
     c.fillStyle='#ff522b';c.fill();
     disc(c,6.8,'#ff8322','#ffcca7',1.4);disc(c,4,'#fffabc');
+  }else if(p.attack==='lamps'){
+    disc(c,7,'#164249',color,1.6);
+    disc(c,4.5,color);
+    glint(c,0,0,5,1);
+  }else if(p.attack==='buoy'){
+    disc(c,7,'#2d5b87',color,1.6);
+    c.translate(-2,-2);disc(c,2,'#edffff');
   }else{
     disc(c,7,'#a14d39',color,2);
     c.rotate(.79);c.fillStyle='#fff8dc';c.fillRect(-3.3,-3.3,6.6,6.6);

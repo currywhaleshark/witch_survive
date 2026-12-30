@@ -27,6 +27,18 @@ const SPECIALS={
  vendor:{start:120,initial:16,final:4},
  fuse:{start:180,initial:17,final:5}
 };
+// Local creatures replace ordinary bodies. Specialists occupy patrol slots.
+// Both use the existing contact, telegraph, projectile and drop rules.
+const localFoes={
+ cart:{name:'폭주 손수레',sheet:'cart.webp',size:85,lift:7,attack:'rush',reach:134,pace:1.04},
+ caller:{name:'보안등 부름귀',sheet:'caller.webp',size:74,lift:21,attack:'lamps',stats:[7,15,53]},
+ gull:{name:'철조망 갈매기',sheet:'gull.webp',size:92,lift:18,attack:'rush',reach:165,pace:1.22},
+ buoy:{name:'따개비 부표 거북',sheet:'buoy.webp',size:63,lift:13,attack:'buoy',stats:[14,19,40]},
+ slag:{name:'쇳물 슬라임',sheet:'slag.webp',size:58,lift:7,attack:'cinder',reach:102,pace:.9},
+ welder:{name:'태엽 용접공',sheet:'welder.webp',size:78,lift:20,attack:'torch',stats:[12,16,51]},
+ winder:{name:'태엽 감개 벌레',sheet:'winder.webp',size:56,lift:7,pace:1.16},
+ warper:{name:'시간 왜곡사',sheet:'warper.webp',size:88,lift:20,attack:'dial',stats:[14,18,49]}
+};
 // Each variant inherits a base family. Its special attack is defined in shift.js.
 const VARIANTS={
  mob:[
@@ -160,7 +172,7 @@ function initialEncounter(){
   comboSkill:null,comboNext:0,comboPeriod:0,comboCasts:[],
   velocity:0,turn:0,houndIndex:0,ringIndex:0,eliteIndex:0,elite:null,encirclement:null,
   special:Object.fromEntries(Object.entries(SPECIALS).map(([kind,s])=>[kind,s.start])),
-  shares:{},nextMagnet:23,nextHeart:42+rand()*15,banner:0,toast:0,restUntil:0,shellReady:0};
+  shares:{},localCount:0,patrolSeen:false,nextMagnet:23,nextHeart:42+rand()*15,banner:0,toast:0,restUntil:0,shellReady:0};
 }
 function chooseVariant(kind){
  const g=game,variants=VARIANTS[kind];
@@ -183,14 +195,16 @@ function spawn(a,r,kind='mob',role=''){
  const big=role==='breach'||(!role&&kind==='mob'&&g.t>30&&rand()<.09);
  const fast=!role&&kind==='mob'&&!big&&g.t>18&&rand()<.18;
  const variant=fast?null:chooseVariant(kind);
- const [hp,radius,speed]={
+ const regional=kind==='mob'&&g.district.local&&!role&&!variant&&!big&&!fast&&!g.boss&&g.localCount++%5<2;
+ const foe=localFoes[regional?g.district.local:kind];
+ const [hp,radius,speed]=foe?.stats||{
    hound:[12+stage*3,16,90+stage*5],
    mob:[big?7+stage*2:fast?2:1+Math.floor((stage+1)*.8),big?23:fast?11:15,(big?26:fast?76:37)+stage*6+rand()*10],
    chalk:[5+stage,14,64],vendor:[11+stage,17,48],fuse:[14+stage,18,48],boss:[850,BOSS_RADIUS,81],elite:[1,25,85],
    ring:[4+stage*2,17,42],breach:[9+stage,24,52]
  }[role||kind];
- const health=enemyHealth(hp,variant,g.t)*g.district.hp;
- const m={kind,variant,x:g.x+Math.cos(a)*r,y:g.y+Math.sin(a)*r,hp:health,max:health,r:radius,speed,phase:rand()*8,flash:0,big,fast,
+ const health=enemyHealth(foe?.stats?hp+stage:hp,variant,g.t)*g.district.hp;
+ const m={kind,variant,foe,x:g.x+Math.cos(a)*r,y:g.y+Math.sin(a)*r,hp:health,max:health,r:radius,speed:speed*(foe?.pace||1),phase:rand()*8,flash:0,big,fast,
     cool:.5+rand()*.65,wind:0,dash:0,recover:0,slow:0,poison:0,seeds:0,stitches:0,cycle:0};
  market?.resolve(g.shops,m);
  g.mobs.push(m);return m;
@@ -396,18 +410,20 @@ function enemyStep(m,dt){
      const target=RING_RADIUS+(m.entry-RING_RADIUS)*(1-elapsed/1.1)**2;
      speed=Math.max(0,(distance(m,m.formation)-target)/dt);
    }
- }else if(k==='mob'&&m.variant&&d<114&&g.t>=g.shellReady&&!g.boss){
-   // One active shell special at a time even in a packed formation.
+ }else if(k==='mob'&&(m.variant||m.foe?.attack&&g.t>=3)&&d<(m.foe?.reach||114)&&g.t>=g.shellReady&&!g.boss){
+   // One nearby special at a time, shared by shell variants and locals.
    g.shellReady=g.t+4;
-   m.wind=m.total=.68;m.lock=a;m.tx=g.x;m.ty=g.y;m.length=d+36;
-   m.attack=m.variant.sheet==='hatch.webp'?'rush':'fuse';
+   m.wind=m.total=m.foe ? .82 : .68;m.lock=a;m.tx=g.x;m.ty=g.y;m.length=d+36;
+   m.attack=m.foe?.attack||(m.variant.sheet==='hatch.webp'?'rush':'fuse');
    preparePattern(m);speed=0;
+ }else if(m.foe===localFoes.winder){
+   dir+=Math.sin(g.t*4+m.phase)*.52;
  }else if(k!=='mob'&&k!=='hound'){
    m.cool-=dt;
    const range=boss||elite?205:k==='chalk'?192:185;
    if((boss||elite)&&d>225)speed=Math.min(256,110+(d-225)*1.7);
    if(d<range&&m.cool<=0){
-     m.attack=m.spec?m.spec.attacks[m.cycle++%m.spec.attacks.length]:
+     m.attack=m.foe?m.foe.attack:m.spec?m.spec.attacks[m.cycle++%m.spec.attacks.length]:
        m.variant?m.variant.sheet.split('.')[0]:k==='chalk'?'rush':k==='fuse'?'fuse':'can';
      aimAtPlayer(m,g,a,d);
      preparePattern(m);
@@ -436,6 +452,7 @@ function enemyStep(m,dt){
    if(m.variant?.sheet==='iron.webp'){applyStatus(g,'bleed',3);g.bleedTick=g.t+.6}
    if(m.variant?.sheet==='hatch.webp')applyStatus(g,'slow',1.2);
    if(m.variant?.sheet==='grate.webp')applyStatus(g,'slow',1.6);
+   if(m.foe===localFoes.winder)applyStatus(g,'slow',1);
  }
 }
 function hazards(dt){
@@ -635,7 +652,7 @@ function danger(g){
 function drawEnemy(m,g){
  const boss=m.kind==='boss',regular=m.kind==='mob',elite=m.kind==='elite';
  const v=m.variant;
- const size=(regular?m.r*2.8:boss?m.spec.size:elite?115:m.kind==='hound'?84:m.kind==='chalk'?76:m.kind==='fuse'?88:77)*(v?.scale||1);
+ const size=m.foe?.size||(regular?m.r*2.8:boss?m.spec.size:elite?115:m.kind==='hound'?84:m.kind==='chalk'?76:m.kind==='fuse'?88:77)*(v?.scale||1);
  shadow(m,m.r);
  if(boss&&g.t-m.arrived<BOSS_ENTRANCE)market?.bossEntrance(ctx,m,(g.t-m.arrived)/BOSS_ENTRANCE,market.reduceMotion);
  if(elite)market?.eliteSeal(ctx,m,market.reduceMotion?0:g.t);
@@ -643,9 +660,11 @@ function drawEnemy(m,g){
  if(m.kind==='hound')circle(m.x,m.y,19,'#ff488428','#ff76ac',2);
  if(m.big||m.fast||boss)circle(m.x,m.y+4,m.r,null,boss?'#ff645c':m.big?'#ffa65b':'#ed858a99',boss?3:1.4);
  if(m.flash>0)ctx.globalAlpha=.57;
- const frame=!regular&&m.wind>0?8:!regular&&(m.dash>0||m.recover>0)?9:Math.floor(m.phase+g.t*(m.fast?16:10))%8;
+ const posed=!regular||m.foe;
+ const frame=posed&&m.wind>0?8:posed&&(m.dash>0||m.recover>0)?9:Math.floor(m.phase+g.t*(m.fast?16:10))%8;
  const facing=m.wind>0||m.dash>0?m.lock:angle(m,m.formation||g);
- sprite(boss?m.spec.image:elite?m.spec.art.image:v?v.image:img[m.kind],frame,m,size,facing,regular?-4:m.kind==='hound'?-8:-size*.23);
+ const lift=m.foe===localFoes.gull&&m.dash>0?5:m.foe?m.foe.lift:regular?4:m.kind==='hound'?8:size*.23;
+ sprite(boss?m.spec.image:elite?m.spec.art.image:v?v.image:m.foe?m.foe.image:img[m.kind],frame,m,size,facing,-lift);
  ctx.globalAlpha=1;
  const y=m.y-(regular?34:size*.56);
  if(elite)market?.eliteBadge(ctx,m);

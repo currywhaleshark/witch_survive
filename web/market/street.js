@@ -1,5 +1,7 @@
 import * as T from 'three';
-import { SIN,COS,kiosk,garland,lettering } from './stalls.js';
+import { SIN,COS,lettering } from './stalls.js';
+import { places } from './districts.js';
+import { fixtures } from './landmarks.js';
 import { BLOCK,ROW,roofOpacity } from './layout.mjs';
 import { palette } from './magic.js';
 import { paving,wetStone } from './paving.js';
@@ -25,7 +27,7 @@ function lights(points){
 }
 
 export function createStreet(canvas,context,light=false){
-  const renderer=new T.WebGLRenderer({canvas,context});
+  const renderer=new T.WebGLRenderer({canvas,context,alpha:context.getContextAttributes().alpha});
   const camera=new T.OrthographicCamera(-1,1,1,-1,1,3200);
   camera.position.set(0,1400*SIN,1400*COS);
   camera.lookAt(0,0,0);
@@ -38,7 +40,7 @@ export function createStreet(canvas,context,light=false){
     size:{value:new T.Vector2()},center:{value:new T.Vector2()},hero:{value:new T.Vector2()},
     beam:{value:new T.Vector2()},time:{value:0},power:{value:0},
     aura:{value:new T.Color()},
-    district:{value:new T.Color()},
+    lampTint:{value:new T.Color()},warm:{value:new T.Color()},cool:{value:new T.Color()},rain:{value:1},
     windows:{value:Array.from({length:6},()=>new T.Vector3())},
     flashes:{value:Array.from({length:4},()=>new T.Vector3())}
   };
@@ -51,7 +53,6 @@ export function createStreet(canvas,context,light=false){
   road.frustumCulled=false;
   scene.add(road);
   const labels=lettering();
-  const pieces=[0,1,2,3].map(kiosk).concat(garland());
   // One mesh for all solid details and one additive pass for the light halos.
   // Keep the deck and counter visible. Only the canopy covering the witch fades.
   const vertexShader=`
@@ -94,7 +95,24 @@ export function createStreet(canvas,context,light=false){
       }`
   })));
   // Reuse a pool of meshes as the camera moves from one block to the next.
-  const pool=pieces.map(({geo,halos},i)=>({geo,glow:lights(halos),objects:[],used:0,mats:materials[+(i===4)]}));
+  let pool=[],route;
+  function releaseProps(){
+    props.clear();
+    for(const model of pool){model.geo.dispose();model.glow.dispose()}
+  }
+  function selectDistrict(next){
+    if(next===route)return;
+    releaseProps();
+    if(route!==undefined||next)refreshMaps(next);
+    route=next;
+    const {lamp,lights:[warm,cool]}=places[route];
+    uniforms.lampTint.value.setHex(lamp,T.LinearSRGBColorSpace);
+    uniforms.warm.value.setHex(warm,T.LinearSRGBColorSpace);
+    uniforms.cool.value.setHex(cool,T.LinearSRGBColorSpace);
+    uniforms.rain.value=route<3?1:0;
+    pool=fixtures(route).map(({geo,halos},i)=>({geo,glow:lights(halos),objects:[],used:0,mats:materials[+(i===4)]}));
+    reflectedX=undefined;
+  }
   function place(id,x,y,c=1,s=0,opacity=1){
     const model=pool[id],k=model.used++;
     if(!model.objects[k]){
@@ -117,6 +135,7 @@ export function createStreet(canvas,context,light=false){
   }
   let reflectedX,reflectedY,reflectedRoute;
   function render(g,w,h,ox,oy,scale,ally=1){
+    selectDistrict(g.route||0);
     const u=uniforms, cx=w/2-ox, cy=h/2-oy;
     const dpr=Math.min(light?1:1.6,scale),reflectionScale=light?.45:.64;
     if(u.size.value.x!==w||u.size.value.y!==h||canvas.width!==Math.round(w*dpr)){
@@ -129,7 +148,6 @@ export function createStreet(canvas,context,light=false){
     }
     u.center.value.set(cx,cy);u.hero.value.set(g.x,g.y);u.time.value=g.t;
     u.aura.value.set(palette[g.hero].light);
-    u.district.value.set(g.route?g.district.tint:0xffffff);
     u.power.value=g.upgrade.lens?ally:0;
     u.beam.value.set(Math.cos(g.sweep),Math.sin(g.sweep));
     const spots=u.flashes.value;
@@ -191,19 +209,38 @@ export function createStreet(canvas,context,light=false){
     }
     renderer.render(scene,camera);
   }
+  // The export tool uses the exact same projection and materials for 2D.
+  function renderFixture(next,id,w,h){
+    selectDistrict(next);
+    for(const model of pool){
+      model.used=0;
+      for(const obj of model.objects)obj.visible=false;
+    }
+    const y=id===4?200:0; // Clear the camera's overhead fade zone.
+    camera.left=-w/2;camera.right=w/2;camera.top=h-60-y;camera.bottom=-60-y;
+    camera.updateProjectionMatrix();renderer.setSize(w*2,h*2,false);
+    road.visible=false;place(id,0,y);renderer.render(scene,camera);
+  }
+  function refreshMaps(next){
+    const fresh=paving(next);
+    stone.image=fresh.stone.image;grain.image=fresh.grain.image;labels.image=lettering(next).image;
+    stone.needsUpdate=grain.needsUpdate=labels.needsUpdate=true;
+  }
   function restore(){
     // GPU resets can erase the source canvases too. Rebuild the tiles and the
     // reflection even if the player has not moved since the context was lost.
     light=true;
     uniforms.size.value.set(0,0);
-    const fresh=paving();
-    stone.image=fresh.stone.image;grain.image=fresh.grain.image;labels.image=lettering().image;
-    stone.needsUpdate=grain.needsUpdate=labels.needsUpdate=true;
+    refreshMaps(route||0);
     reflectedX=undefined;
   }
   function dispose(){
+    releaseProps();
+    mirror.dispose();stone.dispose();grain.dispose();labels.dispose();
+    road.material.dispose();road.geometry.dispose();
+    for(const material of materials.flat())material.dispose();
     renderer.dispose();
     if(!context.isContextLost())renderer.forceContextLoss();
   }
-  return {render,restore,dispose};
+  return {render,restore,dispose,renderFixture};
 }

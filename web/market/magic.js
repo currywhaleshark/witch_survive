@@ -73,7 +73,7 @@ export function shadow(c,o,r){
 
 export function sprite(c,sheet,f,cell,d,o,size,offset){
   const player=!!o.kit;
-  if(player||o.kind==='mob'&&!o.variant)sheet=litSheet(sheet,player);
+  if(player||o.foe||o.kind==='mob'&&!o.variant)sheet=litSheet(sheet,player);
   const s=size*(player?1.09:1.06),bottom=offset+size/2;
   const foot=player?10:o.r*.47;
   const top=player?offset*1.09-s/2:bottom-s;
@@ -396,27 +396,38 @@ export function magic(c,g,reduced){
   c.restore();
 }
 
+const motes=['#ff993a','#7bffbc','#84cfff','#ff6823','#ffaccf'];
 export function air(c,g,w,h,ox,oy){
   c.save();
-  const t=g.t;
-  // Drifting embers and sparse rain. Motion is derived from game time so
-  // pausing or disabling the WebGL background never consumes gameplay RNG.
-  for(let i=0;i<46;i++){
-    const life=(t*.26+i*.613)%1;
-    const x=(i*137.59+Math.sin(t+i)*8)%w-ox;
-    const y=(i*93.13+h-life*37)%h-oy;
+  const t=g.t,route=g.route||0,forge=route===3,blossom=route===4;
+  const rate=blossom ? .15 : forge ? .35 : .26;
+  // Only use the game clock. Pausing freezes the weather without touching RNG.
+  for(let i=0;i<(blossom?24:46);i++){
+    const life=(t*rate+i*.613)%1;
+    const x=(w+i*137.59+Math.sin(t+i)*(blossom?23:8))%w-ox;
+    const y=(i*93.13+h+life*(blossom?170:forge?-110:-37))%h-oy;
     const a=Math.sin(life*Math.PI);
-    glow(c,x,y,5,'#ff993a',a*.61);
-    c.fillStyle='rgba(255,210,126,'+a+')';c.fillRect(x,y,1.5,1.5);
+    glow(c,x,y,forge?8:5,motes[route],a*.61);
+    c.save();c.globalAlpha*=a;
+    if(blossom){
+      c.fillStyle='#ffc5dd';c.beginPath();
+      c.ellipse(x,y,1.4+.7*Math.cos(i+t*3),3.6,i+t*1.6,0,TAU);c.fill();
+    }else{
+      c.fillStyle=route===1||route===2?'#c1faff':'#ffd27e';
+      c.fillRect(x,y,1.5,forge?3:1.5);
+    }
+    c.restore();
   }
-  c.beginPath();
-  for(let i=0;i<45;i++){
-    const dx=i*79.2-t*54;
-    const x=dx-Math.floor(dx/w)*w-ox;
-    const y=(i*177.33+t*(310+i*4))%h-oy;
-    c.moveTo(x,y);c.lineTo(x-1.4,y+7+i%6);
+  if(route<3){
+    c.beginPath();
+    for(let i=0;i<45;i++){
+      const dx=i*79.2-t*54;
+      const x=dx-Math.floor(dx/w)*w-ox;
+      const y=(i*177.33+t*(310+i*4))%h-oy;
+      c.moveTo(x,y);c.lineTo(x-1.4,y+7+i%6);
+    }
+    c.lineWidth=.72;c.strokeStyle='#afdfff45';c.stroke();
   }
-  c.lineWidth=.72;c.strokeStyle='#afdfff45';c.stroke();
   if(g.vent){
     for(let j=0;j<9;j++){
       const f=(j/9+t*.84)%1;

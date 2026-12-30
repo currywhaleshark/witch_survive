@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { BLOCK } from './layout.mjs';
+import { places } from './districts.js';
 
 // Positions are (street x, street y, height). Uncompress the depth axis once
 // so an orthographic projection of the paving matches the combat coordinates.
@@ -11,12 +12,16 @@ export const shops=[
   ['달밤 다방','다방',0x68314e,0xb64e73,0xff929e]
 ];
 
-export function lettering(){
+export function lettering(route=0){
   const canvas=document.createElement('canvas');
   canvas.width=1024;canvas.height=512;
   const c=canvas.getContext('2d');
   c.textAlign='center';c.textBaseline='middle';
   shops.forEach(([name,short,,,tint],i)=>{
+    if(route){
+      name=places[route].signs[i];tint=places[route].lamp;
+      short=name.slice(-2);
+    }
     const y=i*128, ink='#'+tint.toString(16);
     c.fillStyle='#101328';c.fillRect(0,y,1024,128);
     for(const [x,w] of [[4,756],[768,128],[896,128]]){
@@ -25,7 +30,7 @@ export function lettering(){
     }
     c.fillStyle=ink;c.shadowBlur=18;c.shadowColor=ink;
     c.font='bold 93px "Malgun Gothic",sans-serif';
-    c.fillText('✦ '+name+' ✦',384,y+69,696);
+    c.fillText(route?name:'✦ '+name+' ✦',384,y+69,696);
     c.font='bold 91px "Malgun Gothic",sans-serif';
     c.fillStyle='#fff5c7';
     c.fillText(short[0],832,y+69,92);c.fillText(short[1],960,y+69,92);
@@ -35,7 +40,7 @@ export function lettering(){
   return texture;
 }
 
-function batch(){
+export function batch(){
   const pos=[],color=[],uv=[],index=[],halos=[],canopy=[];
   let cover=0;
   function vertex([x,y,h],tint,k,u=-1,v=-1){

@@ -41,6 +41,7 @@ function load(src){
  return new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(Error(src));im.src=src});
 }
 const variants=Object.values(VARIANTS).flat();
+const districtSheets=['scenery.webp',...Object.values(localFoes).map(v=>v.sheet)];
 readProfile();
 // Preload the pause and result illustrations without blocking play.
 for(const src of ['districts.webp','seal.webp','overtime.webp']){
@@ -48,8 +49,8 @@ for(const src of ['districts.webp','seal.webp','overtime.webp']){
  const name=src.split('.')[0];
  $('frame').style.setProperty('--'+name,'url("'+img[name].src+'")');
 }
-Promise.all(['stock.webp','porta.webp','kalla.webp','ella.webp','kang.webp','hero.webp','jieun.webp','minji.webp','minjicut.webp','cutting.png','sujin.webp','abilities.webp','survival.png','starters.png','evolutions.webp','passives.webp','repair.webp','engravings.webp',...Object.values(witches).map(w=>w.art),...pairSkills.map(s=>s.icon),...variants.map(v=>v.sheet),'mob.webp','hound.webp','chalk.webp','vendor.webp','fuse.webp',...bosses.map(b=>b.sheet),'coin.png','mare.webp','stamp.webp','portraits.webp','mechanics.webp','turret.webp','firearm.png','automation.png','street.jpg'].map(load)).then(()=>{
- for(const v of variants)v.image=img[v.sheet.split('.')[0]];
+Promise.all([...districtSheets,'stock.webp','porta.webp','kalla.webp','ella.webp','kang.webp','hero.webp','jieun.webp','minji.webp','minjicut.webp','cutting.png','sujin.webp','abilities.webp','survival.png','starters.png','evolutions.webp','passives.webp','repair.webp','engravings.webp',...Object.values(witches).map(w=>w.art),...pairSkills.map(s=>s.icon),...variants.map(v=>v.sheet),'mob.webp','hound.webp','chalk.webp','vendor.webp','fuse.webp',...bosses.map(b=>b.sheet),'coin.png','mare.webp','stamp.webp','portraits.webp','mechanics.webp','turret.webp','firearm.png','automation.png','street.jpg'].map(load)).then(()=>{
+ for(const v of [...variants,...Object.values(localFoes)])v.image=img[v.sheet.split('.')[0]];
  for(const b of bosses)b.image=img[b.sheet.split('.')[0]];
  document.documentElement.style.setProperty('--coin','url("'+img.coin.src+'")');
  // Match the HUD without applying a filter to every dropped coin each frame.
@@ -730,7 +731,7 @@ const street=document.createElement('canvas');
 street.width=market?market.BLOCK*2:1024;
 street.height=market?market.ROW*4:1024;
 function makeStreet(c){
- if(market)return market.paintRoad(c);
+ if(market)return market.paintRoad(c,game?.route||0);
  c.fillStyle='#23384b';c.fillRect(0,0,1024,1024);
  c.globalAlpha=.13;c.drawImage(img.street,0,0,1024,1024);c.globalAlpha=1;
  for(let y=0;y<1024;y+=64)for(let x=0;x<1024;x+=128){
@@ -852,7 +853,7 @@ function draw(){
  }
  ctx.setTransform(scale,0,0,scale,0,0);
  ctx.save();ctx.translate(ox,oy);
- if(market&&!market.active)market.flatStreet(ctx,g,street,W,H,ox,oy);
+ if(market&&!market.active)market.flatStreet(ctx,g,street,W,H,ox,oy,img.scenery);
  else if(!market){
    for(let x=Math.floor(-ox/512)*512;x<W-ox;x+=512)
      for(let y=Math.floor(-oy/512)*512;y<H-oy;y+=512)ctx.drawImage(street,x,y,512.1,512.1);
