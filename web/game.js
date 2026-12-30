@@ -167,7 +167,11 @@ function button(label,fn,css='primary'){
  const b=document.createElement('button');b.className=css;b.textContent=label;
  $('options').append(b);
  // Let the browser finish a menu tap before revealing the buttons under it.
- if(state!=='level'){b.onclick=fn;return b}
+ if(state==='level')onBattlePress(b,fn);
+ else b.onclick=fn;
+ return b;
+}
+function onBattlePress(b,fn){
  // Only a fresh press that begins and ends on this button may activate it.
  // A synthetic click can be suppressed when a tap closely follows a drag.
  let press=null;
@@ -175,7 +179,7 @@ function button(label,fn,css='primary'){
    if(!e.isPrimary||e.button!==0)return;
    press=e.pointerId;b.setPointerCapture(press);
  };
- b.onpointercancel=()=>{press=null};
+ b.onpointercancel=b.onlostpointercapture=()=>{press=null};
  b.onpointerup=e=>{
    if(e.pointerId!==press)return;
    press=null;
@@ -183,7 +187,6 @@ function button(label,fn,css='primary'){
    if(!b.disabled&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)fn();
  };
  b.onclick=e=>{if(e.detail===0)fn()};
- return b;
 }
 function resume(){wakeAudio();switchTo('play')}
 function districtScene(parent,g){
@@ -251,7 +254,7 @@ function pause(){
  leave.setAttribute('aria-controls','leaveDialog');
  button('계속하기',resume);
 }
-$('pause').onclick=pause;
+onBattlePress($('pause'),pause);
 window.addEventListener('blur',pause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 window.addEventListener('pagehide',pause);

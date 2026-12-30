@@ -55,7 +55,11 @@ const fs=require('node:fs');
     await p.keyboard.up('ArrowUp');
    }
    await check(false);
-   await press('#pause');await press('#options .primary');await check(false);
+   // Chrome can skip the click for a tap immediately after dragging.
+   if(touch)await press('#pause');
+   else await p.locator('#pause').press('Enter');
+   assert.deepEqual(await p.evaluate(()=>[state,$('settingsPanel').open]),['pause',false]);
+   await press('#options .primary');await check(false);
    await press('#pause');await press('.pauseLinks .secondary');await press('#confirmLeave');
    await dispatch();await check(false);
    await open();await dispatch();await check(false);
