@@ -255,6 +255,45 @@ export function foreground(c,g,ally=1){
   g.cues.length=keep;
 }
 
+// A short-lived summoning seal, distinct from the circular attack markers.
+// Driven by battle time only, so a pause or level-up freezes the whole cue.
+export function bossEntrance(c,m,progress,reduced){
+  const color=m.spec.glow,f=reduced?.4:progress;
+  const lift=1-(1-f)**3,fade=Math.min(1,(1-progress)*3);
+  c.save();c.translate(m.x,m.y+6);c.globalAlpha=fade;
+  glow(c,0,-46,105,color,.63);
+  c.save();c.scale(1,.51);c.rotate(-.65*lift);
+  const r=48+34*lift;
+  glow(c,0,0,r*1.5,color,.88);
+  c.beginPath();c.arc(0,0,r,0,TAU);
+  c.fillStyle='#240e29a3';c.fill();
+  c.lineWidth=5;c.strokeStyle=color;c.stroke();
+  c.lineWidth=1.8;c.strokeStyle='#fff1b9';c.stroke();
+  c.beginPath();c.arc(0,0,r-12,0,TAU);c.stroke();
+  for(let j=0;j<8;j++){
+    c.rotate(TAU/8);
+    stroke(c,0,-r+12,(r-12)*.707,(r-12)*.707,color,2);
+    c.beginPath();c.moveTo(0,-r-14);c.lineTo(6,-r+6);
+    c.lineTo(0,-r+15);c.lineTo(-6,-r+6);c.closePath();
+    c.fillStyle=color;c.fill();c.strokeStyle='#ffefad';c.lineWidth=1.6;c.stroke();
+    for(let i=1;i<6;i++){
+      const a=i*TAU/48;
+      stroke(c,Math.sin(a)*(r-4),-Math.cos(a)*(r-4),Math.sin(a)*(r-8),-Math.cos(a)*(r-8),'#ffdd98',2);
+    }
+  }
+  c.restore();
+  // Shafts of light pull up from the seal, then break into rising sparks.
+  for(let j=0;j<16;j++){
+    const a=j*TAU/16,x=Math.cos(a)*r*.93,y=Math.sin(a)*r*.47;
+    const h=(72+36*Math.sin(j*17))*lift;
+    const ray=c.createLinearGradient(0,y,0,y-h);
+    ray.addColorStop(0,color+'ba');ray.addColorStop(1,color+'00');
+    c.fillStyle=ray;c.fillRect(x-3,y-h,6,h);
+    glint(c,x,y-h*(.5+f),j%3?4:8,1);
+  }
+  c.restore();
+}
+
 export function eliteSeal(c,m,t){
   c.save();c.translate(m.x,m.y+8);c.scale(1,.57);
   glow(c,0,0,61,'#a846ff',.7);

@@ -1,6 +1,7 @@
 'use strict';
 const LIMIT=1200;
 const LOW_HEALTH_RATIO=.3;
+const BOSS_RADIUS=39;
 const STEAM={delay:1.6,blast:55,duration:7.7,radius:48};
 const ENEMY_MINE={radius:48,air:.9,burn:2.7};
 // Base damage before district and guard modifiers. Shots and mines share ranged damage.
@@ -185,7 +186,7 @@ function spawn(a,r,kind='mob',role=''){
  const [hp,radius,speed]={
    hound:[12+stage*3,16,90+stage*5],
    mob:[big?7+stage*2:fast?2:1+Math.floor((stage+1)*.8),big?23:fast?11:15,(big?26:fast?76:37)+stage*6+rand()*10],
-   chalk:[5+stage,14,64],vendor:[11+stage,17,48],fuse:[14+stage,18,48],boss:[850,39,81],elite:[1,25,85],
+   chalk:[5+stage,14,64],vendor:[11+stage,17,48],fuse:[14+stage,18,48],boss:[850,BOSS_RADIUS,81],elite:[1,25,85],
    ring:[4+stage*2,17,42],breach:[9+stage,24,52]
  }[role||kind];
  const health=enemyHealth(hp,variant,g.t)*g.district.hp;
@@ -278,7 +279,12 @@ function waves(dt){
    if(stage<4){announce(stages[stage]);sfx('wave')}
  }
  const next=bosses[g.cleared];
- if(!g.boss&&next&&g.t>=next.at)startBoss(next);
+ if(!g.boss&&next){
+   if(g.t>=next.at)startBoss(next);
+   else if(g.t>=next.at-BOSS_WARNING&&g.bossWarning!==next){
+     g.bossWarning=next;sfx('warn');
+   }
+ }
  if(!g.linked&&g.t>=90&&g.team.length){
    g.linked=true;const p=g.team[0],f=friends[p.id];p.link=true;
    showTeam();announce(f.name+' · '+f.link);sfx('link');
@@ -364,6 +370,12 @@ function enemyStep(m,dt){
    }
    if(m.dash<=0)m.recover=.55;
  }else if(m.wind>0){
+   // Track through the launch tick only. Rebuild the full lane before clipping
+   // so turning away from a stall also restores the available distance.
+   if(boss&&m.attack==='rush'){
+     aimAtPlayer(m,g,a,d);
+     market?.limitRush(g.shops,m);
+   }
    m.wind-=dt;speed=0;
    if(m.wind<=0){
      if(m.attack==='rush'){
@@ -395,7 +407,7 @@ function enemyStep(m,dt){
    if(d<range&&m.cool<=0){
      m.attack=m.spec?m.spec.attacks[m.cycle++%m.spec.attacks.length]:
        m.variant?m.variant.sheet.split('.')[0]:k==='chalk'?'rush':k==='fuse'?'fuse':'can';
-     m.lock=a;m.tx=g.x;m.ty=g.y;m.length=d+(boss?104:83);
+     aimAtPlayer(m,g,a,d);
      preparePattern(m);
      m.wind=m.total=m.attack==='rush'?(boss?1.15:.89):boss?.92:.65;
      speed=0;
@@ -623,6 +635,7 @@ function drawEnemy(m,g){
  const v=m.variant;
  const size=(regular?m.r*2.8:boss?m.spec.size:elite?115:m.kind==='hound'?84:m.kind==='chalk'?76:m.kind==='fuse'?88:77)*(v?.scale||1);
  shadow(m,m.r);
+ if(boss&&g.t-m.arrived<BOSS_ENTRANCE)market?.bossEntrance(ctx,m,(g.t-m.arrived)/BOSS_ENTRANCE,market.reduceMotion);
  if(elite)market?.eliteSeal(ctx,m,market.reduceMotion?0:g.t);
  if(m.formation)circle(m.x,m.y,m.r+2,'#ffad4f25','#ffad4f',1.5);
  if(m.kind==='hound')circle(m.x,m.y,19,'#ff488428','#ff76ac',2);

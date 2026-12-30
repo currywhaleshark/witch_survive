@@ -259,19 +259,33 @@ function drawChestArrows(g){
    ctx.fillStyle=color;ctx.fill();ctx.restore();
  }
 }
+const BOSS_WARNING=5,BOSS_ENTRANCE=1.5;
 const bosses=[
- {at:240,name:'환불 불가',sheet:'boss.webp',hp:1500,size:157,attacks:['can','rush']},
- {at:540,name:'수문지기',sheet:'sluice.webp',hp:3600,size:151,attacks:['flood','rush','tide']},
- {at:840,name:'과열 보일러',sheet:'boiler.webp',hp:6100,size:165,attacks:['fire','rush','steam']},
- {at:1140,name:'중앙 환전금고',sheet:'vault.webp',hp:10600,size:175,attacks:['gold','vault','rush','goldRing']}
+ {at:240,name:'환불 불가',sheet:'boss.webp',glow:'#ff4156',hp:1500,size:157,attacks:['can','rush']},
+ {at:540,name:'수문지기',sheet:'sluice.webp',glow:'#47d8ff',hp:3600,size:151,attacks:['flood','rush','tide']},
+ {at:840,name:'과열 보일러',sheet:'boiler.webp',glow:'#ff6824',hp:6100,size:165,attacks:['fire','rush','steam']},
+ {at:1140,name:'중앙 환전금고',sheet:'vault.webp',glow:'#ffbc32',hp:10600,size:175,attacks:['gold','vault','rush','goldRing']}
 ];
+// Keep the usual distance, but don't introduce the boss under the equipment
+// row on short screens or push it into the witch when a counter is in the way.
+function bossEntryAngle(g,spec,r){
+ const top=($('slots').getBoundingClientRect().bottom+4)*W/field.clientWidth;
+ for(const a of [-PI/2,-PI/3,-2*PI/3,-PI/4,-3*PI/4,PI/6,5*PI/6,PI/3,2*PI/3,PI/2]){
+   const x=r*Math.cos(a),y=r*Math.sin(a);
+   if(Math.abs(x)>W/2-65||H*HERO_Y+y-spec.size*.6<top)continue;
+   if(!market?.resolve(g.shops,{x:g.x+x,y:g.y+y},BOSS_RADIUS))return a;
+ }
+ return PI/2;
+}
 function startBoss(spec){
  const g=game;
+ g.bossWarning=null;
  g.elite=g.breach=g.vent=g.encirclement=null;g.bombs=[];g.cans=[];
  g.mobs=g.mobs.filter(m=>m.kind==='mob'&&!m.formation).slice(0,12);
- const boss=g.boss=spawn(-PI/2,Math.min(215,H*.25),'boss');
+ const radius=Math.min(215,H*.25);
+ const boss=g.boss=spawn(bossEntryAngle(g,spec,radius),radius,'boss');
  const hp=Math.round(spec.hp*g.district.hp);
- Object.assign(boss,{hp,max:hp,spec,cool:1.8});
+ Object.assign(boss,{hp,max:hp,spec,cool:1.8,arrived:g.t});
  g.deadline=Math.min(LIMIT,spec.at+90);
  g.banner=0;soundtrack.sync();sfx(['danger','sluice','boiler','vault'][bosses.indexOf(spec)]||'danger');
  soundtrack.partner('strong');
@@ -301,7 +315,10 @@ function beatBoss(){
 function bombAt(m,x,y){
  game.bombs.push({x,y,attack:m.attack,damage:enemyAttack(m).ranged,life:ENEMY_MINE.air+ENEMY_MINE.burn,fromX:m.x,fromY:m.y});
 }
-// Freeze the telegraph and use these same coordinates when the attack fires.
+function aimAtPlayer(m,g,a,d){
+ m.lock=a;m.tx=g.x;m.ty=g.y;m.length=d+(m.kind==='boss'?104:83);
+}
+// Build the pattern and play its cue just once, even for a tracking rush.
 function preparePattern(m){
  m.rays=[];m.targets=[];m.tint='#ff826c';m.shotSpeed=145;
  if(m.attack==='rush'){

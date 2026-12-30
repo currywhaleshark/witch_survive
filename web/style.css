@@ -111,11 +111,79 @@ p b{color:var(--cyan)}
  background:radial-gradient(#326354,#0d2526 80%);box-shadow:0 0 0 1px #123632,0 0 7px #89fbd4a6;
 }
 #team .comboIcon{width:100%;height:100%;object-fit:contain}
-#bossBar{position:absolute;top:calc(100cqh - 14px - env(safe-area-inset-bottom));transform:translateY(-100%);left:9%;right:9%;display:grid;grid-template-columns:1fr auto;gap:4px;padding:6px 12px 9px;background:#190f10e6;border:1px solid #ac8054;border-radius:4px;font-size:14px}
-#bossBar .track{grid-column:1/-1;border-color:#8e5039}
-#bossTime{font-weight:bold;color:var(--gold)}
-#bossTime.urgent{color:#ff7768}
-#bossHP{height:7px;background:linear-gradient(90deg,#c62c28,#ff9b54)}
+/* The alarm and boss share one place below the action and chest rewards. */
+#bossBar{
+ --crest:clamp(38px,12cqw,56px);
+ position:absolute;left:0;right:0;top:calc(100cqh - min(3cqh,22px) - env(safe-area-inset-bottom));
+ transform:translateY(-100%);padding-top:12px;
+ text-shadow:0 2px 2px #220912;font:700 clamp(15px,4.5cqw,22px)/1.2 var(--serif);
+}
+#bossWarning{
+ display:flex;align-items:center;justify-content:center;gap:3cqw;position:relative;
+ padding:2cqw 0;margin-bottom:5cqh;white-space:nowrap;letter-spacing:.04em;
+ background:var(--bookArt) center 45%/90% auto no-repeat,
+   linear-gradient(90deg,transparent,#58111bf5 15%,#811e24 50%,#58111bf5 85%,transparent);
+ border-block:2px solid;border-image:linear-gradient(90deg,transparent,#cf813d 15%,#fff5b9,#cf813d 85%,transparent) 1;
+ font-size:clamp(16px,5.1cqw,25px);
+}
+#bossWarning:before,#bossWarning:after{
+ content:"";position:absolute;left:50%;top:-1px;width:1.6cqw;aspect-ratio:1;
+ translate:-50% -50%;rotate:45deg;background:#ffdf8d;box-shadow:0 0 0 2px #7f291c,0 0 0 3px #e7ad61;
+}
+#bossWarning:after{top:auto;bottom:-1px;translate:-50% 50%}
+#bossWarning svg,#bossCountdown{width:9.7cqw;aspect-ratio:1}
+#bossCountdown{
+ display:grid;place-items:center;border-radius:50%;color:#ffefc6;
+ background:radial-gradient(closest-side,#40111b 80%,transparent 84%),conic-gradient(#ffdb80 var(--left),#9e433a 0);
+ box-shadow:0 0 0 1px #48131c;font:700 5.9cqw/1 Georgia;
+}
+#bossVitals{
+ position:relative;isolation:isolate;width:86%;margin:auto;
+ display:grid;grid-template-columns:var(--crest) 1fr auto;align-items:center;column-gap:2.8cqw;
+ padding:1.1cqw 4.6cqw 1.1cqw 2cqw;
+}
+#bossVitals:before,#bossVitals:after{
+ content:"";position:absolute;inset:0;z-index:-1;
+ clip-path:polygon(0 50%,6% 0,96% 0,100% 50%,96% 100%,6% 100%);
+ background:linear-gradient(#ffdb93,#9f562e 40%,#fff0aa 52%,#ac6133);
+}
+#bossVitals:after{
+ inset:2px;background:var(--bookArt) left 45%/86% auto no-repeat,
+   linear-gradient(105deg,#832630,#511922 50%,#2b1019 90%);box-shadow:inset 0 0 0 2px #35141b;
+}
+#bossPortrait{
+ position:relative;grid-row:1/3;width:var(--crest);aspect-ratio:1;border-radius:50%;
+ background:radial-gradient(var(--aura),#341024 73%);
+ box-shadow:0 0 0 1px #ffefac,0 0 0 3px #6e341f,0 0 0 4px #dea253,0 2px 8px 2px #20070f;
+}
+#bossPortrait svg{position:absolute;width:66%;left:17%;bottom:92%;z-index:1}
+#bossPortrait canvas{border-radius:50%;scale:1.14;filter:brightness(1.24) contrast(1.12)}
+#bossTime{font:700 clamp(14px,4.3cqw,20px)/1 Georgia;color:var(--gold);font-variant-numeric:tabular-nums}
+#bossTime.urgent{color:#ff8174}
+#bossBar .track{
+ grid-column:2/-1;position:relative;border-color:#e2aa69;border-radius:2px;
+ background:#1c0b13;box-shadow:0 1px 2px #340a12;
+}
+#bossHP{height:clamp(7px,2cqw,10px);background:linear-gradient(#ffa475,#ff5346 35%,#cb1832)}
+#bossBar .track:after{
+ content:"";position:absolute;inset:0;
+ background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#410d2199 calc(10% - 1px) 10%);
+}
+@media(prefers-reduced-motion:no-preference){
+ #bossWarning{animation:unseal .32s ease-out}
+ #bossVitals{transition:scale .28s,margin-bottom .28s}
+ #bossVitals.arriving{scale:1.08;margin-bottom:3cqh;animation:unseal .27s ease-out}
+ #bossVitals.arriving #bossPortrait{box-shadow:0 0 0 2px #fff3c1,0 0 0 4px #a35b2e,0 0 23px 6px var(--aura)}
+ #hud[inert] #bossBar>*{animation-play-state:paused}
+ @keyframes unseal{from{clip-path:inset(-50% 49%)}to{clip-path:inset(-60% -10%)}}
+}
+@media(max-height:510px){
+ #bossBar{--crest:31px;font-size:14px;padding-top:8px}
+ #bossVitals{padding-block:3px}
+ #bossWarning{margin-bottom:1cqh;padding:4px 0;font-size:16px}
+ #bossWarning svg,#bossCountdown{width:28px;font-size:17px}
+ #bossTime{font-size:14px}
+}
 #tip,#wave,#treasure,#moveHint{position:absolute;pointer-events:none;left:50%;transform:translateX(-50%);width:max-content;max-width:95%;word-break:keep-all;text-align:center;background:#170f0eeb;font-size:14px;color:var(--gold)}
 #wave,#moveHint{
  background:linear-gradient(90deg,transparent,#0c2929f7 17% 83%,transparent);

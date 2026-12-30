@@ -185,6 +185,45 @@ function updateStatus(g){
  const bar=$('statusBar');
  if(bar.hidden!==empty)bar.hidden=empty;
 }
+function updateBossBar(g,write){
+ const b=g.boss,next=g.bossWarning,bar=$('bossBar');
+ if(!b&&!next){if(!bar.hidden)bar.hidden=true;return}
+ bar.hidden=false;
+ $('bossWarning').hidden=!next;
+ const vitals=$('bossVitals');
+ vitals.hidden=!b;
+ if(next){
+   const left=next.at-g.t;
+   write('bossAlert',next===bosses[bosses.length-1]?'최종 보스 출현 임박':'보스 출현 임박');
+   write('bossCountdown',String(Math.max(1,Math.ceil(left))));
+   $('bossCountdown').style.setProperty('--left',Math.round(360*left/BOSS_WARNING)+'deg');
+   return;
+ }
+ const {spec}=b,portrait=$('bossPortrait');
+ if(!spec.portrait){
+   const cell=spec.image.naturalHeight/8;
+   const tile=spec.portrait=document.createElement('canvas');
+   tile.width=tile.height=96;
+   paintTile(tile,spec.image,0,cell*2,cell);
+ }
+ if(!portrait.contains(spec.portrait)){
+   portrait.querySelector('canvas')?.remove();
+   portrait.append(spec.portrait);
+   vitals.style.setProperty('--aura',spec.glow);
+ }
+ vitals.classList.toggle('arriving',g.t-b.arrived<BOSS_ENTRANCE);
+ write('bossName',spec.name);
+ const left=Math.ceil(Math.max(0,g.deadline-g.t));
+ write('bossTime',timeText(left));
+ $('bossTime').classList.toggle('urgent',left<=10);
+ const hp=$('bossHP');
+ if(b.shownHP!==b.hp){
+   b.shownHP=b.hp;
+   hp.style.width=Math.max(0,100*b.hp/b.max)+'%';
+   hp.parentElement.setAttribute('aria-valuenow',Math.max(0,Math.ceil(b.hp)));
+   hp.parentElement.setAttribute('aria-valuemax',b.max);
+ }
+}
 function refresh(){
  const g=game;
  const write=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value};
@@ -210,14 +249,7 @@ function refresh(){
    $('xp').style.width=progress+'%';
    $('xp').parentElement.setAttribute('aria-valuenow',Math.floor(progress));
  }
- $('bossBar').hidden=!g.boss;
- if(g.boss){
-   write('bossName',g.boss.spec.name);
-   const left=Math.ceil(Math.max(0,g.deadline-g.t));
-   write('bossTime',timeText(left));
-   $('bossTime').classList.toggle('urgent',left<=10);
-   $('bossHP').style.width=Math.max(0,100*g.boss.hp/g.boss.max)+'%';
- }
+ updateBossBar(g,write);
  $('wave').hidden=g.t>=g.banner;
  updateStatus(g);
  updateWeaponTimers(g);
