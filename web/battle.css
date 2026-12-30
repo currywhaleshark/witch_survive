@@ -84,14 +84,30 @@
  position:static;flex:none;width:clamp(18px,5.3cqw,26px);height:auto;aspect-ratio:1;
  border-radius:4px;background:#2b1d15;border:1px solid #926234;
 }
-.arm .recipe canvas{background:#103733;border-radius:30%;border-color:#286458}
+.arm .recipe canvas:first-child{background:#103733;border-radius:30%;border-color:#286458}
+.recipe .evolutionIcon,.guideRoute .evolutionIcon{
+ background:linear-gradient(#201727,#53311c);border:1px solid #af7125;border-radius:4px;
+}
 .unlockStar{
  width:1.15em;height:1.15em;flex:none;background:linear-gradient(#ffce49,#bd650c);
  clip-path:polygon(50% 0,62% 36%,100% 50%,62% 64%,50% 100%,38% 64%,0 50%,38% 36%);
 }
-@container (max-width:360px){
- .draft .card:has(.evolutionRoutes){--dial:12cqw;gap:3cqw;padding-inline:3.2cqw}
- .recipe{gap:1.1cqw}
+.draft .card:has(.evolutionRoutes){gap:3cqw;padding-inline:3.2cqw}
+@supports (grid-template-columns:subgrid){
+ .evolutionRoutes{
+  grid-template-columns:auto minmax(0,max-content) auto auto minmax(0,1fr) auto;
+  column-gap:.8cqw;
+ }
+ .evolutionRoutes .recipe{display:grid;grid-column:1/-1;grid-template-columns:subgrid;column-gap:inherit}
+}
+@container (max-width:420px){
+ .draft .card:has(.evolutionRoutes){--dial:13.5cqw}
+}
+@container (max-width:350px){
+ .draft .card:not(.forgeLink):has(.evolutionRoutes){--dial:12cqw}
+ .evolutionRoutes{column-gap:.7cqw}
+ .evolutionRoutes .recipe{letter-spacing:-.05em}
+ .evolutionRoutes .recipe canvas{width:16px}
 }
 .draft .card:focus-visible,.draft .card:enabled:hover{box-shadow:inset 0 0 0 4px #70cbbb}
 .draft .card:enabled:active{filter:brightness(.92)}
@@ -381,7 +397,7 @@
 .guideCard .inscription{display:block;margin:5px 0;color:var(--green);font-size:.95em}
 .guideRoute{border-top:1px solid #91622759}
 .guideRoute summary{
- display:grid;grid-template-columns:minmax(0,1.15fr) 4cqw minmax(0,1fr) 12px;
+ display:grid;grid-template-columns:minmax(0,1fr) 4cqw minmax(0,1.12fr) 12px;
  align-items:center;gap:1.55cqw;padding:5px 1.1cqw 5px .5cqw;
  min-height:clamp(44px,11cqw,56px);cursor:pointer;overflow-wrap:anywhere;
 }
@@ -407,10 +423,10 @@
  transform:translateY(-2px) rotate(45deg);
 }
 .guideRoute[open] summary:after{transform:translateY(2px) rotate(225deg)}
-.guideRoute strong{display:flex;align-items:center;gap:.8cqw;font:700 1.04em/1.25 var(--serif)}
+.guideRoute strong{display:flex;align-items:center;gap:1.25cqw;font:700 1.04em/1.25 var(--serif);word-break:keep-all}
+.guideRoute .evolutionIcon{width:clamp(25px,7.25cqw,36px)}
 .guideRoute.matched strong{color:var(--red)}
 .guideRoute.matched{background:#ffbf2926}
-.guideRoute.matched strong i{order:-1}
 .guideCheck{flex:none;width:.9em;height:.5em;border:solid var(--green);border-width:0 0 3px 3px;rotate:-45deg;translate:0 -2px}
 .guideCard p{color:#523a25;font-size:inherit;line-height:1.5;padding:0 1cqw 2.1cqw;overflow-wrap:anywhere}
 .unavailable summary,.pairGuide .unavailable h3{filter:grayscale(.8);opacity:.74}
@@ -612,7 +628,7 @@
  .draft .card b{font-size:15px}
  .draft .card small,.draft .pathHint{font-size:12px}
  .draft .card>span{row-gap:0}
- .draft .card:has(.evolutionRoutes){gap:3cqw;padding-inline:3.2cqw}
+ .draft .card:has(.evolutionRoutes){padding-block:4px}
  .draft .card:has(.evolutionRoutes)>span{grid-template-columns:auto minmax(0,1fr) auto;column-gap:2cqw}
  .draft .card:has(.evolutionRoutes) small{grid-area:1/2;line-height:1.2;text-wrap:balance;word-break:keep-all}
  .draft .card:has(.evolutionRoutes) em{grid-column:3}

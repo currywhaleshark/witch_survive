@@ -20,58 +20,62 @@ function canPierce(extra){
  const ranks=game.upgrade.pierce;
  return 2*extra<=ranks||2*extra===ranks+1&&rand()<.5;
 }
+// Each evolution stores its name, effect and zero-based tile in evolutions.webp.
 const weaponBook={
  gear:['산탄포','firearm',0,'전방에 부채꼴로 산탄 발사',{
-   pierce:['파쇄포','관통 +2회 · 첫 명중 시 파편 발사'],
-   haste:['개틀링 캐논','발사각 축소 · 연사 속도 약 3배']}],
+   pierce:['파쇄포','관통 +2회 · 첫 명중 시 파편 발사',0],
+   haste:['개틀링 캐논','발사각 축소 · 연사 속도 약 3배',5]}],
  glass:['유리 조각','abilities',0,'적 사이를 튕기는 유리 파편',{
-   pierce:['연쇄 파편','튕김 +4회 · 다음 표적 탐색 거리 증가'],
-   crit:['집광 파편','강적 집중 사격 · 첫 타격 피해 2.4배']}],
+   pierce:['연쇄 파편','튕김 +4회 · 다음 표적 탐색 거리 증가',10],
+   crit:['집광 파편','강적 집중 사격 · 첫 타격 피해 2.4배',15]}],
  thread:['가위 베기','cutting',0,'가위로 전방 140° 베기',{
-   haste:['쌍날 베기','전방위 연속 베기 · 명중 시 공격 간격 −5% (최대 8중첩)'],
-   power:['천 가르기','베기 거리 +35% · 피해 2배']}],
+   haste:['쌍날 베기','전방위 연속 베기 · 명중 시 공격 간격 −5% (최대 8중첩)',20],
+   power:['천 가르기','베기 거리 +35% · 피해 2배',25]}],
  spore:['가시 씨앗','abilities',12,'씨눈 3개가 쌓이면 연쇄 폭발',{
-   area:['번지는 씨눈','씨앗 분산 범위와 폭발 반경 증가'],
-   power:['깊은 뿌리','한 번에 씨눈 2개 · 직격 피해 2배']}],
+   area:['번지는 씨눈','씨앗 분산 범위와 폭발 반경 증가',13],
+   power:['깊은 뿌리','한 번에 씨눈 2개 · 직격 피해 2배',18]}],
  turret:['자동포탑','automation',4,'근처 적 자동 사격',{
-   duration:['요새','포탑 성장 시 발사 수 증가 · 주변 적 둔화'],
-   haste:['군집 드론','드론 2기가 마녀를 따라다니며 연사']}],
+   duration:['요새','포탑 성장 시 발사 수 증가 · 주변 적 둔화',1],
+   haste:['군집 드론','드론 2기가 마녀를 따라다니며 연사',6]}],
  artillery:['다연장 포격','firearm',8,'적이 밀집한 곳에 포격',{
-   area:['융단폭격','화면을 가로지르는 연속 폭격'],
-   crit:['궤도포','가장 강한 적을 추적해 집중 포격']}],
+   area:['융단폭격','화면을 가로지르는 연속 폭격',2],
+   crit:['궤도포','가장 강한 적을 추적해 집중 포격',7]}],
  storm:['유리 폭풍','abilities',1,'주변을 도는 유리날',{
-   pull:['수정 소용돌이','회전 반경 증가 · 범위 내 적 둔화'],
-   haste:['광속 유리날','유리날 공격 속도 2배']}],
+   pull:['수정 소용돌이','회전 반경 증가 · 범위 내 적 둔화',11],
+   haste:['광속 유리날','유리날 공격 속도 2배',16]}],
  lens:['등대 렌즈','abilities',2,'회전 광선으로 주변 공격',{
-   area:['쌍둥이 등대','양방향으로 회전 광선 발사'],
-   power:['태양 렌즈','광선 폭 증가 · 연속 타격']}],
+   area:['쌍둥이 등대','양방향으로 회전 광선 발사',12],
+   power:['태양 렌즈','광선 폭 증가 · 연속 타격',17]}],
  boomerang:['부메랑 가위','abilities',6,'투척·회수 시 각각 1회 타격',{
-   area:['넓은 재단','가위 +3개 · 투척 각도 확대'],
-   speed:['겹쳐 베기','한곳에 집중 투척 · 회수 시 피해 3배']}],
+   area:['넓은 재단','가위 +3개 · 투척 각도 확대',21],
+   speed:['겹쳐 베기','한곳에 집중 투척 · 회수 시 피해 3배',26]}],
  shear:['큰가위 베기','abilities',7,'가까운 적을 베고 밀어내기',{
-   area:['원형 재단','전방위 베기 · 밀쳐내는 거리 증가'],
-   duration:['시침 가위','베기에 맞은 적 1.8초 속박']}],
+   area:['원형 재단','전방위 베기 · 밀쳐내는 거리 증가',22],
+   duration:['시침 가위','베기에 맞은 적 1.8초 속박',27]}],
  needle:['재봉틀 박음질','abilities',8,'가까운 적에게 바늘 연사',{
-   pierce:['금실 자수','세 갈래로 관통 바늘 발사'],
-   crit:['심장 꿰기','강적 집중 사격 · 바늘 피해 2.6배']}],
+   pierce:['금실 자수','세 갈래로 관통 바늘 발사',23],
+   crit:['심장 꿰기','강적 집중 사격 · 바늘 피해 2.6배',28]}],
  snare:['가시 올가미','abilities',13,'적을 묶고 씨눈 1개 부여',{
-   duration:['가시 감옥','가시밭에 들어온 적도 속박'],
-   pull:['뿌리 덫','주변 적을 중심으로 끌어당겨 속박']}],
+   duration:['가시 감옥','가시밭에 들어온 적도 속박',24],
+   pull:['뿌리 덫','주변 적을 중심으로 끌어당겨 속박',29]}],
  flask:['극약 플라스크','abilities',14,'독병 폭발 · 씨눈 +1',{
-   duration:['맹독 안개','폭발 지점에 독안개 생성 · 지속 피해'],
-   power:['과포화 용액','씨눈 3개를 한 번에 심어 즉시 폭발']}],
+   duration:['맹독 안개','폭발 지점에 독안개 생성 · 지속 피해',14],
+   power:['과포화 용액','씨눈 3개를 한 번에 심어 즉시 폭발',19]}],
  coil:['낙뢰 코일','automation',2,'가까운 적부터 연쇄 감전',{
-   speed:['섬광 질주','감전 횟수 2배 · 감전된 적 둔화'],
-   crit:['천벌','가장 강한 적에게 낙뢰 3회']}],
+   speed:['섬광 질주','감전 횟수 2배 · 감전된 적 둔화',3],
+   crit:['천벌','가장 강한 적에게 낙뢰 3회',8]}],
  mine:['화약통','firearm',1,'적이 닿으면 폭발',{
-   pull:['진공 폭탄','폭발 직전 주변 적을 끌어당김'],
-   speed:['불꽃 행진','설치 간격 단축 · 폭발 후 화염 지대 생성']}]
+   pull:['진공 폭탄','폭발 직전 주변 적을 끌어당김',4],
+   speed:['불꽃 행진','설치 간격 단축 · 폭발 후 화염 지대 생성',9]}]
 };
 function skillIcon(id,path=game?.evolved[id]){
- const [,sheet,base]=weaponBook[id]||passiveBook[id];
- const tile=id==='gear'&&path==='haste'?4:id==='thread'&&path==='haste'?7:base;
- const icon=document.createElement('canvas');icon.width=icon.height=64;
- icon.getContext('2d').drawImage(img[sheet],tile%4*64,Math.floor(tile/4)*64,64,64,0,0,64,64);
+ const [,sheet,base,,paths]=weaponBook[id]||passiveBook[id];
+ const evolution=paths?.[path];
+ const [art,tile,cols,size]=evolution?[img.evolutions,evolution[2],5,96]:[img[sheet],base,4,64];
+ const icon=document.createElement('canvas');icon.width=icon.height=size;
+ icon.setAttribute('aria-hidden','true');
+ if(evolution)icon.className='evolutionIcon';
+ icon.getContext('2d').drawImage(art,tile%cols*size,Math.floor(tile/cols)*size,size,size,0,0,size,size);
  return icon;
 }
 function loadout(hero){
@@ -170,6 +174,7 @@ function guideRoute(card,w,p,partner,offers){
  if(rank)ui(source,'small','',rank);
  ui(line,'i','guideArrow').setAttribute('aria-hidden','true');
  const result=ui(line,'strong','',name);
+ result.prepend(skillIcon(w,p));
  if(done||ready){
    const mark=ui(result,'i',done?'guideCheck':'unlockStar');
    mark.setAttribute('role','img');
@@ -314,7 +319,7 @@ function upgradeHint(id){
    const [w,p]=weapon?[id,partner]:[partner,id];
    const ready=weapon?g.upgrade[w]+1===WEAPON_MAX&&g.upgrade[p]>=REQUIRED_RANK:
      g.upgrade[w]===WEAPON_MAX&&g.upgrade[p]+1===REQUIRED_RANK;
-   return {partner,ready,text:skillName(partner)+' → '+weaponBook[w][4][p][0]};
+   return {partner,ready,weapon:w,passive:p};
  });
  return {routes,ready:routes.some(row=>row.ready)};
 }
@@ -327,11 +332,11 @@ function noteChoice(card,hint){
    return;
  }
  const group=ui(body,'span','evolutionRoutes');
- for(const {partner,text,ready} of hint.routes){
+ for(const {partner,weapon,passive,ready} of hint.routes){
    const line=ui(group,'span',ready?'recipe unlock':'recipe');
-   const icon=skillIcon(partner);
-   icon.setAttribute('aria-hidden','true');
-   line.append(icon,text);
+   line.append(skillIcon(partner,null),skillName(partner));
+   ui(line,'span','',' → ');
+   line.append(skillIcon(weapon,passive),weaponBook[weapon][4][passive][0]);
    if(ready){
      const star=ui(line,'i','unlockStar');
      star.setAttribute('role','img');

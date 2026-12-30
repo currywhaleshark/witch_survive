@@ -115,13 +115,14 @@ const {pathToFileURL}=require('node:url');
   });
   const paths=await page.evaluate(()=>{
    let count=0;
+   const sprites=new Set();
    for(const [id,book] of Object.entries(weaponBook)){
      for(const passive of Object.keys(book[4])){
        home();selectWitch(witches[id]?id:'gear');start();
        const g=game;g.immune=100;g.mobs=[];g.need=1e8;g.spawn=100;g.fire=100;
        for(let i=g.upgrade[id];i<7;i++)upgradeSkill(id);
        const route=book[0]+' → '+book[4][passive][0];
-       const hint=()=>upgradeHint(passive)?.routes.find(r=>r.text===route);
+       const hint=()=>upgradeHint(passive)?.routes.find(r=>r.weapon===id&&r.passive===passive);
        if(!hint()||hint().ready)throw Error('new passive '+route);
        upgradeSkill(passive);
        if(!hint()?.ready)throw Error('unlock preview '+route);
@@ -131,7 +132,14 @@ const {pathToFileURL}=require('node:url');
        g.drops=[{x:0,y:0,type:'elite'}];tick(1/60);
        const button=document.querySelector('[data-evolve="'+id+'-'+passive+'"]');
        if(!button)throw Error('missing recipe '+id+'-'+passive);
+       const icon=button.querySelector(':scope > .evolutionIcon');
+       const pixels=icon.toDataURL(),blank=icon.cloneNode().toDataURL();
+       if(pixels===blank||sprites.has(pixels))throw Error('missing or duplicate icon '+route);
+       sprites.add(pixels);
        button.click();
+       const slot=document.querySelector('#slots [data-id="'+id+'"] canvas');
+       if(slot.toDataURL()!==pixels||damageLabel(id+':'+passive,g)[1][0].toDataURL()!==pixels||
+          damageLabel(id,g)[1][0].toDataURL()!==skillIcon(id,null).toDataURL())throw Error('wrong icon '+route);
        if(witches[id])g.fire=0;
        g.clocks[id]=0;
        const initial=m.hp;
