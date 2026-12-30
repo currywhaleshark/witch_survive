@@ -178,7 +178,7 @@ function openBox(p){
  showChestReward($('treasure'),reward);
  g.treasureUntil=g.t+2.9;
  market?.cue(g,p.type);
- burst(p,'#ffdc63',22);sfx(royal?'royal':'box');
+ burst(p,'#ffdc63',22,true);sfx(royal?'royal':'box');
  if(!g.victory&&!p.final&&evolutionOptions().length)g.evolutionGains.push(reward);
 }
 function drawPrize(p,t){

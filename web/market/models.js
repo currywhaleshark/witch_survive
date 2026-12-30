@@ -135,7 +135,7 @@ export function createModelTile(){
   shapes.shotgun=mesh.geometry;
   mesh.frustumCulled=false;scene.add(mesh);
   let flask;
-  return (id,angle,phase)=>{
+  const render=(id,angle,phase)=>{
     if(context.isContextLost())return null;
     if(id==='flask'){
       if(!flask){flask=makeFlask();scene.add(flask)}
@@ -155,9 +155,18 @@ export function createModelTile(){
     renderer.render(scene,camera);
     return canvas;
   };
+  render.dispose=()=>{
+    renderer.dispose();
+    if(!context.isContextLost())renderer.forceContextLoss();
+  };
+  return render;
 }
 
 let renderTile;
+export function releaseModelTile(){
+  renderTile?.dispose();
+  renderTile=undefined;
+}
 function model(c,id,a,phase,x,y,unit,fallback,active){
   if(active&&renderTile===undefined)renderTile=createModelTile();
   const tile=active&&renderTile?.(id,a,phase);
@@ -186,7 +195,7 @@ export function drawFlask(c,x,y,roll,tumble,active){
   model(c,'flask',roll,tumble,x,y,30,null,active);
   glint(c,x-5,y-6,3.6,.98);
 }
-export function drawFirearm(c,g,fallback,active,reduced){
+export function drawFirearm(c,g,fallback,active,reduced,ally=1){
   const gun=g.firearm,rapid=g.evolved.gear==='haste',a=gun.aim;
   const unit=rapid?45:41;
   const back=center*unit/Math.hypot(Math.cos(a),Math.sin(a)/tilt);
@@ -194,10 +203,10 @@ export function drawFirearm(c,g,fallback,active,reduced){
   const dx=Math.cos(a),dy=Math.sin(a);
   const x=gun.x-dx*kick,y=gun.y-gun.lift-dy*kick;
   const cx=x-dx*back,cy=y-dy*back;
-  glow(c,cx,cy,30,'#ffb239',.27,.74);
+  glow(c,cx,cy,30,'#ffb239',.27*ally,.74);
   model(c,rapid?'gatling':'shotgun',a,gun.spin,cx,cy,unit,fallback,active);
-  if(g.shot>0){
-    c.save();c.translate(x,y);c.rotate(a);
+  if(ally&&g.shot>0){
+    c.save();c.globalAlpha*=ally;c.translate(x,y);c.rotate(a);
     if(rapid)c.scale(.72,.72);
     muzzle(c,g.shot);c.restore();
   }
@@ -224,17 +233,18 @@ export function drawBarrels(c,g,fallback,active,reduced){
   const unit=50,up=Math.sqrt(1-tilt*tilt);
   for(const p of g.mines){
     const a=p.aim,turn=yaw(a),cy=p.y-.248*unit*up;
-    if(!barrels.has(a)){
+    const key=active?'3d:'+a:'2d:'+a;
+    if(!barrels.has(key)){
       const tile=document.createElement('canvas');
       tile.width=tile.height=160;
       model(tile.getContext('2d'),'barrel',a,0,80,80,100,fallback,active);
-      cacheBitmap(barrels,a,tile);
+      cacheBitmap(barrels,key,tile);
     }
     const heat=Math.max(0,1-p.life/.85);
     const tint=p.path==='pull'?'#69edff':p.path==='speed'?'#ff6020':'#ffb13c';
     shadow(c,p,14);
     glow(c,p.x,p.y,29,tint,.48+heat*.32,.52);
-    c.drawImage(barrels.get(a),p.x-40,cy-40,80,80);
+    c.drawImage(barrels.get(key),p.x-40,cy-40,80,80);
     // Original Socket_fuse_tip is (.52, .393, .01) in the model.
     const s=Math.sin(turn),k=Math.cos(turn);
     const x=p.x+unit*(.52*k+.01*s),y=cy-unit*(.145*up+tilt*(.52*s-.01*k));

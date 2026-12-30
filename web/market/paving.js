@@ -16,6 +16,16 @@ export function paving(){
   canvas.width=BLOCK*3;canvas.height=ROW*6;
   const c=canvas.getContext('2d');
   c.scale(3,3);
+  paintStone(c,random);
+  const noise=document.createElement('canvas');
+  noise.width=noise.height=256;
+  const d=noise.getContext('2d'),data=d.createImageData(256,256);
+  for(let i=0;i<data.data.length;i++)data.data[i]=i%4===3?255:random()*256;
+  d.putImageData(data,0,0);
+  return {stone:tile(canvas),grain:tile(noise)};
+}
+
+export function paintStone(c,random){
   c.fillStyle='#081022';c.fillRect(0,0,BLOCK,ROW*2);
   for(let j=0;j<32;j++){
     const h=ROW/16,y=j*h;
@@ -81,12 +91,6 @@ export function paving(){
       c.fillRect(x,y,.3+random()*2,.35+random()*.65);
     }
   }
-  const noise=document.createElement('canvas');
-  noise.width=noise.height=256;
-  const d=noise.getContext('2d'),data=d.createImageData(256,256);
-  for(let i=0;i<data.data.length;i++)data.data[i]=i%4===3?255:random()*256;
-  d.putImageData(data,0,0);
-  return {stone:tile(canvas),grain:tile(noise)};
 }
 
 export const wetStone=`

@@ -63,31 +63,52 @@ Promise.all(['stock.webp','porta.webp','kalla.webp','ella.webp','kang.webp','her
  paintArt(street,makeStreet);initRoster();initOffice();
  $('settings').disabled=false;
  $('dispatchLabel').textContent='출동 준비';$('start').disabled=false;
- market?.ready();
+ market?.ready(battleFX.background3D);
 }).catch(err=>{$('dispatchLabel').textContent='로드 실패 · 새로고침';console.error(err)});
 soundtrack.init();
-const battleFX={healing:true,shake:true};
+const battleFX={healing:true,shake:true,damage:true,background3D:true,transparency:0};
+const effectSwitches={healingNumbers:'healing',heavyShake:'shake',damageNumbers:'damage',background3D:'background3D'};
 try{
  const prefs=JSON.parse(localStorage.getItem('nightMarketBattleFX'));
- for(const key of Object.keys(battleFX))if(typeof prefs?.[key]==='boolean')battleFX[key]=prefs[key];
+ for(const key of Object.values(effectSwitches))if(typeof prefs?.[key]==='boolean')battleFX[key]=prefs[key];
+ const t=prefs?.transparency;
+ if(Number.isInteger(t)&&t>=0&&t<=100)battleFX.transparency=t;
 }catch{}
-function syncBattleOptions(){
- $('healingNumbers').setAttribute('aria-checked',battleFX.healing);
- $('heavyShake').disabled=!!market?.reduceMotion;
- $('heavyShake').setAttribute('aria-checked',battleFX.shake&&!market?.reduceMotion);
+function saveBattleOptions(){
+ try{localStorage.setItem('nightMarketBattleFX',JSON.stringify(battleFX))}catch{}
 }
-for(const [id,key] of [['healingNumbers','healing'],['heavyShake','shake']]){
+function syncTransparency(){
+ const slider=$('allyTransparency'),value=battleFX.transparency+'%';
+ slider.value=battleFX.transparency;
+ slider.style.setProperty('--level',value);
+ slider.setAttribute('aria-valuetext',value+(battleFX.transparency===100?' · 숨김':battleFX.transparency===0?' · 그대로':''));
+ $('transparencyValue').value=value;
+ slider.parentElement.style.setProperty('--strength',1-battleFX.transparency/100);
+}
+function syncBattleOptions(){
+ $('heavyShake').disabled=!!market?.reduceMotion;
+ $('background3D').disabled=!market;
+ for(const [id,key] of Object.entries(effectSwitches))$(id).setAttribute('aria-checked',battleFX[key]&&!$(id).disabled);
+ syncTransparency();
+}
+for(const [id,key] of Object.entries(effectSwitches)){
  $(id).onclick=()=>{
    battleFX[key]=!battleFX[key];
+   if(key==='background3D')market.set3D(battleFX.background3D);
    if(game&&!battleFX[key]){
      if(key==='healing')game.healing=null;
-     else game.shakeAt=-1;
-     draw();
+     if(key==='shake')game.shakeAt=-1;
+     if(key==='damage')game.damageNumbers=[];
    }
-   syncBattleOptions();
-   try{localStorage.setItem('nightMarketBattleFX',JSON.stringify(battleFX))}catch{}
+   syncBattleOptions();saveBattleOptions();
+   if(game)draw();
  };
 }
+$('allyTransparency').oninput=e=>{
+ battleFX.transparency=e.target.valueAsNumber;
+ syncTransparency();saveBattleOptions();
+ if(game)draw();
+};
 syncBattleOptions();
 $('resetSave').onclick=()=>{
  $('resetBattle').hidden=state!=='pause';
@@ -456,11 +477,11 @@ function spray(from,a,n,arc,props={}){
      hits:props.fragment?[from]:[],...props});
  }
 }
-function burst(m,color,n){
+function burst(m,color,n,keepVisible=false){
  const g=game;
  for(let i=0;i<n&&g.parts.length<150;i++){
    let a=rand()*TAU,s=rand()*125+22;
-   g.parts.push({x:m.x,y:m.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,color,life:.15+rand()*.25});
+   g.parts.push({x:m.x,y:m.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,color,life:.15+rand()*.25,keepVisible});
  }
 }
 const impactCue={gear:'hit',glass:'glassHit',thread:'snipHit',spore:'seedHit'};
@@ -476,7 +497,7 @@ function hit(m,power,style=game.hero,source=weaponSource(game.hero)){
  const totals=game.damageBySkill;
  totals.set(source,(totals.get(source)||0)+Math.min(m.hp,damage));
  m.hp-=damage;m.flash=.075;
- market?.showDamage(game,m,damage,critical);
+ if(battleFX.damage)market?.showDamage(game,m,damage,critical);
  if(distance(m,game)<220)sfx(critical?'crit':m.hp>0?impactCue[style]:'break');
  market?.cue(game,m.hp>0?'hit':m.kind==='boss'?'boss':'break',m,style);
  if(m.hp<=0){
@@ -668,8 +689,10 @@ function collectStars(g,dt){
  }
 }
 const street=document.createElement('canvas');
-street.width=street.height=1024;
+street.width=market?market.BLOCK*2:1024;
+street.height=market?market.ROW*4:1024;
 function makeStreet(c){
+ if(market)return market.paintRoad(c);
  c.fillStyle='#23384b';c.fillRect(0,0,1024,1024);
  c.globalAlpha=.13;c.drawImage(img.street,0,0,1024,1024);c.globalAlpha=1;
  for(let y=0;y<1024;y+=64)for(let x=0;x<1024;x+=128){
@@ -716,13 +739,13 @@ function circle(x,y,r,fill,stroke,width=1){
  if(stroke){ctx.lineWidth=width;ctx.strokeStyle=stroke;ctx.stroke()}
 }
 function shadow(o,r){
- if(market?.active)return market.shadow(ctx,o,r);
+ if(market)return market.shadow(ctx,o,r);
  ctx.fillStyle='#030a16aa';ctx.beginPath();ctx.ellipse(o.x,o.y+r*.47,r,.41*r,0,0,TAU);ctx.fill();
 }
 function direction(a){return (Math.round(a*8/TAU)+8)%8}
 function sprite(sheet,frame,o,size,a,offset=0){
  const cell=sheet.naturalHeight/8;
- if(market&&(market.active||o.kit))return market.sprite(ctx,sheet,frame,cell,direction(a),o,size,offset);
+ if(market)return market.sprite(ctx,sheet,frame,cell,direction(a),o,size,offset);
  ctx.drawImage(sheet,frame*cell,direction(a)*cell,cell,cell,o.x-size/2,o.y+offset-size/2,size,size);
 }
 function star(s,t){
@@ -749,34 +772,9 @@ function drawHealing(g,x,y){
  ctx.strokeText(label,0,0);ctx.fillText(label,0,0);
  ctx.restore();
 }
-function draw(){
- const g=game;if(!g||ctx.isContextLost?.())return;
- market?.updateLayout(g,W,H);
- const cx=W/2,cy=H*HERO_Y;
- if(g.healing&&g.t-g.healing.start>=HEAL_TIME)g.healing=null;
- const age=g.t-g.shakeAt;
- const shake=age>=0&&age<.15?2.2*(1-age/.15)**2:0;
- const ox=cx-g.x+Math.sin(age*67)*shake*.65;
- const oy=cy-g.y+Math.cos(age*83)*shake;
- // The fallback tile may itself be blank during a GPU reset. Never rely on
- // drawImage to clear last frame's projectiles, even at fractional desktop DPI.
- ctx.resetTransform();
- if(market?.active)market.render(g,W,H,ox,oy,scale);
- if(market?.active)ctx.clearRect(0,0,field.width,field.height);
- else{
-   ctx.fillStyle='#23384b';
-   ctx.fillRect(0,0,field.width,field.height);
- }
- ctx.setTransform(scale,0,0,scale,0,0);
- ctx.save();ctx.translate(ox,oy);
- if(!market?.active){
-   for(let x=Math.floor(-ox/512)*512;x<W-ox;x+=512)
-     for(let y=Math.floor(-oy/512)*512;y<H-oy;y+=512)ctx.drawImage(street,x,y,512.1,512.1);
-   market?.flatStalls(ctx,g);
- }
- ctx.save();
- const dangerNear=market?.nearThreat(g);
- if(dangerNear)ctx.globalAlpha=.54;
+function drawAllyFloor(g,alpha){
+ if(!alpha)return;
+ ctx.save();ctx.globalAlpha=alpha;
  for(const p of g.marks){
    if(market){market.aim(ctx,p,market.reduceMotion);continue}
    circle(p.x,p.y,57,'#ffa54e14','#ffbc6d',1.2);
@@ -793,33 +791,70 @@ function draw(){
  if(!g.victory)market?.magic(ctx,g,market.reduceMotion);
  if(g.flasks.length)market?.flaskGround(ctx,g);
  ctx.restore();
+}
+function draw(){
+ const g=game;if(!g||ctx.isContextLost?.())return;
+ market?.updateLayout(g,W,H);
+ const cx=W/2,cy=H*HERO_Y;
+ if(g.healing&&g.t-g.healing.start>=HEAL_TIME)g.healing=null;
+ const age=g.t-g.shakeAt;
+ const shake=age>=0&&age<.15?2.2*(1-age/.15)**2:0;
+ const ox=cx-g.x+Math.sin(age*67)*shake*.65;
+ const oy=cy-g.y+Math.cos(age*83)*shake;
+ // The fallback tile may itself be blank during a GPU reset. Never rely on
+ // drawImage to clear last frame's projectiles, even at fractional desktop DPI.
+ ctx.resetTransform();
+ const ally=1-battleFX.transparency/100;
+ if(market?.active)market.render(g,W,H,ox,oy,scale,ally);
+ if(market?.active)ctx.clearRect(0,0,field.width,field.height);
+ else{
+   ctx.fillStyle='#23384b';
+   ctx.fillRect(0,0,field.width,field.height);
+ }
+ ctx.setTransform(scale,0,0,scale,0,0);
+ ctx.save();ctx.translate(ox,oy);
+ if(market&&!market.active)market.flatStreet(ctx,g,street,W,H,ox,oy);
+ else if(!market){
+   for(let x=Math.floor(-ox/512)*512;x<W-ox;x+=512)
+     for(let y=Math.floor(-oy/512)*512;y<H-oy;y+=512)ctx.drawImage(street,x,y,512.1,512.1);
+ }
+ const dangerNear=market?.nearThreat(g);
+ drawAllyFloor(g,ally*(dangerNear?.54:1));
  market?.threatFloor(ctx,g,ENEMY_MINE,STEAM,market.reduceMotion);
- if(g.mines.length)market?.drawBarrels(ctx,g,img.mechanics,market.active,market.reduceMotion);
+ ctx.globalAlpha=ally;
+ if(ally&&g.mines.length)market?.drawBarrels(ctx,g,img.mechanics,market.active,market.reduceMotion);
+ ctx.globalAlpha=1;
  for(const s of g.stars)if(Math.abs(s.x-g.x)<W*.5+15&&Math.abs(s.y-g.y)<H*.55+15)star(s,g.t);
- for(const o of g.guns){
+ ctx.globalAlpha=ally;
+ if(ally)for(const o of g.guns){
    shadow(o,19);circle(o.x,o.y+6,19,'#71fbff11','#8ffde7aa');
    sprite(img.turret,0,o,o.drone?40:54+fortGrowth(o)*5,o.aim,o.drone?-13:-5);
  }
+ ctx.globalAlpha=1;
  for(const m of g.mobs){
    if(m===g.elite)continue;
    if(Math.abs(m.x-g.x)>W*.5+90||Math.abs(m.y-g.y)>H*.56+100)continue;
    drawEnemy(m,g);
  }
  if(g.elite)drawEnemy(g.elite,g);
- if(g.doll)market?.drawDoll(ctx,g.doll,img.mechanics,market.active,market.reduceMotion);
+ if(ally&&g.doll){
+   ctx.globalAlpha=ally;market?.drawDoll(ctx,g.doll,img.mechanics,market.active,market.reduceMotion);ctx.globalAlpha=1;
+ }
  for(const p of g.drops)if(Math.abs(p.x-g.x)<W*.5+20&&Math.abs(p.y-g.y)<H*.54+20)drawLoot(p,g.t);
  if(market){
    ctx.save();
-   if(dangerNear)ctx.globalAlpha=.72;
+   const strength=dangerNear?.72:1;
+   ctx.globalAlpha=strength*ally;
    market.projectiles(ctx,g);
-   market.foreground(ctx,g);
+   ctx.globalAlpha=strength;
+   market.foreground(ctx,g,ally);
    ctx.restore();
-   market.drawDamage(ctx,g,market.reduceMotion,ox,oy,W,dangerNear);
+   if(battleFX.damage)market.drawDamage(ctx,g,market.reduceMotion,ox,oy,W,dangerNear);
    market.drawWindups(ctx,g,market.reduceMotion);
- }else drawBasicEffects(g);
+ }else drawBasicEffects(g,ally);
  // The weapon uses world coordinates independently of the witch's sprite scale.
  const gunInFront=g.firearm&&g.firearm.y>g.y+9;
- if(g.firearm&&!gunInFront)market?.drawFirearm(ctx,g,img.mechanics,market.active,market.reduceMotion);
+ if(g.firearm&&!gunInFront)market?.drawFirearm(ctx,g,img.mechanics,market.active,market.reduceMotion,ally);
  ctx.save();ctx.translate(g.x,g.y);ctx.scale(HERO_SCALE,HERO_SCALE);ctx.translate(-g.x,-g.y);
  shadow(g,20);
  if(market)market.playerSeal(ctx,g,market.reduceMotion);
@@ -839,8 +874,10 @@ function draw(){
  sprite(combatSheet?img.minjicut:img[g.kit.sheet],frame,g,size,swing?.aim??g.face,-25+Math.sin(g.t*4)*.9);
  ctx.globalAlpha=1;
  ctx.restore();
- if(gunInFront)market?.drawFirearm(ctx,g,img.mechanics,market.active,market.reduceMotion);
- if(g.flasks.length)market?.drawFlasks(ctx,g,market.active,market.reduceMotion);
+ if(gunInFront)market?.drawFirearm(ctx,g,img.mechanics,market.active,market.reduceMotion,ally);
+ if(ally&&g.flasks.length){
+   ctx.globalAlpha=ally;market?.drawFlasks(ctx,g,market.active,market.reduceMotion);ctx.globalAlpha=1;
+ }
  if(market?.active&&!market.reduceMotion)market.air(ctx,g,W,H,ox,oy);
  danger(g);
  ctx.restore();
@@ -857,18 +894,19 @@ function draw(){
    circle(x+stick.dx*unit,y+stick.dy*unit,17*unit,'#c6f9fc88','#ffffffc9');
  }
 }
-function drawBasicEffects(g){
+function drawBasicEffects(g,ally){
+ ctx.globalAlpha=ally;
  for(const b of g.shots){
    ctx.lineCap='round';ctx.strokeStyle=b.needle?'#ff99d9':b.turret?'#90f5ff':'#ffcc7a';ctx.lineWidth=3;
    ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-b.dx*11,b.y-b.dy*11);ctx.stroke();circle(b.x,b.y,2,'#fff5ce');
  }
  for(const p of g.effects){
-   ctx.globalAlpha=p.life/.35;
+   ctx.globalAlpha=ally*p.life/.35;
    circle(p.x,p.y,66-p.life*122,'#ff9c3e77','#ffe4ac',3);
    circle(p.x,p.y,42-p.life*92,'#ffcf7399');ctx.globalAlpha=1;
  }
  for(const p of g.parts){
-   ctx.fillStyle=p.color;ctx.globalAlpha=Math.min(1,p.life*6);ctx.fillRect(p.x,p.y,3,3)
+   ctx.fillStyle=p.color;ctx.globalAlpha=(p.keepVisible?1:ally)*Math.min(1,p.life*6);ctx.fillRect(p.x,p.y,3,3)
  }
  ctx.globalAlpha=1;
 }

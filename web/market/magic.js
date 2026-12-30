@@ -227,6 +227,10 @@ function ribbon(c,b,opacity=1){
 }
 
 export function projectiles(c,g){
+  if(!c.globalAlpha){
+    if(g.traces)g.traces.length=0;
+    return;
+  }
   if(g.traces){
     let count=0;
     for(const b of g.traces){
@@ -263,7 +267,7 @@ export function projectiles(c,g){
   c.restore();
 }
 export function muzzle(c,life){
-  c.save();c.globalAlpha=Math.min(1,life/.08);
+  c.save();c.globalAlpha*=Math.min(1,life/.08);
   glow(c,0,0,43,'#ff9832',.83,.85);
   for(let i=-2;i<=2;i++){
     c.save();c.rotate(i*.24);

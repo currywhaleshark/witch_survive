@@ -116,7 +116,7 @@ export function createStreet(canvas,context,light=false){
     object.matrixWorldNeedsUpdate=true;
   }
   let reflectedX,reflectedY,reflectedRoute;
-  function render(g,w,h,ox,oy,scale){
+  function render(g,w,h,ox,oy,scale,ally=1){
     const u=uniforms, cx=w/2-ox, cy=h/2-oy;
     const dpr=Math.min(light?1:1.6,scale),reflectionScale=light?.45:.64;
     if(u.size.value.x!==w||u.size.value.y!==h||canvas.width!==Math.round(w*dpr)){
@@ -130,7 +130,7 @@ export function createStreet(canvas,context,light=false){
     u.center.value.set(cx,cy);u.hero.value.set(g.x,g.y);u.time.value=g.t;
     u.aura.value.set(palette[g.hero].light);
     u.district.value.set(g.route?g.district.tint:0xffffff);
-    u.power.value=+(g.upgrade.lens>0);
+    u.power.value=g.upgrade.lens?ally:0;
     u.beam.value.set(Math.cos(g.sweep),Math.sin(g.sweep));
     const spots=u.flashes.value;
     let n=0;
@@ -160,6 +160,7 @@ export function createStreet(canvas,context,light=false){
     for(let i=g.rings.length-1;i>=0&&n<4;i--){
       const p=g.rings[i];spots[n++].set(p.x,p.y,p.life*2.4);
     }
+    for(let i=0;i<n;i++)spots[i].z*=ally;
     while(n<4)spots[n++].z=0;
     for(const model of pool)model.used=0;
     let lit=0;

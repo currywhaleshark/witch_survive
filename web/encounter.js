@@ -308,7 +308,7 @@ function waves(dt){
    const p=g.breach;g.breach=null;
    if(distance(g,p)<STEAM.blast)hurt(ENEMY_DAMAGE.breach,p);
    if(g.t>45)g.vent={x:p.x,y:p.y,end:g.t+STEAM.duration};
-   burst(p,'#ff714d',28);sfx('vent');
+   burst(p,'#ff714d',28,true);sfx('vent');
    const shell=Object.assign(spawn(0,0,'mob','breach'),{x:p.x,y:p.y});
    market?.resolve(g.shops,shell);
  }
@@ -479,7 +479,7 @@ function pickups(dt=1/60){
      for(const s of g.stars)s.pull=true;
    }
    market?.cue(g,p.type);
-   sfx(heal?'heal':'magnet');burst(g,heal?'#ff889d':'#80dcff',17);
+   sfx(heal?'heal':'magnet');burst(g,heal?'#ff889d':'#80dcff',17,true);
    return false;
  });
 }

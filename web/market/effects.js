@@ -220,12 +220,13 @@ function impact(c,p,f){
   }
   glint(c,0,0,(big?55:kill?21:12)*(1-f),1);
 }
-export function foreground(c,g){
-  for(const p of g.effects)blast(c,p);
-  c.save();c.lineCap='round';
+export function foreground(c,g,ally=1){
   const strength=c.globalAlpha;
+  c.save();c.lineCap='round';
+  c.globalAlpha=strength*ally;
+  if(ally)for(const p of g.effects)blast(c,p);
   for(const p of g.parts){
-    c.globalAlpha=strength*clamp(p.life*5);
+    c.globalAlpha=strength*(p.keepVisible?1:ally)*clamp(p.life*5);
     stroke(c,p.x,p.y,p.x-p.vx*.048,p.y-p.vy*.048,p.color,1.75);
   }
   c.restore();
@@ -244,7 +245,10 @@ export function foreground(c,g){
       for(let j=-2;j<=2;j++){
         c.save();c.rotate(j*.37);stroke(c,30+f*28,0,38+f*32,0,items.hurt,2);c.restore();
       }
-    }else if(p.kind==='hit'||p.kind==='break'||p.kind==='boss')impact(c,p,f);
+    }else if(p.kind==='hit'||p.kind==='break'||p.kind==='boss'){
+      c.globalAlpha*=ally;
+      if(ally)impact(c,p,f);
+    }
     else pickup(c,p,f,items[p.kind]||items.xp);
     c.restore();
   }

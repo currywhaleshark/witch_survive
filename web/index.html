@@ -154,10 +154,20 @@
         </div>
       </div>
       <div class="battleOptions bookPage" role="group" aria-label="전투 효과">
+        <button type="button" id="damageNumbers" role="switch" aria-checked="true">피해량 표시</button>
         <button type="button" id="healingNumbers" role="switch" aria-checked="true">회복량 표시</button>
         <button type="button" id="heavyShake" role="switch" aria-checked="true" title="큰 기술이 터질 때만 화면이 흔들립니다">
           <span>큰 기술 흔들림<small>동작 줄이기 적용</small></span>
         </button>
+        <button type="button" id="background3D" role="switch" aria-checked="true">3D 배경</button>
+        <div class="soundRow effectLevel">
+          <svg class="soundGlyph" viewBox="0 0 28 28" aria-hidden="true">
+            <path d="M12 3Q13 13 21 14Q13 15 12 25Q11 15 3 14Q11 13 12 3Z M22 3v7m-3.5-3.5h7M22 19v5m-2.5-2.5h5"/>
+          </svg>
+          <label for="allyTransparency">아군 효과 투명도</label>
+          <output id="transparencyValue" for="allyTransparency"></output>
+          <input type="range" min="0" max="100" id="allyTransparency" title="0% 그대로 · 100% 숨김">
+        </div>
       </div>
       <div id="graphicsNotice" hidden><span id="graphicsReason" role="status"></span></div>
       <p id="audioNotice" role="alert" hidden>소리 파일 로드 실패</p>

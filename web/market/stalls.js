@@ -1,39 +1,15 @@
 import * as T from 'three';
-import { BLOCK, HALF_W, HALF_H } from './layout.mjs';
+import { BLOCK } from './layout.mjs';
 
 // Positions are (street x, street y, height). Uncompress the depth axis once
 // so an orthographic projection of the paving matches the combat coordinates.
 export const SIN=.68, COS=Math.sqrt(1-SIN*SIN);
-const shops=[
+export const shops=[
   ['월광당','약방',0x055064,0x128890,0x93fff1],
   ['별빛 서점','서점',0x333259,0x615490,0xfab1ff],
   ['초승 국수','국수',0x992843,0xe05556,0xffc164],
   ['달밤 다방','다방',0x68314e,0xb64e73,0xff929e]
 ];
-
-// A flat fallback still needs to mark every solid footprint, even without WebGL.
-export function flatStalls(c,g){
-  for(const shop of g.shops){
-    const [name,,roof,stripe,tint]=shops[shop.id];
-    const css=v=>'#'+v.toString(16).padStart(6,'0');
-    c.save();c.translate(shop.x,shop.y);c.rotate(-shop.angle);
-    c.fillStyle='#060c1fc4';c.fillRect(-HALF_W-4,-HALF_H+5,HALF_W*2+8,HALF_H*2);
-    c.fillStyle='#503444';c.fillRect(-HALF_W,-HALF_H,HALF_W*2,HALF_H*2);
-    for(let i=-5;i<5;i++){
-      c.fillStyle=css(i%2?roof:stripe);c.fillRect(i*10,-35,10,50);
-      c.beginPath();c.arc(i*10+5,15,5,0,Math.PI);c.fill();
-    }
-    c.strokeStyle='#eaba75';c.lineWidth=1.3;c.strokeRect(-HALF_W,-HALF_H,HALF_W*2,HALF_H*2);
-    c.fillStyle='#d69154';c.fillRect(-49,25,98,6);
-    c.fillStyle='#101328';c.fillRect(-38,-19,76,22);
-    c.fillStyle=css(tint);c.font='bold 12px "Malgun Gothic", sans-serif';c.textAlign='center';
-    c.fillText(name,0,-4,68);
-    for(const x of [-44,44]){
-      c.fillStyle='#ffd887';c.beginPath();c.ellipse(x,14,4,6,0,0,Math.PI*2);c.fill();
-    }
-    c.restore();
-  }
-}
 
 export function lettering(){
   const canvas=document.createElement('canvas');

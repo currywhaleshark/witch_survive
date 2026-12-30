@@ -29,7 +29,7 @@ export function flaskGround(c,g){
     }else{
       const age=p.age-p.flight;
       const f=1-(1-Math.min(1,age/.23))**3;
-      c.translate(p.x,p.y);c.globalAlpha=Math.min(1,(.62-age)*2.7);
+      c.translate(p.x,p.y);c.globalAlpha*=Math.min(1,(.62-age)*2.7);
       glow(c,0,0,p.r*1.26,'#9fee2a',.8-.6*f);
       c.fillStyle='#b4ee382c';c.strokeStyle='#d4ff6fbb';c.lineWidth=1.4;
       c.beginPath();c.arc(0,0,p.r,0,TAU);c.fill();c.stroke();
@@ -66,7 +66,7 @@ function shatter(c,p,reduced){
     const r=(.69+.29*Math.sin(i*11))*p.r*(1-(1-t)**2);
     const h=620*age*(life-age);
     const x=r*Math.cos(a),y=r*Math.sin(a)-h;
-    c.save();c.globalAlpha=Math.min(1,4*(1-t));
+    c.save();c.globalAlpha*=Math.min(1,4*(1-t));
     if(!i){
       c.translate(x,y);c.rotate(t*9);
       c.fillStyle='#b45823';c.fillRect(-3,-4,6,8);
