@@ -25,6 +25,14 @@ const fs=require('node:fs');
      const bad=[];
      if(root.scrollHeight>root.clientHeight+1||root.scrollWidth>root.clientWidth+1||
         rect.top<0||rect.bottom>innerHeight+1)bad.push('bounds');
+     if(root.closest('.paused')){
+       const close=root.querySelector('#closePause').getBoundingClientRect();
+       const settings=root.querySelector('.pauseLinks #settings').getBoundingClientRect();
+       const guide=root.querySelector('.pauseLinks button').getBoundingClientRect();
+       const leave=root.querySelector('.pauseLinks .secondary').getBoundingClientRect();
+       if(close.top-rect.top>26||rect.right-close.right>24||close.left<rect.left+rect.width/2)bad.push('close position');
+       if(settings.top!==guide.top||settings.left<guide.right||settings.right>leave.left)bad.push('settings row');
+     }
      for(const el of root.querySelectorAll('button,input')){
        const {left,top,width,height}=el.getBoundingClientRect();
        if(height<43||width<43||!el.contains(document.elementFromPoint(left+width/2,top+height/2)))bad.push(el.id||el.textContent);
@@ -39,6 +47,14 @@ const fs=require('node:fs');
   assert.equal(await p.textContent('.bossNote'),'환불 불가 · 04:00 후 등장');
   await snap('rest');
   const leave='.pauseLinks .secondary';
+  assert.equal(await p.locator('.pauseLinks #settings span').innerText(),'설정');
+  await tap('#closePause');
+  assert.ok(await p.evaluate(()=>state==='play'&&!$('settingsPanel').open&&$('overlay').hidden));
+  await tap('#pause');
+  await p.focus('#closePause');await p.keyboard.press('Enter');
+  assert.ok(await p.evaluate(()=>state==='play'&&!$('settingsPanel').open));
+  await p.keyboard.press('Escape');
+  const pausedAt=await p.evaluate(()=>game.t);
   assert.equal(await p.textContent(leave),'전투 포기');
   await p.focus(leave);await p.keyboard.press('Enter');
   assert.ok(await p.isVisible('#leaveDialog'));
@@ -46,7 +62,7 @@ const fs=require('node:fs');
   assert.ok(await p.evaluate(()=>document.activeElement===document.querySelector('#leaveDialog [autofocus]')));
   await snap('leave-start');
   await p.keyboard.press('Enter');
-  assert.ok(await p.evaluate(()=>state==='pause'&&!$('leaveDialog').open&&game.t===0));
+  assert.ok(await p.evaluate(t=>state==='pause'&&!$('leaveDialog').open&&game.t===t,pausedAt));
   await p.evaluate(()=>{
    home();selectWitch('gear');start();
    const g=game;

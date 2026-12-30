@@ -27,8 +27,9 @@ p b{color:var(--cyan)}
 .primary{position:relative;min-height:50px;height:7.4cqh;max-height:72px;width:82%;margin:2.6cqh auto 0;display:block;background:linear-gradient(#ffebbb,#efbb68);border:1px solid #fff2bf;color:#302119;box-shadow:inset 0 0 0 3px #eed292,inset 0 0 0 4px #986331,0 5px 20px #0006;border-radius:7px;letter-spacing:.08em;font-size:clamp(18px,2.5cqh,24px)}
 .primary:before,.primary:after{content:"✦";position:absolute;left:7%;color:#8b5a28;font-size:16px;top:50%;translate:0 -50%}
 .primary:after{left:auto;right:7%}
-#settings,#pause{display:flex;align-items:center;justify-content:center;width:46px;height:46px;padding:10px;border-radius:50%;border:1px solid #ffe2a350}
-#settings{position:absolute;z-index:3;top:max(12px,env(safe-area-inset-top));right:12px;color:#ffe2a3;background:#211611eb}
+#frame>#settings,#pause{display:flex;align-items:center;justify-content:center;width:46px;height:46px;padding:10px;border-radius:50%;border:1px solid #ffe2a350}
+#frame>#settings{position:absolute;z-index:3;top:max(12px,env(safe-area-inset-top));right:12px;color:#ffe2a3;background:#211611eb}
+#frame>#settings span,.pauseLinks #settings svg{display:none}
 #settings svg{width:24px}
 #hud{
  --bar:clamp(46px,12.8cqw,60px);--xpHeight:5px;--tile:clamp(24px,8.25cqw,40px);
@@ -1718,11 +1719,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 }
 
 /* Pause keeps the skill slots in their usual place. */
-.paused #settings{
- top:clamp(7px,2.8cqh - 5px,22px);right:3.5cqw;padding:9px;border:0;border-radius:3px;
- color:#ffe5ad;background:transparent;
-}
-.paused #settings:hover{background:#ffdf9f18}
+#closePause{position:absolute;top:clamp(7px,2.8cqh - 5px,22px);right:3.5cqw;border-radius:3px}
 .bookPage{min-height:0;color:var(--ink)}
 .bookPage:before{z-index:1}
 .pauseSheet{padding:0 0 2cqw}
@@ -1747,6 +1744,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .pauseSheet .allies canvas{width:clamp(29px,8.8cqw,45px);outline:1px solid #8a5b28;border-width:2px}
 .pauseSheet .duoStatus{margin:1cqw 2cqw 1.5cqw;color:#76403e;font-size:.98em;letter-spacing:-.035em}
 .pauseLinks,.settingsActions{display:flex;gap:2cqw;margin-top:clamp(10px,1.8cqh,19px)}
+.pauseLinks .action{padding-inline:3px;white-space:nowrap}
+.pauseLinks #settings{flex:.74;color:#ffedc6;border-color:#caaf77b8}
 .paused .pauseLinks .action:first-child{color:#baf6e4;border-color:#6cb9a4}
 .paused .pauseLinks .secondary{color:#ffc5a9;border-color:#d98a67b8;letter-spacing:0}
 .paused #options .primary,.settingsActions .primary:not(#confirmReset){
@@ -1853,7 +1852,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  .draft.paused #heading,.settingsDialog h2,#resetTitle{font-size:21px;margin:0 0 6px}
  .draft.paused #eyebrow,.settingsDialog .bookRibbon{height:39px}
  .settingsDialog .bookRibbon svg{width:50%}
- .paused #settings{top:0}
+ #closePause{top:0}
  .draft.paused #summary .slots{--tile:clamp(24px,7cqh,30px);margin-bottom:6px}
  .pauseSheet{padding-bottom:5px}
  .pauseDistrict{min-height:clamp(53px,17cqh,76px);gap:1px;padding-block:4px}
@@ -1880,7 +1879,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  #leaveDetails #leaveKept{margin-top:6px;padding-top:5px}
 }
 @media(max-height:360px){
- .paused .popup{display:grid;grid-template-columns:2fr 1fr;column-gap:2cqw}
+ .paused .popup{display:grid;grid-template-columns:2.7fr 1fr;column-gap:1.5cqw}
+ .pauseLinks{gap:1.2cqw}
  .paused #summary{display:contents}
  .paused #heading,.paused .slots,.pauseSheet{grid-column:1/-1}
  .paused #summary:not(:empty)+#options{margin:5px 0 0}
@@ -1913,12 +1913,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #guideHeading:before,#guideHeading:after{content:""}
 #guideHeading:after{transform:scaleX(-1)}
 #guide header form{position:absolute;right:3.5cqw;margin:0}
-#closeGuide{display:grid;place-items:center;width:44px;height:44px;padding:0;color:#fbe4b2}
-#closeGuide:before,#closeGuide:after{
+:is(#closeGuide,#closePause){display:grid;place-items:center;width:44px;height:44px;padding:0;color:#fbe4b2}
+:is(#closeGuide,#closePause):before,:is(#closeGuide,#closePause):after{
  content:"";grid-area:1/1;width:52%;height:2px;background:currentColor;rotate:45deg;
 }
-#closeGuide:after{rotate:-45deg}
-#closeGuide:hover{color:white;background:#ffdf9f18}
+:is(#closeGuide,#closePause):after{rotate:-45deg}
+:is(#closeGuide,#closePause):hover{color:white;background:#ffdf9f18}
 #guideTabs{display:flex;flex:none;gap:1.3cqw;margin:0 var(--gutter)}
 #guideTabs button{
  flex:1;min-height:44px;padding:0;border:1px solid #b29668;border-radius:3px;
@@ -2331,6 +2331,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </section>
   <button id="settings" aria-label="설정" aria-haspopup="dialog" aria-controls="settingsPanel" disabled>
     <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+    <span>설정</span>
   </button>
   <dialog id="settingsPanel" class="settingsDialog" aria-labelledby="settingsTitle">
     <form method="dialog">
@@ -10141,9 +10142,9 @@ $('confirmReset').onclick=()=>{
 function resetInput(){stick=null;keys.clear()}
 function switchTo(next){
  resetInput();state=next;bank=0;last=performance.now();
- // Keep the same settings control inside the active menu, including keyboard navigation.
- if(next==='pause')$('heading').after($('settings'));
- else if($('overlay').contains($('settings')))$('settingsPanel').before($('settings'));
+ // Move the shared settings button out before the next modal clears its summary.
+ if($('overlay').contains($('settings')))$('settingsPanel').before($('settings'));
+ $('settings').classList.toggle('action',next==='pause');
  $('title').hidden=state!=='title';
  $('office').hidden=state!=='office';
  $('hud').hidden=['title','office'].includes(state);
@@ -10310,6 +10311,10 @@ function pause(){
  const g=game,next=bosses[g.cleared];
  modal('pause','Lv.'+g.level,'일시 정지');
  $('overlay').classList.add('draft');
+ const close=press($('summary'),'','',resume);
+ close.id='closePause';
+ close.setAttribute('aria-label','일시정지 닫고 전투 재개');
+ close.title='전투 재개 (Esc)';
  const sheet=ui($('summary'),'div','bookPage pauseSheet');
  const district=ui(sheet,'div','pauseDistrict');
  districtScene(district,g);
@@ -10323,6 +10328,7 @@ function pause(){
  battleRecord(g,sheet);
  const links=ui($('summary'),'div','pauseLinks');
  press(links,'action','진화 도감',showGuide);
+ links.append($('settings'));
  const leave=press(links,'action secondary',g.victory?'나가기':'전투 포기',askLeave);
  leave.setAttribute('aria-haspopup','dialog');
  leave.setAttribute('aria-controls','leaveDialog');

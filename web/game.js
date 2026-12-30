@@ -115,9 +115,9 @@ $('confirmReset').onclick=()=>{
 function resetInput(){stick=null;keys.clear()}
 function switchTo(next){
  resetInput();state=next;bank=0;last=performance.now();
- // Keep the same settings control inside the active menu, including keyboard navigation.
- if(next==='pause')$('heading').after($('settings'));
- else if($('overlay').contains($('settings')))$('settingsPanel').before($('settings'));
+ // Move the shared settings button out before the next modal clears its summary.
+ if($('overlay').contains($('settings')))$('settingsPanel').before($('settings'));
+ $('settings').classList.toggle('action',next==='pause');
  $('title').hidden=state!=='title';
  $('office').hidden=state!=='office';
  $('hud').hidden=['title','office'].includes(state);
@@ -284,6 +284,10 @@ function pause(){
  const g=game,next=bosses[g.cleared];
  modal('pause','Lv.'+g.level,'일시 정지');
  $('overlay').classList.add('draft');
+ const close=press($('summary'),'','',resume);
+ close.id='closePause';
+ close.setAttribute('aria-label','일시정지 닫고 전투 재개');
+ close.title='전투 재개 (Esc)';
  const sheet=ui($('summary'),'div','bookPage pauseSheet');
  const district=ui(sheet,'div','pauseDistrict');
  districtScene(district,g);
@@ -297,6 +301,7 @@ function pause(){
  battleRecord(g,sheet);
  const links=ui($('summary'),'div','pauseLinks');
  press(links,'action','진화 도감',showGuide);
+ links.append($('settings'));
  const leave=press(links,'action secondary',g.victory?'나가기':'전투 포기',askLeave);
  leave.setAttribute('aria-haspopup','dialog');
  leave.setAttribute('aria-controls','leaveDialog');

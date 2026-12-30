@@ -201,11 +201,7 @@
 }
 
 /* Pause keeps the skill slots in their usual place. */
-.paused #settings{
- top:clamp(7px,2.8cqh - 5px,22px);right:3.5cqw;padding:9px;border:0;border-radius:3px;
- color:#ffe5ad;background:transparent;
-}
-.paused #settings:hover{background:#ffdf9f18}
+#closePause{position:absolute;top:clamp(7px,2.8cqh - 5px,22px);right:3.5cqw;border-radius:3px}
 .bookPage{min-height:0;color:var(--ink)}
 .bookPage:before{z-index:1}
 .pauseSheet{padding:0 0 2cqw}
@@ -230,6 +226,8 @@
 .pauseSheet .allies canvas{width:clamp(29px,8.8cqw,45px);outline:1px solid #8a5b28;border-width:2px}
 .pauseSheet .duoStatus{margin:1cqw 2cqw 1.5cqw;color:#76403e;font-size:.98em;letter-spacing:-.035em}
 .pauseLinks,.settingsActions{display:flex;gap:2cqw;margin-top:clamp(10px,1.8cqh,19px)}
+.pauseLinks .action{padding-inline:3px;white-space:nowrap}
+.pauseLinks #settings{flex:.74;color:#ffedc6;border-color:#caaf77b8}
 .paused .pauseLinks .action:first-child{color:#baf6e4;border-color:#6cb9a4}
 .paused .pauseLinks .secondary{color:#ffc5a9;border-color:#d98a67b8;letter-spacing:0}
 .paused #options .primary,.settingsActions .primary:not(#confirmReset){
@@ -336,7 +334,7 @@
  .draft.paused #heading,.settingsDialog h2,#resetTitle{font-size:21px;margin:0 0 6px}
  .draft.paused #eyebrow,.settingsDialog .bookRibbon{height:39px}
  .settingsDialog .bookRibbon svg{width:50%}
- .paused #settings{top:0}
+ #closePause{top:0}
  .draft.paused #summary .slots{--tile:clamp(24px,7cqh,30px);margin-bottom:6px}
  .pauseSheet{padding-bottom:5px}
  .pauseDistrict{min-height:clamp(53px,17cqh,76px);gap:1px;padding-block:4px}
@@ -363,7 +361,8 @@
  #leaveDetails #leaveKept{margin-top:6px;padding-top:5px}
 }
 @media(max-height:360px){
- .paused .popup{display:grid;grid-template-columns:2fr 1fr;column-gap:2cqw}
+ .paused .popup{display:grid;grid-template-columns:2.7fr 1fr;column-gap:1.5cqw}
+ .pauseLinks{gap:1.2cqw}
  .paused #summary{display:contents}
  .paused #heading,.paused .slots,.pauseSheet{grid-column:1/-1}
  .paused #summary:not(:empty)+#options{margin:5px 0 0}
@@ -396,12 +395,12 @@
 #guideHeading:before,#guideHeading:after{content:""}
 #guideHeading:after{transform:scaleX(-1)}
 #guide header form{position:absolute;right:3.5cqw;margin:0}
-#closeGuide{display:grid;place-items:center;width:44px;height:44px;padding:0;color:#fbe4b2}
-#closeGuide:before,#closeGuide:after{
+:is(#closeGuide,#closePause){display:grid;place-items:center;width:44px;height:44px;padding:0;color:#fbe4b2}
+:is(#closeGuide,#closePause):before,:is(#closeGuide,#closePause):after{
  content:"";grid-area:1/1;width:52%;height:2px;background:currentColor;rotate:45deg;
 }
-#closeGuide:after{rotate:-45deg}
-#closeGuide:hover{color:white;background:#ffdf9f18}
+:is(#closeGuide,#closePause):after{rotate:-45deg}
+:is(#closeGuide,#closePause):hover{color:white;background:#ffdf9f18}
 #guideTabs{display:flex;flex:none;gap:1.3cqw;margin:0 var(--gutter)}
 #guideTabs button{
  flex:1;min-height:44px;padding:0;border:1px solid #b29668;border-radius:3px;
