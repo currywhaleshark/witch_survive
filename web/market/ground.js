@@ -93,9 +93,20 @@ function gears(c,color){
     if(i%3===0)shape(c,'M0 -81L7 -67L0 -54L-7 -67Z','#123139a0',color,1.5);
   }
 }
-function cinders(c){
+function cinders(c,vines){
   wash(c,'#39111157','#ac381351','#ffab542a');
-  gears(c,ink.fire);
+  if(vines){
+    glow(c,0,0,85,'#ff7521',.5);
+    for(let i=0;i<7;i++){
+      c.rotate(TAU/7);
+      const branch='M-46 -75Q-18 -103 1 -85T46 -75';
+      shape(c,branch,null,'#713425',6);
+      shape(c,branch,null,'#ffbe62',2);
+      leaf(c,-16,-88,-.6,14,'#ffda74');
+      leaf(c,22,-75,2.32,17,'#ff833c');
+      arc(c,94,'#ffda94b0',1,.02,.54);
+    }
+  }else gears(c,ink.fire);
   for(let j=0;j<7;j++){
     c.rotate(TAU/7);
     shape(c,'M0 -89Q45 -64 20 -36Q54 -65 0 -89','#fb872e91');
@@ -121,17 +132,18 @@ function stamp(c,key,r,paint){
   }
   c.drawImage(tile,-r,-r,r*2,r*2);
 }
-function enchant(c,type){
+function enchant(c,type,vines){
   if(type==='glass')glass(c);
   else if(type==='spore'||type==='root')garden(c,type==='root');
   else if(type==='poison')pool(c);
-  else if(type==='fire')cinders(c);
+  else if(type==='fire')cinders(c,vines);
   else gears(c,ink.fort);
   arc(c,99,ink[type]+'aa',1.7);
 }
 export function spellFloor(c,p,type,r,t,reduced){
   c.save();c.translate(p.x,p.y);
-  stamp(c,type,r,tile=>enchant(tile,type));
+  const vines=type==='fire'&&p.source==='combo';
+  stamp(c,vines?'burningVines':type,r,tile=>enchant(tile,type,vines));
   if(type!=='fort')for(let i=0;i<10;i++){
     const a=i*2.4,d=r*Math.sqrt((i+.5)/13),u=((reduced?0:t*.7)+i*.38)%1;
     const x=d*Math.cos(a),y=d*Math.sin(a)-u*12;

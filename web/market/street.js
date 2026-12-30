@@ -156,10 +156,15 @@ export function createStreet(canvas,context,light=false){
       const p=g.effects[i];
       spots[n++].set(p.x,p.y,-p.life*3);
     }
-    if(g.upgrade.storm){
+    if(g.evolved.storm==='haste'){
+      for(const b of g.stormBlades){
+        if(n===4)break;
+        spots[n++].set(b.x,b.y,.62);
+      }
+    }else if(g.upgrade.storm){
       const count=Math.ceil(g.upgrade.storm/2)+2;
       for(let i=0;i<count&&n<4;i++){
-        const a=i*Math.PI*2/count+g.t*(g.evolved.storm==='haste'?7.2:3.6);
+        const a=i*Math.PI*2/count+g.t*3.6;
         spots[n++].set(g.x+Math.cos(a)*g.stormRadius,g.y+Math.sin(a)*g.stormRadius,.62);
       }
     }

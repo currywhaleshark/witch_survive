@@ -378,9 +378,9 @@ export function magic(c,g,reduced){
     glow(c,225,0,26,'#74bbff',.72);glint(c,225,0,10,1);
     c.restore();
   }
-  if(rank.storm){
+  if(rank.storm&&g.evolved.storm!=='haste'){
     const n=Math.ceil(rank.storm/2)+2,r=g.stormRadius;
-    c.save();c.rotate(t*(g.evolved.storm==='haste'?7.2:3.6));
+    c.save();c.rotate(t*3.6);
     c.beginPath();c.arc(0,0,r,0,TAU);
     c.fillStyle='#2a61f211';c.fill();c.strokeStyle='#8cfff8aa';c.lineWidth=.72;c.stroke();
     for(let i=0;i<n;i++){
@@ -397,6 +397,19 @@ export function magic(c,g,reduced){
     c.restore();
   }
   c.restore();
+  // The bouncing blades and their trails live in world space.
+  for(const b of g.stormBlades){
+    if(!reduced){
+      ribbon(c,b,.78);
+      const flash=1-(t-b.bounce)/.13;
+      if(flash>0){
+        glow(c,b.bx,b.by,26,'#5bdfff',flash*.75);
+        glint(c,b.bx,b.by,4+flash*9,flash);
+      }
+    }
+    crystal(c,b.x,b.y,Math.atan2(b.dy,b.dx),b.r);
+    glint(c,b.x-b.dx*3,b.y-b.dy*3,4,.9);
+  }
 }
 
 const motes=['#ff993a','#7bffbc','#84cfff','#ff6823','#ffaccf'];

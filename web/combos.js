@@ -2,7 +2,7 @@
 // The two partners cast the original basic combo. Only combat time advances it.
 const COMBO_INTERVAL=3.5;
 const pairSkills=[
- {ids:['glass','spore'],key:'lens',icon:'combo_glass_herb.png',name:'돋보기 덩굴 화형',desc:'덩굴로 묶은 뒤 빛을 모아 불태운다.',cue:'vine',delay:.6,count:1,step:0,r:112},
+ {ids:['glass','spore'],key:'lens',icon:'combo_glass_herb.png',name:'돋보기 덩굴 화형',desc:'덩굴로 묶은 적을 불태우고 화염 지대를 남긴다.',cue:'vine',delay:.6,count:1,step:0,r:112},
  {ids:['gear','thread'],key:'kegs',icon:'combo_machinery_sewing.png',name:'화약통 꿰매붙이기',desc:'적에게 화약통 5개를 꿰매 연쇄 폭발로 밀어낸다.',cue:'stitch',delay:.82,count:5,step:.18,r:68},
  {ids:['gear','spore'],key:'dust',icon:'combo_herb_machinery.png',name:'분진 점화',desc:'포자 구름을 폭발시키고 4초간 적을 늦춘다.',cue:'mist',delay:.54,count:1,step:0,r:130},
  {ids:['glass','thread'],key:'mirrors',icon:'combo_glass_sewing.png',name:'반사 시침',desc:'거울 사이를 튕기는 바늘로 적을 묶고 출혈을 일으킨다.',cue:'reflect',delay:.46,count:6,step:.18,r:26},
@@ -59,11 +59,6 @@ function comboBind(m,seconds){
  if(m.kind==='boss'){comboSlow(m,seconds);return}
  m.boundUntil=Math.max(m.boundUntil||0,game.t+seconds*(m.kind==='elite'?.5:1));
 }
-function onComboLine(m,a,b,width){
- const x=b.x-a.x,y=b.y-a.y;
- const t=Math.max(0,Math.min(1,((m.x-a.x)*x+(m.y-a.y)*y)/(x*x+y*y)));
- return hypot(m.x-a.x-x*t,m.y-a.y-y*t)<width+m.r;
-}
 const mirrorPath=[0,2,1,3,2,0,1];
 function beginCombo(g,target){
  const skill=g.comboSkill,{key,r,delay,step,count}=skill;
@@ -89,7 +84,7 @@ function beginCombo(g,target){
  }else if(key==='panes'||key==='seam'){
    for(let i=0;i<count;i++)c.points.push(point(aim,(i-(count-1)/2)*58));
    if(key==='seam')for(const m of g.mobs){
-     if(m.hp>0&&onComboLine(m,c.points[0],c.points[3],30)){comboBind(m,1.8);hit(m,c.power*.3,'thread','combo')}
+     if(m.hp>0&&onAttackLine(m,c.points[0],c.points[3],30)){comboBind(m,1.8);hit(m,c.power*.3,'thread','combo')}
    }
  }else if(key==='lens'){
    for(const m of nearby){comboBind(m,2);hit(m,c.power*.3,'spore','combo')}
@@ -101,10 +96,12 @@ function comboImpact(c,i){
  const cue={lens:'sun',dust:'powder',panes:'shatter',mirrors:'needle',seam:'vine',kegs:'detonate'};
  sfx(cue[key]);
  if(i===0&&(key==='lens'||key==='dust'||key==='kegs'))heavyImpact(p);
+ // The ground stays at the focus point even if the original targets leave or die.
+ if(key==='lens')zone('fire',{x:p.x,y:p.y,source:'combo'},r,c.power*.2,3,.48);
  if(!market?.reduceMotion)burst(key==='mirrors'?to:p,key==='panes'?'#aff7ff':'#ffda91',12);
  for(const m of game.mobs){
    if(m.hp<=0)continue;
-   if(key==='mirrors'?!onComboLine(m,from,to,r):distance(m,p)>=r+m.r)continue;
+   if(key==='mirrors'?!onAttackLine(m,from,to,r):distance(m,p)>=r+m.r)continue;
    switch(key){
    case 'lens':hit(m,c.power,'glass','combo');c.wounds.add(m);break;
    case 'kegs':

@@ -7,6 +7,12 @@ const HERO_SCALE=.82,HERO_Y=.46;
 const XP_PERCENT=92;
 const angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
 const distance=(a,b)=>hypot(a.x-b.x,a.y-b.y);
+// Capsule collision for combo lines and fast projectiles between simulation steps.
+function onAttackLine(m,a,b,width){
+ const x=b.x-a.x,y=b.y-a.y,dx=m.x-a.x,dy=m.y-a.y;
+ const t=Math.max(0,Math.min(1,(dx*x+dy*y)/(x*x+y*y||1)));
+ return (dx-x*t)**2+(dy-y*t)**2<(width+m.r)**2;
+}
 const img={}, keys=new Set();
 let state='title', game, stick, W=400,H=800,scale=1, sound=true, last=0, bank=0;
 const BEST_KEY='nightMarketBest';

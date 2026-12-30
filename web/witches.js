@@ -112,7 +112,7 @@ function witchState(){
    firearm:primary==='gear'?{bearing:0,range:160,spin:0,speed:0}:null,
    sewing:primary==='thread'?{swing:null,side:1,stacks:0,lastHit:-Infinity}:null,
    casts:[],focusTarget:null,focusHits:0,
-   specialShots:[],sweep:0,streak:0,volley:0,needleWait:0,stormRadius:0,slashRadius:0};
+   specialShots:[],sweep:0,streak:0,volley:0,needleWait:0,stormRadius:0,stormBlades:[],slashRadius:0};
 }
 function weaponStats(id,n){
  switch(id){
@@ -305,8 +305,8 @@ function displace(m,a,step){
  if(m.wind||m.dash||m.kind==='boss')return;
  m.x+=step*Math.cos(a);m.y+=step*Math.sin(a);market?.resolve(game.shops,m);
 }
-function zone(type,pos,r,damage,life){
- game.zones.push({type,x:pos.x,y:pos.y,r,damage,life:life*game.duration,tick:0,source:pos.source});
+function zone(type,pos,r,damage,life,tick=0){
+ game.zones.push({type,x:pos.x,y:pos.y,r,damage,life:life*game.duration,tick,source:pos.source});
 }
 function groundMagic(dt){
  const g=game;
@@ -330,7 +330,7 @@ function groundMagic(dt){
    p.tick=.48;
    for(const m of g.mobs)if(m.hp>0&&distance(p,m)<p.r+m.r){
      if(p.type==='root')m.boundUntil=Math.max(m.boundUntil||0,g.t+.68);
-     hit(m,p.damage,p.type==='fire'?'gear':'spore',p.source);
+     hit(m,p.damage,p.source==='combo'?'glass':p.type==='fire'?'gear':'spore',p.source);
    }
  }
  g.zones=g.zones.filter(p=>p.life>0);
@@ -374,6 +374,57 @@ function moveFlasks(dt){
  }
  g.flasks=g.flasks.filter(p=>p.age<p.flight+.62);
 }
+function stormCount(lv){return Math.ceil(lv/2)+2}
+function launchBlades(g,lv){
+ const n=stormCount(lv),turn=rand()*TAU;
+ for(let i=0;i<n;i++){
+   const a=turn+(i+.55*(rand()-.5))*TAU/n;
+   g.stormBlades.push({type:'glass',x:g.x,y:g.y,dx:Math.cos(a),dy:Math.sin(a),
+     speed:960+rand()*240,path:[],bounce:-1});
+ }
+ sfx('scatter');
+}
+function moveStormBlades(g,dt){
+ const left=g.x-W/2+14,right=g.x+W/2-14;
+ const top=g.y-H*HERO_Y+104,bottom=g.y+H*(1-HERO_Y)-(g.boss||g.bossWarning?86:14);
+ const cooldown=skillInterval('storm');
+ for(const b of g.stormBlades){
+   // Reframe after a resize or camera movement without dealing a phantom line hit.
+   if(b.x<left||b.x>right||b.y<top||b.y>bottom){
+     b.x=Math.max(left,Math.min(right,b.x));b.y=Math.max(top,Math.min(bottom,b.y));
+     b.path.length=0;
+   }
+   let travel=b.speed*dt;
+   while(travel>0){
+     const tx=b.dx?((b.dx>0?right:left)-b.x)/b.dx:Infinity;
+     const ty=b.dy?((b.dy>0?bottom:top)-b.y)/b.dy:Infinity;
+     const step=Math.max(0,Math.min(travel,tx,ty));
+     if(step>0){
+       const from={x:b.x,y:b.y};
+       if(b.path.length>=6)b.path.shift();
+       b.path.push(from);
+       b.x+=b.dx*step;b.y+=b.dy*step;
+       for(const m of g.mobs){
+         if(m.hp>0&&!(m.bladeUntil>g.t)&&onAttackLine(m,from,b,b.r)){
+           m.bladeUntil=g.t+cooldown;
+           hit(m,b.damage,'glass',b.source);
+         }
+       }
+       travel-=step;
+     }
+     if(step<tx&&step<ty)break;
+     if(tx<=ty)b.x=b.dx>0?right:left;
+     if(ty<=tx)b.y=b.dy>0?bottom:top;
+     // Scatter back into the field. Keep both components away from grazing
+     // angles so a shard cannot skate along an edge or stick in a corner.
+     const a=.27+rand()*(PI/2-.54);
+     const sx=b.x<=left?1:b.x>=right?-1:Math.sign(b.dx||1)*(rand()<.25?-1:1);
+     const sy=b.y<=top?1:b.y>=bottom?-1:Math.sign(b.dy||1)*(rand()<.25?-1:1);
+     b.dx=sx*Math.cos(a);b.dy=sy*Math.sin(a);
+     b.bounce=g.t;b.bx=b.x;b.by=b.y;
+   }
+ }
+}
 // Waiting for a target is not a cooldown. Keep the existing polling cadence.
 const targetRetry={artillery:.15,boomerang:.08,shear:.08,coil:.14,flask:.12,snare:.12};
 const castPeriods={turret:6,artillery:5.2,storm:.39,lens:.06,boomerang:.74,shear:1.16,needle:2.75,coil:2.1,mine:1.82,flask:3.2,snare:3.7};
@@ -397,6 +448,12 @@ function castSkill(id,lv){
      if(!artillery(size,damage,path,mod.area,mod.count))return targetRetry[id];
      break;
    case 'storm':
+     if(path==='haste'){
+       g.stormRadius=0;
+       if(!g.stormBlades.length)launchBlades(g,lv);
+       for(const b of g.stormBlades){b.damage=damage;b.r=r*.14;b.source=source}
+       break;
+     }
      if(!g.stormRadius)sfx('scatter');
      g.stormRadius=r*(path==='pull'?1.52:1);
      for(const m of g.mobs)if(distance(m,g)<g.stormRadius+m.r){
@@ -497,6 +554,7 @@ function witchSkills(dt){
      spray(g,angle(g,m),g.evolved.needle==='pierce'?3:1,.34,{needle:g.needleDamage*hitFactor('needle',g.evolved.needle),life:.59*mod.area,pierce:mod.pierce,source:weaponSource('needle')});
    }
  }
+ if(g.stormBlades.length)moveStormBlades(g,dt);
  groundMagic(dt);
  moveSpecials(dt);
 }

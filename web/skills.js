@@ -57,7 +57,7 @@ const weaponBook={
    crit:['궤도포','가장 강한 적을 추적해 집중 포격',7]}],
  storm:['유리 폭풍','abilities',1,'주변을 도는 유리날',{
    pull:['수정 소용돌이','회전 반경 증가 · 범위 내 적 둔화',11],
-   haste:['광속 유리날','유리날 공격 속도 2배',16]}],
+   haste:['광속 유리날','화면 가장자리에서 무작위로 튕기며 적을 관통',16]}],
  lens:['등대 렌즈','abilities',2,'회전 광선으로 주변 공격',{
    area:['쌍둥이 등대','양방향으로 회전 광선 발사',12],
    power:['태양 렌즈','광선 폭 증가 · 연속 타격',17]}],
@@ -241,9 +241,14 @@ function weaponDetails(id){
    case 'lens':
      timing='재타격 간격';delay=lensHitInterval(g);measure='광선 길이';count=radius;unit='';break;
    case 'needle':timing='연사 주기';measure='연사';unit='회';break;
-   case 'storm':case 'shear':case 'mine':case 'flask':case 'snare':
+   case 'storm':
+     if(path==='haste'){
+       timing='재타격 간격';measure='유리날 수';count=stormCount(g.upgrade.storm);unit='개';
+     }else{measure='반경';unit='';count=radius*(path==='pull'?1.52:1)}
+     break;
+   case 'shear':case 'mine':case 'flask':case 'snare':
      measure='반경';unit='';
-     count=radius*(path!=='pull'?1:id==='storm'?1.52:id==='snare'?1.65:1);break;
+     count=radius*(id==='snare'&&path==='pull'?1.65:1);break;
  }
  return [[damage,statValue(power)],[measure,statValue(count)+unit],[timing,seconds(delay)]];
 }

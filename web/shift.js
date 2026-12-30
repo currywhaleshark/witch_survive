@@ -306,7 +306,7 @@ function beatBoss(){
    g.doll=null;
    if(g.sewing)g.sewing.swing=null;
    for(const list of [g.mobs,g.shots,g.specialShots,g.marks,g.guns,g.mines,g.flasks,
-       g.comboCasts,g.fields,g.threads,g.rings,g.zones,g.arcs])list.length=0;
+       g.comboCasts,g.fields,g.threads,g.rings,g.zones,g.arcs,g.stormBlades])list.length=0;
    return;
  }
  g.restUntil=g.t+6;g.nextBreach=g.restUntil+5;
