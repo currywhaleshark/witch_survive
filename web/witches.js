@@ -2,22 +2,25 @@
 const witches={
  gear:{
    sheet:'hero',title:'기계장치',style:'전방 부채꼴 사격',
-   art:'dutygear.webp'
+   alternate:'cutter',altStyle:'근접 타격과 둔화',health:100,art:'dutygear.webp'
  },
  glass:{
    sheet:'jieun',title:'유리',style:'적 사이로 튕기는 파편',
-   art:'dutyglass.webp'
+   alternate:'focus',altStyle:'단일 표적 집중 사격',health:90,speed:.10,art:'dutyglass.webp'
  },
  thread:{
-   sheet:'minji',title:'재봉',style:'체력 +20 · 받는 피해 −10%',
-   health:20,guard:.1,
+   sheet:'minji',title:'재봉',style:'근접 부채꼴 베기',
+   alternate:'rend',altStyle:'원거리 2연속 재단',health:120,guard:.1,
    art:'dutythread.webp'
  },
  spore:{
    sheet:'sujin',title:'약초',style:'씨눈 3개로 연쇄 폭발',
-   art:'dutyspore.webp'
+   alternate:'tea',altStyle:'전방에 찻물 끼얹기',health:110,pull:20,art:'dutyspore.webp'
  }
 };
+function starterPair(hero){return [hero,witches[hero].alternate]}
+const weaponOwner=Object.fromEntries(Object.keys(witches).flatMap(hero=>starterPair(hero).map(id=>[id,hero])));
+function chosenWeapon(hero){return profile.campaign.starters[hero]}
 let selected='gear';
 function initRoster(){
  for(const [id,w] of Object.entries(witches)){
@@ -37,27 +40,37 @@ function initRoster(){
 function selectWitch(id){
  if(state!=='title')return;
  selected=id;
- const w=witches[id],name=friends[id].name;
+ const w=witches[id],name=friends[id].name,weapon=chosenWeapon(id);
  for(const key in witches){
    $('pick-'+key).setAttribute('aria-pressed',key===id);
    $('figure-'+key).hidden=key!==id;
  }
  $('dutyName').textContent=name;
  $('className').textContent=w.title+'의 마녀';
- $('playStyle').textContent=weaponBook[id][0]+' · '+w.style;
- $('weaponRibbon').replaceChildren(skillIcon(id,null));
+ $('playStyle').textContent=weaponBook[weapon][0]+' · '+(weapon===id?w.style:w.altStyle);
+ const trait=w.speed?'이동 +'+w.speed*100+'%':w.guard?'피해 감소 '+w.guard*100+'%':w.pull?'수집 +'+w.pull:'';
+ $('baseStats').textContent='체력 '+w.health+(trait?' · '+trait:'');
+ $('survivalName').replaceChildren(survivalIcon(id),survivalBook[id].name);
+ $('weaponRibbon').replaceChildren(skillIcon(weapon,null));
  selectRosterHero();
  const route=profile.campaign.route;
  $('assignment').textContent='0'+(route+1)+'　'+districts[route].name;
 }
 function witchState(){
- return {hero:selected,kit:witches[selected],...loadout(selected),clocks:{},intervals:{},zones:[],mines:[],arcs:[],flasks:[],
-   firearm:selected==='gear'?{bearing:0,range:160,spin:0,speed:0}:null,
-   sewing:selected==='thread'?{swing:null,side:1,stacks:0,lastHit:-Infinity}:null,
+ const primary=chosenWeapon(selected);
+ return {hero:selected,kit:witches[selected],...loadout(primary),clocks:{},intervals:{},zones:[],mines:[],arcs:[],flasks:[],
+   survival:{readyAt:0,activeUntil:0,censer:null},
+   firearm:primary==='gear'?{bearing:0,range:160,spin:0,speed:0}:null,
+   sewing:primary==='thread'?{swing:null,side:1,stacks:0,lastHit:-Infinity}:null,
+   casts:[],focusTarget:null,focusHits:0,
    specialShots:[],sweep:0,streak:0,volley:0,needleWait:0,stormRadius:0,slashRadius:0};
 }
 function weaponStats(id,n){
  switch(id){
+   case 'cutter':return [75+4*n,9+4*(n-1)];
+   case 'focus':return [232+8*n,5+2*(n-1)];
+   case 'rend':return [49+4*n,4+2*(n-1)];
+   case 'tea':return [122+6*n,6+3*(n-1)];
    case 'gear':return [n+2,2+Math.floor((n-1)/3)];
    case 'glass':case 'spore':return [2+Math.floor(n/2),2+Math.floor((n-1)/2)];
    case 'thread':return [61+4*n,5+3*(n-1)];
@@ -76,7 +89,7 @@ function weaponStats(id,n){
 }
 function weaponUpgradeText(id,n){
  const [size,power]=weaponStats(id,n),[prev,base]=weaponStats(id,n-1);
- const label=id==='thread'?'거리':id==='coil'?'감전':id==='lens'?'길이':size>20?'반경':'발사 수';
+ const label=['thread','cutter','focus','tea'].includes(id)?'거리':id==='coil'?'감전':id==='lens'?'길이':size>20?'반경':'발사 수';
  const changes=[];
  if(size>prev)changes.push(label+' +'+(size-prev));
  if(power>base)changes.push('피해 +'+(power-base));
@@ -112,7 +125,8 @@ function trackFirearm(g,target,dt,firing=false){
 }
 // Reuse the firing rules for paused readouts, even before a weapon finds a target.
 function basicInterval(g){
- const tempo=weaponIntervalScale()*g.cooldown*g.mods[g.hero].haste;
+ const tempo=weaponIntervalScale()*g.cooldown*g.mods[g.primary].haste;
+ if(g.primary!==g.hero)return starterPeriod(g)*tempo;
  if(g.sewing){
    const interval=g.evolved.thread==='haste'?.32*(1-.05*g.sewing.stacks):.55;
    return Math.max(.12,interval*tempo);
@@ -122,7 +136,9 @@ function basicInterval(g){
 function turretInterval(g,drone){return (drone?.29:.46)*g.mods.turret.haste*g.tempo}
 function lensHitInterval(g){return (g.evolved.lens==='power'?.075:.4)*g.mods.lens.haste*g.tempo}
 // Main hit only. Fragments, returning scissors and damage over time are separate hits.
-const hitFactors={thread:{haste:.65,power:2},glass:{crit:2.4},spore:{power:2},
+const hitFactors={
+ cutter:{haste:.34,power:.42},focus:{area:1.5,power:.4},rend:{area:1.45,haste:.75},tea:{pull:3.2,power:1.75},
+ thread:{haste:.65,power:2},glass:{crit:2.4},spore:{power:2},
  artillery:{crit:2.2},needle:{crit:2.6},coil:{crit:3}};
 function hitFactor(id,path){return hitFactors[id]?.[path]??1}
 function scissorsReach(g){
@@ -159,6 +175,7 @@ function advanceCut(g){
  if(age>=p.duration)s.swing=null;
 }
 function witchFire(target){
+ if(game.primary!==game.hero)return fireStarter(game,target);
  const g=game,u=g.upgrade,hero=g.hero,path=g.evolved[hero];
  const [count,base]=weaponStats(hero,u[hero]),mod=g.mods[hero],damage=base*mod.power;
  const focus=path==='crit'||path==='speed'||path==='power',rapid=hero==='gear'&&path==='haste';
@@ -413,7 +430,7 @@ function witchSkills(dt){
  moveFlasks(dt);
  g.streak-=dt;g.needleWait-=dt;g.sweep=g.t*3;
  for(const id of g.weapons){
-   if(id===g.hero)continue;
+   if(id===g.primary)continue;
    g.clocks[id]=(g.clocks[id]||0)-dt;
    if(g.clocks[id]<=0){
      const wait=castSkill(id,g.upgrade[id]);

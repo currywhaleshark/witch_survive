@@ -18,7 +18,7 @@
  --bottom:env(safe-area-inset-bottom,0px);
  --gutter:clamp(11px,3.6cqw,19px);
  --space:clamp(7px,1.15cqh,13px);
- --sheetHeight:clamp(64px,min(21.5cqw,10.3cqh),108px);
+ --sheetHeight:clamp(72px,min(24cqw,11.6cqh),116px);
  --portrait:clamp(44px,min(15cqw,8.8cqh),76px);
  display:grid;grid-template-rows:minmax(0,1fr) auto;
  isolation:isolate;color:var(--paper);font:700 16px/1.2 var(--serif);background:#061618;
@@ -133,7 +133,7 @@
 }
 #title .duty{
  --mark:min(14cqw,var(--sheetHeight) * .68);
- display:flex;align-items:center;justify-content:space-between;gap:.9cqw;
+ display:flex;min-width:0;align-items:center;justify-content:space-between;gap:.9cqw;
  padding:0 2cqw 0 calc(6.6cqw + var(--mark));height:var(--sheetHeight);
 }
 #title .duty>div{flex:none;max-width:100%}
@@ -155,6 +155,13 @@
  font:600 clamp(11.5px,3.32cqw,17px)/1.35 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;
  margin-top:.6cqh;color:#533c27;letter-spacing:-.035em;
 }
+#witchTraits{
+ display:flex;align-items:center;gap:1.5cqw;margin-top:.4cqh;
+ font:600 clamp(11px,3.1cqw,16px)/1.25 sans-serif;color:#284d42;letter-spacing:-.04em;white-space:nowrap;
+}
+#survivalName{color:var(--red);display:inline-flex;align-items:center;gap:.3em}
+#survivalName canvas{position:static;width:1.4em;height:1.4em}
+#baseStats{border-left:1px solid #987e58;padding-left:1.5cqw}
 #title .seal{flex-shrink:1;width:min(15cqw,var(--sheetHeight) * .7);margin:0;opacity:.85}
 #start{justify-content:space-evenly}
 #start,#dispatch:enabled,.drawActions [data-roll="5"]:enabled,.forgeActions .goldAction:enabled{
@@ -236,9 +243,10 @@
  #title .duty{height:56px;--mark:34px;padding-left:49px;padding-right:0}
  #weaponRibbon{left:8px;height:46px;padding-bottom:7px}
  #weaponRibbon canvas{border-width:1px}
- #dutyName{font-size:19px}
- #className{display:block;margin:1px 0 0;font-size:12px}
- #playStyle,#title .seal{display:none}
+ #dutyName{font-size:17px}
+ #className,#playStyle,#title .seal{display:none}
+ #witchTraits{display:grid;gap:0;margin:0;line-height:1.15}
+ #baseStats{border:0;padding:0;font-size:10px}
  #start{flex-direction:column;height:56px;justify-content:center;gap:1px}
  #assignment{font-size:11.5px}
  #dispatchLabel{font-size:18px;gap:6px}

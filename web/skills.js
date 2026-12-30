@@ -1,5 +1,5 @@
 'use strict';
-// Only the four signature weapons are restricted to their original witch.
+// Each witch brings one signature weapon. Other slots are for common weapons.
 // Evolution keys are passive ids, so cards, the HUD and combat share a recipe.
 const WEAPON_SLOTS=4,PASSIVE_SLOTS=3,WEAPON_MAX=7,PASSIVE_MAX=7,ALLY_MAX=4,REQUIRED_RANK=2;
 const passiveStep={haste:5,area:6,duration:10,crit:5,power:6,speed:4,pull:15};
@@ -17,13 +17,13 @@ function passiveRate(id){return game.upgrade[id]*passiveStep[id]/100}
 function weaponIntervalScale(){return (1-passiveRate('haste'))*game.tempo}
 function attackDamage(power){return power*game.power*(1+passiveRate('power'))}
 function criticalChance(){return passiveRate('crit')+game.gear.ring/100}
-function movementScale(){return (1+passiveRate('speed')+game.gear.shoes/100)*(game.t<game.slowUntil?.7:1)}
+function movementScale(){return (1+(game.kit.speed||0)+passiveRate('speed')+game.gear.shoes/100)*(game.t<game.slowUntil?.7:1)}
 // Each pair of ranks guarantees one extra hit. Roll only at the fractional limit.
 function canPierce(extra){
  const ranks=game.upgrade.pierce;
  return 2*extra<=ranks||2*extra===ranks+1&&rand()<.5;
 }
-// Each evolution stores its name, effect and zero-based tile in evolutions.webp.
+// Each evolution stores its name, effect and zero-based tile in its atlas.
 const weaponBook={
  gear:['산탄포','firearm',0,'전방에 부채꼴로 산탄 발사',{
    pierce:['파쇄포','관통 +2회 · 첫 명중 시 파편 발사',0],
@@ -33,10 +33,22 @@ const weaponBook={
    crit:['집광 파편','강적 집중 사격 · 첫 타격 피해 2.4배',15]}],
  thread:['가위 베기','cutting',0,'가위로 전방 140° 베기',{
    haste:['쌍날 베기','전방위 연속 베기 · 명중 시 공격 간격 −5% (최대 8중첩)',20],
-   power:['천 가르기','베기 거리 +35% · 피해 2배',25]}],
+   power:['일격 재단','베기 거리 +35% · 피해 2배',25]}],
  spore:['가시 씨앗','abilities',12,'씨눈 3개가 쌓이면 연쇄 폭발',{
    area:['번지는 씨눈','씨앗 분산 범위와 폭발 반경 증가',13],
    power:['깊은 뿌리','한 번에 씨눈 2개 · 직격 피해 2배',18]}],
+ cutter:['볼트커터','starters',0,'전방을 강하게 물어 적을 둔화',{
+   haste:['그라인더','주변을 빠르게 갈아 적이 받는 피해 +20%',4],
+   power:['전기톱','전방을 연속으로 베며 출혈 부여',8]}],
+ focus:['집광탄','starters',1,'한 적을 연속으로 맞히면 피해 증가',{
+   area:['프리즘 확산광선','부채꼴로 갈라지는 관통 광선 5줄기',5],
+   power:['집광 레이저','같은 적을 계속 비추면 강해지는 관통 광선',9]}],
+ rend:['천 가르기','starters',2,'적 무리를 큰 가위로 두 번 자르기',{
+   area:['핑킹가위','넓은 범위를 톱니로 잘라 출혈 부여',6],
+   haste:['연속 재단','적 무리를 따라가며 연속으로 5회 재단',10]}],
+ tea:['끓는 찻물','starters',3,'뜨거운 찻물을 끼얹고 씨눈 적중 시 회복',{
+   pull:['증기다관폭발','다관으로 적을 끌어모은 뒤 폭발',7],
+   power:['압력 증류기','고압 증기를 길게 뿜어 적을 밀어냄',11]}],
  turret:['자동포탑','automation',4,'근처 적 자동 사격',{
    duration:['요새','포탑 성장 시 발사 수 증가 · 주변 적 둔화',1],
    haste:['군집 드론','드론 2기가 마녀를 따라다니며 연사',6]}],
@@ -82,14 +94,15 @@ function skillIcon(id,path=game?.evolved[id]){
  const [,sheet,base,,paths]=weaponBook[id]||passiveBook[id];
  const evolution=paths?.[path];
  if(!evolution)return skillTile(img[sheet],base);
- const icon=skillTile(img.evolutions,evolution[2],5);
+ const icon=sheet==='starters'?skillTile(img.starters,evolution[2]):skillTile(img.evolutions,evolution[2],5);
  icon.className='evolutionIcon';
  return icon;
 }
-function loadout(hero){
+function loadout(primary){
  const upgrade=Object.fromEntries([...Object.keys(weaponBook),...Object.keys(passiveBook)].map(id=>[id,0]));
- upgrade[hero]=1;
- return {upgrade,weapons:[hero],passives:[],evolved:{},evolutionGains:[],area:1,duration:1,
+ upgrade[primary]=1;
+ upgrade.survival=1;
+ return {primary,upgrade,weapons:[primary],passives:[],evolved:{},evolutionGains:[],area:1,duration:1,
    rerolls:2+profile.reroll,banishes:profile.banish,excluded:new Set()};
 }
 function skillName(id){
@@ -166,7 +179,7 @@ function updateRing(el,left,period){
 }
 function updateWeaponTimers(g){
  for(const [id,timer] of weaponTimers){
-   let left=id===g.hero?g.fire:g.clocks[id],period=g.intervals[id];
+   let left=id===g.primary?g.fire:g.clocks[id],period=g.intervals[id];
    // The lens is continuous. Follow the rotating beam, not its hit-test loop.
    if(id==='lens'&&g.beamLength){
      period=g.evolved.lens==='area'?PI:TAU;
@@ -208,10 +221,13 @@ function weaponDetails(id){
  const g=game,path=g.evolved[id],mod=g.mods[id],[size,base]=weaponStats(id,g.upgrade[id]);
  const power=attackDamage(base*mod.power*hitFactor(id,path));
  const damage=id==='glass'&&path==='crit'?'첫 타격':id==='spore'?'직격 피해':id==='boomerang'?'투척 피해':'타격 피해';
- let delay=id===g.hero?basicInterval(g):skillInterval(id),timing='사용 간격';
+ let delay=id===g.primary?basicInterval(g):skillInterval(id),timing='사용 간격';
  let count=size+mod.count,measure='발사 수',unit='발';
  const radius=size*(1+passiveRate('area'))*mod.area;
  switch(id){
+   case 'cutter':case 'focus':case 'rend':case 'tea':
+     measure=id==='rend'||id==='tea'&&path==='pull'?'반경':'사거리';
+     count=starterReach(g);unit='';break;
    case 'gear':if(path==='haste')count=5+mod.count;break;
    case 'thread':measure='베기 거리';count=radius*(path==='power'?1.35:1);unit='';break;
    case 'boomerang':if(path==='area')count+=3;break;
@@ -314,7 +330,7 @@ function guideRoute(card,w,p,partner,offers){
 function showGuide(){
  const g=game;
  const offers=new Set([...$('options').querySelectorAll('[data-skill]')].map(b=>b.dataset.skill));
- const weapons=[...g.weapons,...Object.keys(weaponBook).filter(w=>!witches[w]&&!g.upgrade[w])];
+ const weapons=[...g.weapons,...Object.keys(weaponBook).filter(w=>!weaponOwner[w]&&!g.upgrade[w])];
  const passives=[...g.passives,...Object.keys(passiveBook).filter(p=>!g.upgrade[p])];
  // Promote current choices without changing slot order in the run.
  const priority=id=>offers.has(id)?0:g.upgrade[id]?1:2;
@@ -353,6 +369,11 @@ function showGuide(){
 }
 function upgradeSkill(id){
  const g=game;
+ if(id==='survival'){
+   if(g.upgrade.survival<SURVIVAL_MAX)g.upgrade.survival++;
+   updateSurvivalHud(g);
+   return;
+ }
  if(id==='heal'){healPlayer(35);sfx('heal');return}
  if(id==='coins'){bankCoins(8);sfx('coin');return}
  if(id.startsWith('ally-')){
@@ -361,6 +382,7 @@ function upgradeSkill(id){
    return;
  }
  const weapon=!!weaponBook[id],list=weapon?g.weapons:g.passives;
+ if(weaponOwner[id]&&id!==g.primary)return;
  if(!g.upgrade[id]){
    if(list.length>=(weapon?WEAPON_SLOTS:PASSIVE_SLOTS))return;
    list.push(id);
@@ -377,8 +399,10 @@ function availableSkills(){
  const g=game,ids=[];
  for(const [id,lv] of Object.entries(g.upgrade)){
    if(g.excluded.has(id))continue;
-   if(weaponBook[id]){
-     if(lv?lv<WEAPON_MAX:!witches[id]&&g.weapons.length<WEAPON_SLOTS)ids.push(id);
+   if(id==='survival'){
+     if(lv<SURVIVAL_MAX)ids.push(id);
+   }else if(weaponBook[id]){
+     if(lv?lv<WEAPON_MAX:!weaponOwner[id]&&g.weapons.length<WEAPON_SLOTS)ids.push(id);
    }else if(lv?lv<PASSIVE_MAX:g.passives.length<PASSIVE_SLOTS)ids.push(id);
  }
  for(const p of g.team)if(p.lv<ALLY_MAX)ids.push('ally-'+p.id);
@@ -410,6 +434,11 @@ function passiveAmount(id,n){
 }
 function describeCard(id){
  const g=game,n=g.upgrade[id]+1;
+ if(id==='survival'){
+   const skill=survivalBook[g.hero];
+   const change=skill.amount(n-1)+' → '+skill.amount(n);
+   return [skill.name,'생존기 '+n+'/'+SURVIVAL_MAX,skill.describe(change),survivalIcon(g.hero)];
+ }
  if(id.startsWith('ally-')){
    const p=g.team.find(o=>o.id===id.slice(5)),f=friends[p.id];
    const text={gear:'출격 간격 −0.35초 · 폭발 피해 +5',glass:'공격 반경 +6 · 타격 피해 +1',
@@ -503,6 +532,7 @@ function showOffers(ids,excluding=false){
    card.dataset.skill=id;
    if(weaponBook[id])card.classList.add('arm');
    if(passiveBook[id])card.classList.add('boon');
+   if(id==='survival')card.classList.add('survival');
    if(id.startsWith('ally-'))card.classList.add('ally');
    if(!excluding)noteChoice(card,upgradeHint(id));
    card.disabled=excluding&&!fresh;
@@ -538,7 +568,7 @@ function offerEvolution(page=0){
    const [name,text]=weaponBook[id][4][passive];
    const b=choice(name,'',text,skillIcon(id,passive),()=>{
      g.evolved[id]=passive;g.evolutionGains.shift();
-     if(id===g.hero)g.fire=0;else g.clocks[id]=0;
+     if(id===g.primary)g.fire=0;else g.clocks[id]=0;
      drawSlots($('slots'));market?.cue(g,'level');sfx(id==='lens'&&passive==='power'?'sun':'evolve');
      if(g.evolutionBoxes){offerEvolution();return}
      resume();announce('✦ '+name);refresh();

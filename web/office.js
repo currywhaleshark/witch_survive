@@ -107,6 +107,43 @@ function crew(desk,change){
  }
  return row;
 }
+function starterPicker(desk){
+ const group=ui(desk,'div','starterPicker');
+ group.setAttribute('role','group');group.setAttribute('aria-label','시작 무기 선택');
+ const paths=ui(group,'div','starterPaths');
+ paths.setAttribute('aria-live','polite');
+ function select(id){
+   profile.campaign.starters[selected]=id;
+   saveProfile();sfx('select');update();
+ }
+ const buttons=starterPair(selected).map(()=>{
+   const b=press(group,'','',()=>select(b.dataset.starter));
+   paths.before(b);
+   return b;
+ });
+ function update(){
+   const weapon=chosenWeapon(selected),w=witches[selected];
+   starterPair(selected).forEach((id,i)=>{
+     const b=buttons[i],book=weaponBook[id];
+     if(b.dataset.starter!==id){
+       b.dataset.starter=id;
+       b.replaceChildren(skillIcon(id,null));
+       const text=ui(b,'span');
+       ui(text,'b','',book[0]);ui(text,'small','',i?w.altStyle:w.style);
+       b.title=book[3]+' · '+Object.entries(book[4]).map(([p,[name]])=>passiveBook[p][0]+' → '+name).join(' / ');
+     }
+     b.setAttribute('aria-pressed',id===weapon);
+   });
+   paths.replaceChildren();
+   ui(paths,'b','','진화');
+   for(const [passive,[name]] of Object.entries(weaponBook[weapon][4])){
+     const item=ui(paths,'span');
+     item.append(skillIcon(weapon,passive),name);
+     item.title=passiveBook[passive][0]+' Lv.'+REQUIRED_RANK;
+   }
+ }
+ return update;
+}
 function briefing(i=profile.campaign.route){
  const c=profile.campaign,open=unlocked(),desk=openOffice('kang','');
  const stages=ui(desk,'div','stageRail');
@@ -133,9 +170,11 @@ function briefing(i=profile.campaign.route){
  const gear=ui(words,'b'),bonus=ui(reward,'span','money');
  const party=crew(desk,()=>{
    for(const b of party.children)b.setAttribute('aria-pressed',b.dataset.witch===selected);
-   updateDispatch();
+   updateWeapon();updateDispatch();
  });
  party.setAttribute('role','group');party.setAttribute('aria-label','출동 마녀');
+ const updateWeapon=starterPicker(desk);
+ updateWeapon();
  const go=press(desk,'goldAction','',()=>{
    if(i>unlocked()||state!=='office'||!desk.contains(go))return;
    c.route=i;selectRosterHero();start();
@@ -228,8 +267,8 @@ function drawResultRow(stage,kind,x,previous){
  if(kind==='piece'){
    const skill=!stock[x]&&Object.keys(sockets).find(id=>sockets[id]===x);
    lootRow(stage,x,()=>{
-     if(skill&&witches[skill])selected=skill;
-     resonance(skill||selected,x);
+     if(weaponOwner[skill])selected=weaponOwner[skill];
+     resonance(skill||chosenWeapon(selected),x);
    },skill?'장착 중 ›':'공명 ›');
    return;
  }
@@ -632,12 +671,12 @@ function ellaLine(skill,focus){
  }
  if(old)return '들리세요? '+namePieces[old].name+'이 가만히 울리고 있어요. 다른 조각으로 바꿔도 괜찮아요.';
  if(!Object.values(stock).some(Boolean))return '어서 오세요, 작은 마녀님. 포르타에게서 이름조각을 받아 오시면 제가 조율해 드릴게요.';
- if(!witches[skill])return '이 기술은 네 분이 함께 쓰시죠? 한 번만 조율해 두면 누구에게나 같은 소리로 울려요.';
+ if(!weaponOwner[skill])return '이 기술은 네 분이 함께 쓰시죠? 한 번만 조율해 두면 누구에게나 같은 소리로 울려요.';
  return '작은 마녀님, 잠깐 숨 좀 고르세요. 가방 속에서 조각들이 저마다 다른 소리로 울리고 있네요.';
 }
-function resonance(skill=selected,focus=null){
+function resonance(skill=chosenWeapon(selected),focus=null){
  const {sockets,stock}=profile.campaign,desk=openOffice('ella','');
- const party=crew(desk,id=>choose(id));
+ const party=crew(desk,id=>choose(chosenWeapon(id)));
  party.setAttribute('role','group');party.setAttribute('aria-label','마녀 선택');
  const rail=ui(desk,'div','skillRail');
  rail.setAttribute('role','group');rail.setAttribute('aria-label','조율할 기술');
@@ -654,10 +693,10 @@ function resonance(skill=selected,focus=null){
  const bag=ui(desk,'div','pieceBag gearBag bookPage');
  const bar=ui(bag,'div','bagBar'),count=ui(bar,'span'),used=ui(bar,'span');
  const rows=ui(bag,'div','lootList');
- const common=Object.keys(weaponBook).filter(id=>!witches[id]);
+ const common=Object.keys(weaponBook).filter(id=>!weaponOwner[id]);
 
  function choose(id,piece=null){
-   if(witches[id])selected=id;
+   if(weaponOwner[id])selected=weaponOwner[id];
    skill=id;focus=piece;
    render();
  }
@@ -673,10 +712,10 @@ function resonance(skill=selected,focus=null){
    rail.querySelector('[aria-pressed=true]').focus({preventScroll:true});
  }
  function render(line){
-   const old=sockets[skill],skills=[selected,...common];
+   const old=sockets[skill],skills=[...starterPair(selected),...common];
    $('speech').textContent=line||ellaLine(skill,focus);
    for(const b of party.children)b.setAttribute('aria-pressed',b.dataset.witch===selected);
-   // The icons and the native name picker address the same twelve sockets.
+   // The icons and the native name picker address the same sockets.
    if(rail.firstChild?.dataset.skill!==selected){
      rail.replaceChildren();select.replaceChildren();
      for(const id of skills){
@@ -694,7 +733,7 @@ function resonance(skill=selected,focus=null){
      select.options[i].textContent=title+(piece?'　'+namePieces[piece].name:'');
    });
    select.value=skill;
-   owner.textContent=witches[skill]?friends[skill].name+' 전용':'공용 기술';
+   owner.textContent=weaponOwner[skill]?friends[weaponOwner[skill]].name+' 전용':'공용 기술';
    name.textContent=weaponBook[skill][0];
    socket.replaceChildren();remove.hidden=!old;
    if(old){
@@ -731,7 +770,7 @@ function resonance(skill=selected,focus=null){
        picker.setAttribute('aria-label',namePieces[id].name+'에 맞는 기술 선택');
        ui(picker,'option','','맞는 기술 ▾').disabled=true;
        for(const key of pieceEffect(id).allowed){
-         ui(picker,'option','',(witches[key]?friends[key].name+' · ':'')+weaponBook[key][0]).value=key;
+         ui(picker,'option','',(weaponOwner[key]?friends[weaponOwner[key]].name+' · ':'')+weaponBook[key][0]).value=key;
        }
        picker.selectedIndex=0;
        picker.onchange=()=>{

@@ -344,20 +344,22 @@ function healPlayer(amount){
 }
 function hurt(amount,source=game){
  const g=game;if(g.immune>0)return;
- g.hurtAt=g.t;market?.cue(g,'hurt',source);
  const previous=g.hp;
- g.hp=Math.max(0,g.hp-amount*g.district.damage*(1-g.guard));applyStatus(g,'immune',1.15);sfx('hurt');
+ if(!takeDamage(g,amount))return;
+ g.hurtAt=g.t;market?.cue(g,'hurt',source);sfx('hurt');
  if(g.hp>0&&previous>g.maxHP*LOW_HEALTH_RATIO&&g.hp<=g.maxHP*LOW_HEALTH_RATIO)soundtrack.partner('hp');
  for(const o of g.mobs){
    if(o.kind==='boss'||o.wind>0||o.dash>0||o.formation||distance(g,o)>64)continue;
    const a=angle(g,o);o.x+=Math.cos(a)*36;o.y+=Math.sin(a)*36;
    market?.resolve(g.shops,o);
  }
+ return true;
 }
 function enemyStep(m,dt){
  const g=game,k=m.kind,boss=k==='boss',elite=k==='elite',d=distance(g,m),a=angle(m,g);
  m.flash-=dt;m.slow-=dt;m.recover-=dt;
  if(d>Math.max(H*.9,580)&&!boss&&!elite){m.hp=0;return}
+ if(m.wound){tickWound(g,m);if(m.hp<=0)return}
  if(m.poison>0){m.poison-=dt;m.dot-=dt;if(m.dot<=0){m.dot=.6;hit(m,1,g.hero,m.poisonSource);if(m.hp<=0)return}}
  let speed=m.speed*(m.slow>0?.48:m.comboSlowUntil>g.t?.7:1),dir=a;
  const rushSpeed=boss?410:k==='hound'?HOUND_SPEED:360;
@@ -430,7 +432,7 @@ function enemyStep(m,dt){
  if(market)market.resolve(g.shops,m);
  if(distance(g,m)<m.r+8&&g.immune<=0){
    const damage=enemyAttack(m);
-   hurt(m.dash>0?damage.rush:m.big?ENEMY_DAMAGE.heavy:damage.contact,m);
+   if(!hurt(m.dash>0?damage.rush:m.big?ENEMY_DAMAGE.heavy:damage.contact,m))return;
    if(m.variant?.sheet==='iron.webp'){applyStatus(g,'bleed',3);g.bleedTick=g.t+.6}
    if(m.variant?.sheet==='hatch.webp')applyStatus(g,'slow',1.2);
    if(m.variant?.sheet==='grate.webp')applyStatus(g,'slow',1.6);
@@ -438,12 +440,12 @@ function enemyStep(m,dt){
 }
 function hazards(dt){
  const g=game;
- if(g.t<g.bleedUntil&&g.t>=g.bleedTick){g.hp=Math.max(0,g.hp-ENEMY_DAMAGE.bleed*g.district.damage*(1-g.guard));g.bleedTick=g.t+.6}
+ if(g.t<g.bleedUntil&&g.t>=g.bleedTick){takeDamage(g,ENEMY_DAMAGE.bleed,true);g.bleedTick=g.t+.6}
  if(g.vent&&g.t>=g.vent.end)g.vent=null;
  if(g.vent&&distance(g,g.vent)<STEAM.radius)hurt(ENEMY_DAMAGE.steam,g.vent);
  for(const p of g.cans){
    p.life-=dt;p.x+=Math.cos(p.a)*p.speed*dt;p.y+=Math.sin(p.a)*p.speed*dt;
-   if(distance(g,p)<15){if(p.chill&&g.immune<=0)applyStatus(g,'slow',.65);hurt(p.damage,p);p.life=0}
+   if(distance(g,p)<15){if(hurt(p.damage,p)&&p.chill)applyStatus(g,'slow',.65);p.life=0}
  }
  for(const p of g.bombs){
    const airborne=p.life>=ENEMY_MINE.burn;
@@ -520,7 +522,7 @@ function seed(m,depth,source){
  m.seeds=0;ring(m,'#aceb72',radius);sfx('seedBurst');
  for(const other of game.mobs){
    if(other.hp>0&&distance(m,other)<radius+other.r){
-     hit(other,game.hero==='spore'?5+Math.floor(game.upgrade.spore/3):6,'spore',burstSource);
+     hit(other,game.primary==='spore'?5+Math.floor(game.upgrade.spore/3):6,'spore',burstSource);
      if(other!==m)seed(other,depth+1,burstSource);
    }
  }

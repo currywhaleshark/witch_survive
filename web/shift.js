@@ -115,12 +115,12 @@ function shop(){
 function home(){game=null;switchTo('title');selectWitch(selected);$('wallet').textContent=profile.coins}
 function runBonuses(){
  const gear=equipment(selected),kit=witches[selected];
- const maxHP=100+(kit.health||0)+profile.life*12+gear.outfit;
+ const maxHP=kit.health+profile.life*12+gear.outfit;
  const route=profile.campaign.route;
  return {route,district:districts[route],reinforce:32,gear,mods:skillMods(profile.campaign.sockets),
    hp:maxHP,maxHP,coins:0,boxes:0,cleared:0,power:1+profile.power*.10+gear.medium/100,
    guard:(kit.guard||0)+profile.guard*.05+gear.brooch/100,tempo:1/(1+gear.gloves/100),
-   cooldown:1-profile.speed*.04,pull:profile.pull*12+gear.head,nextCoin:4,
+   cooldown:1-profile.speed*.04,pull:(kit.pull||0)+profile.pull*12+gear.head,nextCoin:4,
    statusPeriods:{},slowUntil:0,bleedUntil:0,treasureUntil:0,magnetUntil:0,boss:null,victory:null};
 }
 function showChestReward(row,{type,ranks,coins}){

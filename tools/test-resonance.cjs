@@ -28,7 +28,7 @@ const {pathToFileURL}=require('node:url');
   const before=await saved();
   for(const id of ['glass','spore','gear','thread']){
    await p.tap('#desk .crew [data-witch='+id+']');
-   assert.equal(await p.locator('.skillRail button').count(),12);
+   assert.equal(await p.locator('.skillRail button').count(),13);
    assert.equal(await p.inputValue('#pieceSkill'),id);
    assert.equal(await p.getAttribute('.skillRail [aria-pressed=true]','data-skill'),id);
   }

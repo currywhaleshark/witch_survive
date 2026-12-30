@@ -68,7 +68,11 @@ function unlocked(){
 function readCampaign(raw){
  const safe=n=>Number.isSafeInteger(n)&&n>0?n:0;
  const c=profile.campaign={clears:districts.map((_,i)=>safe(raw?.clears?.[i])),route:0,
-   stock:{},sockets:{},bag:[],next:1,weaponVersion:2};
+   stock:{},sockets:{},starters:{},bag:[],next:1,weaponVersion:2};
+ for(const hero of Object.keys(witches)){
+   const choice=raw?.starters?.[hero];
+   c.starters[hero]=starterPair(hero).includes(choice)?choice:hero;
+ }
  c.route=Math.min(safe(raw?.route),unlocked());
  for(const id of Object.keys(namePieces))c.stock[id]=safe(raw?.stock?.[id]);
  // Older saves used "thread" for the returning scissors. Move the socket

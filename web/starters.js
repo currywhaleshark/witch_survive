@@ -1,0 +1,297 @@
+'use strict';
+// Alternative starting weapons share the primary attack clock and the normal
+// weapon upgrade rules. Casts retain their original damage and evolution.
+const starterPeriods={
+ cutter:{base:.78,haste:.16,power:.19},
+ focus:{base:.45,area:.55,power:.12},
+ rend:{base:.88,area:.86,haste:.94},
+ tea:{base:.69,pull:1.15,power:.55}
+};
+function starterPeriod(g){
+ return starterPeriods[g.primary][g.evolved[g.primary]||'base'];
+}
+function starterReach(g){
+ const id=g.primary,path=g.evolved[id],[reach]=weaponStats(id,g.upgrade[id]);
+ const scale=id==='rend'&&path==='area'?1.6:id==='tea'&&path==='power'?1.65:1;
+ return reach*scale*(1+passiveRate('area'))*g.mods[id].area;
+}
+function starterTarget(g){
+ const id=g.primary,path=g.evolved[id],r=starterReach(g);
+ if(id==='rend'||id==='tea'&&path==='pull')return cluster(215*g.mods[id].area);
+ const last=g.focusTarget;
+ if(id==='focus'&&last?.hp>0&&distance(g,last)<r+last.r)return last;
+ return nearest(g,r,true);
+}
+function focusDamage(g,m,damage){
+ if(g.focusTarget===m&&g.t-g.focusAt<1.4)g.focusHits=Math.min(5,g.focusHits+1);
+ else g.focusHits=0;
+ g.focusTarget=m;g.focusAt=g.t;
+ return damage*(1+g.focusHits*.2);
+}
+function cutWound(g,m,p){
+ if(m.hp<=0)return;
+ // A fresh cut extends bleeding without postponing its next damage tick.
+ m.wound={next:m.wound?.next??g.t+.4,left:3,damage:p.damage*.42,source:p.source};
+}
+function tickWound(g,m){
+ const w=m.wound;
+ if(g.t<w.next)return;
+ hit(m,w.damage,g.hero,w.source);
+ burst(m,'#f84e62',3);
+ w.next+=.4;
+ if(!--w.left)m.wound=null;
+}
+function inStarterArc(g,m,p,half){
+ return distance(g,m)<=p.r+m.r&&Math.cos(angle(g,m)-p.a)>=Math.cos(half);
+}
+function fireStarter(g,target){
+ const id=g.primary,path=g.evolved[id],mod=g.mods[id];
+ const damage=weaponStats(id,g.upgrade[id])[1]*mod.power*hitFactor(id,path);
+ g.aim=angle(g,target);if(!g.walk)g.face=g.aim;
+ g.fire=g.intervals[id]=basicInterval(g);
+ g.shot=.12;
+ const p={id,path,x:g.x,y:g.y,a:g.aim,r:starterReach(g),damage,source:weaponSource(id),age:0};
+ g.casts.push(p);
+ switch(id){
+   case 'cutter':{
+     const grind=path==='haste',saw=path==='power';
+     p.life=Math.min(g.fire,(grind||saw) ? .19 : .32);
+     p.half=grind?PI:saw ? .79 : 1.2;
+     for(const m of g.mobs)if(m.hp>0&&inStarterArc(g,m,p,p.half)){
+       hit(m,damage,'gear',p.source);
+       if(grind)m.exposedUntil=g.t+1.5;
+       else if(saw)cutWound(g,m,p);
+       else m.slow=Math.max(m.slow,1.15);
+     }
+     sfx(grind?'coil':saw?'snipHit':'shear',.72);
+     break;
+   }
+   case 'focus':{
+     if(!path){
+       p.life=p.r/610;
+       sfx('glass');break;
+     }
+     const prism=path==='area';
+     p.life=prism ? .28 : g.fire+.02;
+     p.rays=prism?[-.56,-.28,0,.28,.56]:[0];
+     for(const m of g.mobs){
+       if(m.hp<=0||distance(g,m)>p.r+m.r)continue;
+       const delta=angle(g,m)-p.a,d=distance(g,m);
+       const connects=p.rays.some(a=>Math.cos(delta-a)>0&&Math.abs(Math.sin(delta-a))*d<=m.r+(prism?5:10));
+       if(connects)hit(m,!prism&&m===target?focusDamage(g,m,damage):damage,'glass',p.source);
+     }
+     if(prism)sfx('scatter');else sfx('ray');
+     break;
+   }
+   case 'rend':{
+     const rapid=path==='haste';
+     p.target=target;p.x=target.x;p.y=target.y;
+     p.left=rapid?5:2;p.every=rapid ? .15 : .26;p.next=.1;
+     p.life=p.next+p.every*(p.left-1)+.22;
+     g.rendSwing={start:g.t,aim:p.a,duration:Math.min(.39,g.fire)};
+     break;
+   }
+   case 'tea':
+     if(path==='pull'){
+       p.sx=g.x;p.sy=g.y;p.x=target.x;p.y=target.y;
+       p.flight=.24+distance(g,target)/1200;p.boom=p.flight+.32;p.life=p.boom+.38;
+       sfx('toss');
+     }else{
+       const pressure=path==='power';
+       p.life=.36;p.half=pressure ? .39 : 1.04;
+       let steeped=false;
+       for(const m of g.mobs)if(m.hp>0&&inStarterArc(g,m,p,p.half)){
+         if(m.seeds)steeped=true;
+         hit(m,damage,'spore',p.source);
+         if(pressure)displace(m,p.a,43);
+       }
+       if(steeped)healPlayer(1);
+       sfx('mist');
+     }
+     break;
+ }
+}
+function advanceStarters(g,dt){
+ for(const p of g.casts){
+   p.age+=dt;
+   if(p.id==='focus'&&!p.path){
+     const step=610*dt;
+     p.x+=Math.cos(p.a)*step;p.y+=Math.sin(p.a)*step;
+     const m=nearest(p,6,true);
+     if(m){
+       hit(m,focusDamage(g,m,p.damage),'glass',p.source);
+       ring(p,'#88ebff',21);p.life=0;
+     }
+   }else if(p.id==='rend'&&p.left&&p.age>=p.next){
+     if(p.path==='haste'){
+       if(p.target.hp<=0)p.target=nearest(p,p.r*1.6)||p.target;
+       if(p.target.hp>0){p.x=p.target.x;p.y=p.target.y}
+     }
+     p.a+=PI/2;p.last=p.next;p.next+=p.every;p.left--;
+     for(const m of g.mobs)if(m.hp>0&&distance(m,p)<=m.r+p.r){
+       hit(m,p.damage,'thread',p.source);
+       if(p.path==='area')cutWound(g,m,p);
+     }
+     sfx('thread');
+   }else if(p.id==='tea'&&p.path==='pull'&&p.age>=p.flight&&!p.exploded){
+     if(p.age<p.boom){
+       for(const m of g.mobs){
+         const d=distance(p,m);
+         if(m.hp>0&&d<p.r*1.5+m.r&&d>8)displace(m,angle(m,p),Math.min(d-8,dt*460));
+       }
+     }else{
+       p.exploded=true;
+       let steeped=false;
+       for(const m of g.mobs)if(m.hp>0&&distance(p,m)<p.r+m.r){
+         if(m.seeds)steeped=true;
+         hit(m,p.damage,'spore',p.source);
+       }
+       if(steeped)healPlayer(1);
+       burst(p,'#ffd877',18);sfx('boom');
+     }
+   }
+ }
+ g.casts=g.casts.filter(p=>p.age<p.life);
+}
+
+// Draw in the same world coordinates used by collision checks. These effects
+// sit below enemy warnings and obey the allied effects visibility setting.
+function starterLine(x,y,tx,ty,color,width){
+ ctx.strokeStyle=color;ctx.lineWidth=width;
+ ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx,ty);ctx.stroke();
+}
+function drawTool(p,t){
+ const grind=p.path==='haste',saw=p.path==='power';
+ const r=p.r;
+ ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r,-p.half,p.half);ctx.closePath();
+ ctx.fillStyle='#fc96211f';ctx.fill();
+ ctx.beginPath();ctx.arc(0,0,r,-p.half,p.half);
+ ctx.strokeStyle='#ffbf5cad';ctx.lineWidth=2;ctx.stroke();
+ if(grind){
+   ctx.save();ctx.rotate(t*1.7);
+   for(let i=0;i<4;i++){
+     ctx.rotate(PI/2);
+     ctx.beginPath();ctx.arc(0,0,r*.88,0,1.02);
+     ctx.strokeStyle='#fff2bc';ctx.lineWidth=3;ctx.stroke();
+   }
+   ctx.restore();
+   ctx.translate(r*.64,0);ctx.rotate(t*3.5);
+   circle(0,0,23,'#405266','#ffd590',2);
+   for(let i=0;i<14;i++){
+     ctx.rotate(TAU/14);starterLine(6,0,22,-3,'#a7c6d5',2);
+   }
+   circle(0,0,6,'#182537','#e7bf70',2);
+ }else if(saw){
+   starterLine(16,0,r-10,0,'#18232e',23);
+   starterLine(16,0,r-10,0,'#e1e6de',19);
+   ctx.setLineDash([3,4]);ctx.lineDashOffset=t*10;
+   starterLine(16,0,r-10,0,'#585055',16);ctx.setLineDash([]);
+   starterLine(16,0,r-10,0,'#a92e26',11);
+   starterLine(22,0,r-12,0,'#ffae5f',3);
+   starterLine(26,-12,26,12,'#e8aa56',6);
+ }else{
+   for(const side of [-1,1]){
+     ctx.save();ctx.scale(1,side);
+     starterLine(10,18,r*.55,0,'#571823',9);
+     starterLine(10,18,r*.55,0,'#fd5532',5);
+     ctx.translate(r*.55,0);ctx.rotate(Math.max(0,.43-t*1.6));
+     ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(8,11);ctx.lineTo(r*.38,11);
+     ctx.lineTo(r*.45,0);ctx.closePath();
+     ctx.fillStyle='#678397';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#f1fbff';ctx.stroke();
+     ctx.restore();
+   }
+   circle(r*.55,0,6,'#303840','#f6bd58',2);
+ }
+ for(let i=0;i<9;i++){
+   const a=i*2.4,d=9+19*t,x=r*.83,y=i%2?5:-5;
+   starterLine(x+d*.4*Math.cos(a),y+d*.4*Math.sin(a),x+d*Math.cos(a),y+d*Math.sin(a),'#ffdc76',1.6);
+ }
+}
+function drawFocus(p){
+ if(!p.path){
+   const tail=18+Math.min(22,p.age*150);
+   for(const [w,c] of [[15,'#388aff55'],[8,'#45cbff'],[3,'#ecffff']])starterLine(-tail,0,0,0,c,w);
+   circle(0,0,10,'#1b9aff77','#9ffffe',1.5);circle(0,0,5,'#fff');
+   return;
+ }
+ const spectrum=['#fd6395','#ffc35f','#80ffac','#62e9ff','#ac8eff'];
+ p.rays.forEach((ray,i)=>{
+   const color=p.path==='area'?spectrum[i]:'#ff4259';
+   ctx.save();ctx.rotate(ray);
+   const w=p.path==='area'?7:14;
+   starterLine(0,0,p.r,0,color+'37',w*2.4);
+   starterLine(0,0,p.r,0,color+'ad',w);
+   starterLine(0,0,p.r,0,'#fff8de',w*.32);
+   circle(p.r,0,w/2,'#fffde0');ctx.restore();
+ });
+}
+function drawRend(p){
+ const phase=p.last===undefined?0:Math.min(1,(p.age-p.last)/.21);
+ const open=p.last===undefined ? .55*(1-p.age/p.next) : phase*.43;
+ const serrated=p.path==='area',r=p.r;
+ circle(0,0,r,'#ff70941c','#ffadbe9e',1.3);
+ if(p.last!==undefined){
+   const w=(1-phase)*5+1;
+   starterLine(-r,0,r,0,'#ff38698f',w*2.5);
+   starterLine(-r,0,r,0,'#fff1d5',w);
+ }
+ ctx.translate(-r*.38,0);
+ for(const side of [-1,1]){
+   ctx.save();ctx.scale(1,side);ctx.rotate(open);
+   circle(-r*.37,-r*.14,r*.125,'#45152d','#ff526e',4);
+   starterLine(-r*.28,-r*.09,0,0,'#ed365d',6);
+   ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(r*.12,r*.13);
+   ctx.quadraticCurveTo(r*.86,r*.18,r*1.28,0);
+   if(serrated)for(let i=11;i>0;i--)ctx.lineTo(i*r*.1,i%2?r*.072:0);
+   ctx.closePath();
+   ctx.fillStyle=serrated?'#eb7290':'#a0cfe2';ctx.fill();
+   ctx.lineWidth=1.7;ctx.strokeStyle='#fffbf4';ctx.stroke();ctx.restore();
+ }
+ circle(0,0,4,'#755241','#ffda88',2);
+}
+function drawTea(p,t){
+ if(p.path==='pull'){
+   if(p.exploded){
+     const f=(p.age-p.boom)/.38;
+     circle(0,0,p.r*(.35+f*.65),'#ffa92e50','#ffe6a8',3);
+     for(let i=0;i<12;i++){
+       const a=i*TAU/12;
+       circle(Math.cos(a)*p.r*f,Math.sin(a)*p.r*f,13+f*8,'#fff6d560');
+     }
+   }else{
+     const f=Math.min(1,p.age/p.flight);
+     circle(0,0,p.r,'#ffbc4324','#ffd36b9e',1.5);
+     if(f===1)circle(0,0,p.r*1.5*(p.boom-p.age)/.32,null,'#fff8bd',2);
+     const x=(p.sx-p.x)*(1-f),y=(p.sy-p.y)*(1-f)-Math.sin(PI*f)*52;
+     ctx.drawImage(img.starters,192,64,64,64,x-20,y-20,40,40);
+   }
+   return;
+ }
+ const pressure=p.path==='power';
+ const d=p.r*(.7+.3*t);
+ ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,d,-p.half,p.half);ctx.closePath();
+ const wash=ctx.createRadialGradient(0,0,0,0,0,d);
+ wash.addColorStop(0,'#ed853f00');wash.addColorStop(.76,pressure?'#63cce566':'#e560244a');wash.addColorStop(1,'#ffe18c6e');
+ ctx.fillStyle=wash;ctx.fill();
+ for(let i=0;i<17;i++){
+   const a=p.half*(i/8-1),r=d*(.68+.25*Math.sin(i*3.6)+t*.12);
+   const x=Math.cos(a)*r,y=Math.sin(a)*r;
+   if(pressure||i%3===0)circle(x,y,9+t*10,'#fff8db42');
+   starterLine(x*.52,y*.52,x,y,pressure?'#fffbd6b3':'#ffb53db0',i%2?1.6:3.5);
+   circle(x,y,2+i%3,'#fff3b3');
+ }
+}
+function drawStarters(g){
+ for(const p of g.casts){
+   const t=p.age/p.life;
+   ctx.save();ctx.lineJoin=ctx.lineCap='round';
+   ctx.globalAlpha*=Math.min(1,(1-t)*3);
+   ctx.translate(p.x,p.y);
+   if(p.id!=='tea'||p.path!=='pull')ctx.rotate(p.a);
+   if(p.id==='cutter')drawTool(p,market?.reduceMotion ? .25 : t);
+   if(p.id==='focus')drawFocus(p);
+   if(p.id==='rend')drawRend(p);
+   if(p.id==='tea')drawTea(p,t);
+   ctx.restore();
+ }
+}

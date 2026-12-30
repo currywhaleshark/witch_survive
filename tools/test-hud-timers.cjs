@@ -42,13 +42,15 @@ const fs=require('node:fs');
     target();updateCombo(g);refresh();
     ok(comboRing()===0&&g.comboPeriod<COMBO_INTERVAL,'faster next cast '+skill.key);
    }
-   for(const hero of Object.keys(witches)){
+   for(const [id,hero] of Object.entries(weaponOwner)){
+    profile.campaign.starters[hero]=id;
     const g=newRun(hero);witchFire(target());refresh();
-    ok(weapon(hero)===0,'first cast '+hero);
-    g.fire*=.5;refresh();ok(weapon(hero)===50,'primary progress '+hero);
-    g.fire=0;refresh();ok(weapon(hero)===-1,'ready '+hero);
+    ok(weapon(id)===0,'first cast '+id);
+    g.fire*=.5;refresh();ok(weapon(id)===50,'primary progress '+id);
+    g.fire=0;refresh();ok(weapon(id)===-1,'ready '+id);
+    profile.campaign.starters[hero]=hero;
    }
-   for(const id of Object.keys(weaponBook).filter(id=>!witches[id])){
+   for(const id of Object.keys(weaponBook).filter(id=>!weaponOwner[id])){
     const g=newRun('gear');upgradeSkill(id);upgradeSkill('haste');
     if(targetRetry[id]||id==='needle'){
      witchSkills(1/60);refresh();ok(weapon(id)===-1,'waiting for target '+id);

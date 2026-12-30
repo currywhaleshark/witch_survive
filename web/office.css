@@ -837,8 +837,8 @@
 #office[data-staff=ella] #officeTitle{gap:1.4cqw;font-size:clamp(19px,5.9cqw,30px)}
 #office[data-staff=ella] #officeTitle:before,#office[data-staff=ella] #officeTitle:after{width:4cqw}
 .skillRail{
- flex:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
- gap:clamp(5px,.85cqh,10px) 1.7cqw;padding:3px 1px;
+ flex:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
+ gap:clamp(5px,.85cqh,10px) 1cqw;padding:3px 1px;
 }
 #desk .skillRail .slot{
  grid-template:minmax(0,1fr) / minmax(0,1fr);
@@ -911,7 +911,7 @@
 .matchingSkill option{color:var(--ink);background:#fff3d8;font:16px "Malgun Gothic",sans-serif}
 @media(max-height:730px){
  #desk .resonanceCard{padding-block:8px}
- .skillRail{padding-block:2px;gap:5px 1.6cqw}
+ .skillRail{padding-block:2px;gap:5px 1cqw}
 }
 @media(max-height:510px) and (min-width:550px){
  #office[data-staff=ella] #officeScroll{
@@ -1018,4 +1018,76 @@
  .engravingInfo small{letter-spacing:-.05em}
  .engraving canvas{width:29px}
  .engraving .price{width:54px}
+}
+
+/* Two starting attacks sit between the witch portraits and dispatch. */
+.starterPicker{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(5px,1cqh,10px) 2cqw;flex:none;
+}
+#desk .starterPicker button{
+ display:flex;align-items:center;gap:2cqw;min-height:clamp(46px,7.5cqh,75px);
+ padding:4px 2cqw;text-align:left;border-radius:5px;color:#f3e3bf;
+ background:linear-gradient(#194342,#0b2429);border:1px solid #b99565;
+}
+#desk .starterPicker button[aria-pressed=true]{
+ color:#4e2818;background:linear-gradient(#fff2cc,#efc578);
+ box-shadow:inset 0 0 0 2px #ffe4a7,inset 0 0 0 3px #a47539,0 0 7px #ffda873d;
+}
+.starterPicker button canvas{
+ flex:none;position:static;width:clamp(31px,10.7cqw,53px);height:auto;
+ background:radial-gradient(#38544f,#081623);border-radius:50%;border:1px solid #dbb671;padding:2px;
+}
+.starterPicker button b{display:block;font:700 clamp(14px,4.45cqw,22px)/1.2 var(--serif)}
+.starterPicker button small{display:block;font:600 clamp(10.5px,2.95cqw,15px)/1.25 sans-serif;margin-top:3px;letter-spacing:-.045em}
+.starterPaths,.starterPaths span{display:flex;align-items:center;gap:1cqw}
+.starterPaths{
+ grid-column:1/-1;justify-content:center;gap:3cqw;
+ font:600 clamp(11px,3.2cqw,16px) sans-serif;color:#fcf2da;
+}
+.starterPaths b{color:#ebc987}
+.starterPaths canvas{position:static;width:clamp(17px,5cqw,25px);height:auto}
+#desk .skillRail .slot:nth-child(-n+2){border-color:#f3c272;background-color:#522814}
+@media(min-height:511px){
+ #office[data-staff=kang] #desk{gap:clamp(4px,.8cqh,9px);padding-block:clamp(6px,1cqh,12px)}
+ #office[data-staff=kang] .route{min-height:10cqh;padding-block:5px}
+ #office[data-staff=kang] .route h3{font-size:clamp(19px,5.9cqw,28px);margin:2px 0}
+ #office[data-staff=kang] .threat{padding-block:.55cqh}
+ #office[data-staff=kang] .reward{padding-block:.65cqh;gap:1.9cqw}
+ #office[data-staff=kang] .reward canvas{width:clamp(30px,4.5cqh,42px)}
+ #office[data-staff=kang] .reward small{display:inline;margin-right:1.7cqw;font-size:clamp(11px,3cqw,14px)}
+ #office[data-staff=kang] .reward b{font-size:clamp(13px,3.6cqw,17px)}
+}
+@container (max-width:365px){
+ .skillRail{margin-inline:calc(min(0px,46cqw - 160px));column-gap:1px}
+}
+@media(max-height:750px){
+ #office[data-staff=kang] #desk{gap:5px;padding-block:7px}
+ #office[data-staff=kang] .route{min-height:64px;padding-block:4px}
+ #office[data-staff=kang] .threat{padding-block:4px}
+ #office[data-staff=kang] .reward{padding-block:5px;gap:1.5cqw}
+ #office[data-staff=kang] .reward canvas{width:30px}
+ .starterPicker button small{font-size:10.5px}
+ #office[data-staff=kang] .crew button{flex-direction:row;gap:1.1cqw;padding:0}
+ #office[data-staff=kang] .crew [aria-pressed=true]:after{display:none}
+ #office[data-staff=kang] .crew canvas{width:28px}
+ #office[data-staff=kang] .route small{font-size:11px}
+ #office[data-staff=kang] .route h3{font-size:18px}
+ #office[data-staff=kang] .reward b{font-size:13px}
+ #office[data-staff=kang] .reward small{display:inline;margin-right:1.4cqw;font-size:11px}
+ #desk .starterPicker button{padding:2px 1.8cqw;gap:1.5cqw;min-height:44px}
+}
+@media(max-height:625px){.starterPaths{display:none}}
+@media(max-height:510px) and (min-width:550px){
+ #office[data-staff=kang] #officeScroll{grid-template-areas:"staff stages" "staff sheet" "party sheet" "go weapons"}
+ .starterPicker{grid-area:weapons}
+ #office[data-staff=kang] .crew button{flex-direction:column;gap:0}
+ .skillRail{margin-inline:0;column-gap:1px}
+}
+@media(max-height:359px) and (min-width:550px){
+ #office[data-staff=kang] .route{min-height:48px;padding-block:3px}
+ #office[data-staff=kang] .route h3{margin:0}
+ #desk .route p{position:absolute;right:4%;bottom:6px;font-size:11px}
+ #office[data-staff=kang] .reward{padding-block:3px}
+ #office[data-staff=kang] .reward canvas{width:24px}
+ #office[data-staff=kang] .threat{padding-block:2px}
 }

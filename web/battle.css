@@ -53,6 +53,7 @@
 }
 .draft .card.boon,.guideCard.boon{--accent:#145747;--medal:#104943}
 .draft .card.ally{--accent:#69416b;--medal:#4b2c47}
+.draft .card.survival{--accent:#11534b;--medal:#24494e}
 .draft .card>canvas,.guideCard h3 canvas,.soundGlyph{
  width:var(--dial);border-radius:50%;padding:1.65cqw;
  border:2px solid #e0b866;outline:1px solid #59361d;
@@ -280,6 +281,23 @@
 }
 .pauseSheet .allies canvas{width:clamp(29px,8.8cqw,45px);outline:1px solid #8a5b28;border-width:2px}
 .pauseSheet .duoStatus{margin:1cqw 2cqw 2.5cqw;color:#76403e;font-size:.98em;letter-spacing:-.035em}
+.survivalRecord{
+ display:flex;align-items:center;gap:2cqw;text-align:left;margin:0 3cqw;padding:1.7cqw 0;
+ border-top:1px solid var(--rule);color:#533c27;letter-spacing:-.04em;
+ font:600 clamp(11px,3.14cqw,16px)/1.4 sans-serif;
+}
+.survivalRecord canvas{position:static;width:8cqw;height:8cqw;background:#132e32;border-radius:50%;border:1px solid #b98f50}
+.survivalRecord strong{color:var(--green);font-size:1.1em;margin-right:2cqw}
+.survivalRecord span{color:var(--red)}
+@media(max-height:600px){
+ .survivalRecord{padding:3px 0;line-height:1.2}
+}
+@media(max-height:355px){
+ .survivalRecord{justify-content:center}
+ .survivalRecord canvas{display:none}
+ .survivalRecord>div{display:flex;align-items:center}
+ .survivalRecord span{display:none}
+}
 .pauseSheet .allies:last-child{padding-bottom:2.5cqw}
 .pauseLinks,.settingsActions{display:flex;gap:2cqw;margin-top:clamp(10px,1.8cqh,19px)}
 .pauseLinks .action{padding-inline:3px;white-space:nowrap}

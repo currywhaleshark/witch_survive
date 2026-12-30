@@ -40,11 +40,26 @@
 #slots .slot b:not(:empty),#team b{font:700 clamp(11px,3.1cqw,14px)/1.15 Arial;height:auto;min-width:1.23em;text-align:center}
 #slots .weapon b:not(:empty){background:#301c12;color:#fff1c4}
 #slots .passive b{background:#082e2a}
-/* Fit all four weapons, three passives and the linked pair on one line. */
-#kitBar:has(#team.paired){--tile:clamp(23px,7.95cqw,40px)}
+/* The round survival badge stays separate from the seven equipment slots. */
+#loadout{display:flex;align-items:center;gap:2.5cqw}
+#survivalHud{
+ position:relative;flex:none;width:var(--tile);height:var(--tile);border-radius:50%;
+ background:radial-gradient(#255046,#071624);border:1px solid currentColor;
+ box-shadow:0 0 0 1px #09171c,0 0 5px currentColor;
+}
+#survivalHud.active{outline:2px solid currentColor;outline-offset:1px}
+#survivalHud canvas{border-radius:50%}
+#kitBar #survivalHud .cooldown{border-radius:50%}
+#survivalHud b{
+ position:absolute;bottom:-3px;right:-3px;min-width:13px;text-align:center;
+ padding:0 1px;border-radius:4px;border:1px solid;background:#0c2224;font:bold clamp(10px,2.8cqw,13px)/1.15 Arial;
+}
+#kitBar:has(#team .partnerSlot:nth-child(2)){--tile:min(7.6cqw,39px)}
+#kitBar:has(#team.paired){--tile:min(7cqw,36px)}
 #kitBar:has(#team.paired) #slots>div,#team.paired{gap:1.1cqw}
 @media(max-height:510px){
- #kitBar:has(#team.paired){--tile:min(26px,7.95cqw)}
+ #kitBar:has(#team .partnerSlot:nth-child(2)){--tile:min(26px,7.6cqw)}
+ #kitBar:has(#team.paired){--tile:min(26px,7cqw)}
 }
 #kitBar .cooldown{
  position:absolute;inset:0;border-radius:4px;overflow:hidden;

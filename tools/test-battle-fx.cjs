@@ -108,7 +108,9 @@ const fs=require('node:fs');
     if(+edge.opacity!==Number(visible)||edge.pointerEvents!=='none'||edge.animationName!=='none')
       throw Error('Low HP warning: '+name);
    };
-   g.hp=45;g.t=12;hurt(10);
+   hurt(70); // Spend the self-heal before testing the low-HP threshold.
+   if(g.hp!==81)throw Error('Expected Minji to heal after guard mitigation');
+   g.hp=45;g.t=12;g.immune=0;hurt(10);
    if(g.hp!==36)throw Error('Expected exactly 30% HP');
    check(true,'at threshold');
    g.t+=2;check(true,'after the hit flash');
@@ -119,7 +121,7 @@ const fs=require('node:fs');
    g.hp=1;g.victory={time:g.t,end:g.t+5};check(false,'cleared');
    home();selectWitch('glass');start();check(false,'next battle');
    const next=game;
-   Object.assign(next,{t:95.25,level:11,kills:315,coins:14,hp:30,xp:4,need:10});
+   Object.assign(next,{t:95.25,level:11,kills:315,coins:14,hp:next.maxHP*.3,xp:4,need:10});
    for(const id of ['lens','flask','pierce','area'])upgradeSkill(id);
    next.breach={x:62,y:87,life:.51};
    refresh();draw();state='capture';

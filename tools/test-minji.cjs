@@ -10,7 +10,7 @@ const fs=require('node:fs');
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.stack));
-  await page.goto(pathToFileURL('night-shift.html').href);
+  await page.goto(process.argv[2]||pathToFileURL('night-shift.html').href);
   await page.waitForSelector('#start:enabled');
   const capture=async key=>page.screenshot({path:'check/minji-'+key+'.png',clip:{x:0,y:165,width:390,height:440}});
   await page.evaluate(()=>{
@@ -85,7 +85,7 @@ const fs=require('node:fs');
       home();selectWitch(id);start();
       const gameState=game;
       ok(availableSkills().includes('boomerang')&&availableSkills().includes('shear'),'shared pool');
-      if(id!=='thread')ok(gameState.hp===100&&!gameState.guard&&!availableSkills().includes('thread'),'other heroes');
+      if(id!=='thread')ok(gameState.hp==={gear:100,glass:90,spore:110}[id]&&!gameState.guard&&!availableSkills().includes('thread'),'other heroes');
       gameState.mobs=[];gameState.fire=gameState.spawn=100;
       const m=dummy(0,114);
       upgradeSkill('boomerang');

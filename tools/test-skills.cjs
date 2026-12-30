@@ -10,7 +10,7 @@ const {pathToFileURL}=require('node:url');
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.stack));
-  await page.goto(pathToFileURL('night-shift.html').href);
+  await page.goto(process.argv[2]||pathToFileURL('night-shift.html').href);
   await page.waitForSelector('#start:enabled');
   const snap=name=>page.screenshot({path:'check/skills-'+name+'.png',animations:'disabled'});
   await page.evaluate(()=>{sound=false;start();game.need=1000});
@@ -104,7 +104,7 @@ const {pathToFileURL}=require('node:url');
   await snap('evolve');
   await page.tap('[data-evolve=gear-haste]');
   await page.waitForFunction(()=>$('heading').textContent==='강화 선택');
-  assert.deepEqual(await page.evaluate(()=>[game.evolved.gear,game.weapons.length,Object.values(game.upgrade).reduce((a,b)=>a+b),readyPaths('gear').length,game.level,game.boxes]),['haste',4,19,0,21,1]);
+  assert.deepEqual(await page.evaluate(()=>[game.evolved.gear,game.weapons.length,Object.values(game.upgrade).reduce((a,b)=>a+b),game.upgrade.survival,readyPaths('gear').length,game.level,game.boxes]),['haste',4,20,1,0,21,1]);
   await page.setViewportSize({width:320,height:568});
   await page.evaluate(()=>showOffers(['pierce','artillery','flask']));
   assert.ok(await page.evaluate(()=>{
@@ -137,7 +137,8 @@ const {pathToFileURL}=require('node:url');
    const sprites=new Set();
    for(const [id,book] of Object.entries(weaponBook)){
      for(const passive of Object.keys(book[4])){
-       home();selectWitch(witches[id]?id:'gear');start();
+       home();selectWitch(weaponOwner[id]||'gear');
+       profile.campaign.starters[selected]=weaponOwner[id]?id:selected;start();
        const g=game;g.immune=100;g.mobs=[];g.need=1e8;g.spawn=100;g.fire=100;
        for(let i=g.upgrade[id];i<7;i++)upgradeSkill(id);
        const route=book[0]+' → '+book[4][passive][0];
@@ -159,7 +160,7 @@ const {pathToFileURL}=require('node:url');
        const slot=document.querySelector('#slots [data-id="'+id+'"] canvas');
        if(slot.toDataURL()!==pixels||damageLabel(id+':'+passive,g)[1][0].toDataURL()!==pixels||
           damageLabel(id,g)[1][0].toDataURL()!==skillIcon(id,null).toDataURL())throw Error('wrong icon '+route);
-       if(witches[id])g.fire=0;
+       if(weaponOwner[id])g.fire=0;
        g.clocks[id]=0;
        const initial=m.hp;
        for(let i=0;i<180;i++){
@@ -174,8 +175,8 @@ const {pathToFileURL}=require('node:url');
    }
    return count;
   });
-  assert.equal(paths,30);
+  assert.equal(paths,38);
   assert.deepEqual(errors,[]);
-  console.log('7 slots, 8 passive icons, 30 evolution paths, chests, XP, reroll, exclusion, touch, persistence, reset and small layout OK');
+  console.log('7 slots, 8 passive icons, 38 evolution paths, chests, XP, reroll, exclusion, touch, persistence, reset and small layout OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
