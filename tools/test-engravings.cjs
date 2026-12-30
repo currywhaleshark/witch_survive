@@ -15,6 +15,20 @@ const {pathToFileURL}=require('node:url');
   await p.tap('#forge');
   assert.match(await p.textContent('#speech'),/율무차/);
   assert.equal(await p.locator('.engraving:disabled').count(),7);
+  const icons=await p.evaluate(()=>{
+   const sheet=img.engravings,size=sheet.naturalHeight,ref=document.createElement('canvas');
+   ref.width=ref.height=size;
+   const ctx=ref.getContext('2d'),seen=new Set([ref.toDataURL()]);
+   return ['power','life','guard','speed','pull','reroll','banish'].filter((key,i)=>{
+    ctx.clearRect(0,0,size,size);
+    ctx.drawImage(sheet,-i*size,0);
+    const expected=ref.toDataURL(),actual=document.querySelector('[data-key='+key+'] canvas').toDataURL();
+    if(seen.has(actual)||actual!==expected)return true;
+    seen.add(actual);
+    return false;
+   });
+  });
+  assert.deepEqual(icons,[],'Missing, repeated or mismatched engraving icons: '+icons);
   assert.equal(await p.getAttribute('#staff img','alt'),'커피를 든 마레');
   assert.equal(await p.textContent('[data-key=reroll] .engravingInfo small'),'한 판에 2회 → 3회');
   await p.evaluate(()=>{profile.coins=60;shop()});
@@ -79,6 +93,6 @@ const {pathToFileURL}=require('node:url');
    assert.deepEqual(missed,[],width+' x '+height+' '+missed.join(', '));
   }
   assert.deepEqual(errors,[]);
-  console.log('Engravings: 35 upgrades, costs, shortages, keyboard, seals, dialogue, save, combat bonuses, results entry and 8 sizes OK');
+  console.log('Engravings: 7 icons, 35 upgrades, costs, shortages, keyboard, seals, dialogue, save, combat bonuses, results entry and 8 sizes OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

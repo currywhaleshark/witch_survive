@@ -809,7 +809,7 @@
 #desk .engraving.justBought:before{border-color:#b25727}
 .engraving canvas{
  width:clamp(29px,min(14cqw,67cqh),64px);height:auto;aspect-ratio:1;flex:none;
- border:1.5px solid #ffe6a3;border-radius:50%;padding:1.25cqw;
+ border:1.5px solid #ffe6a3;border-radius:50%;
  background:radial-gradient(ellipse at bottom,#214d46,#11151c 83%);
  box-shadow:0 0 0 1px #653813,0 0 0 3px #f7d79a,0 0 0 4px #8d5d2e9c,0 3px 6px #72442154;
 }

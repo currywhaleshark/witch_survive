@@ -1,15 +1,15 @@
 'use strict';
 // Keep the existing save key so a previous purse and engraving ranks survive.
 const SAVE_KEY='nightMarket.engraving.v1';
-// Key, name, effect, icon, step, unit, starting value (before engraving).
+// Key, name, effect, tile in engravings.webp, step, unit, starting value (before engraving).
 const engravings=[
  ['power','마력','공격 피해',0,10,'%'],
- ['life','생명','최대 체력',13,12,''],
- ['guard','수호','받는 피해',4,-5,'%'],
- ['speed','속사','공격 간격',9,-4,'%'],
- ['pull','인력','수집 반경',2,12,''],
- ['reroll','재추첨','한 판에',8,1,'회',2],
- ['banish','봉인','새 기술 제외',7,1,'회']
+ ['life','생명','최대 체력',1,12,''],
+ ['guard','수호','받는 피해',2,-5,'%'],
+ ['speed','속사','공격 간격',3,-4,'%'],
+ ['pull','인력','수집 반경',4,12,''],
+ ['reroll','재추첨','한 판에',5,1,'회',2],
+ ['banish','봉인','새 기술 제외',6,1,'회']
 ];
 const prices=[18,42,85,145,225];
 const profile={coins:0};
@@ -66,8 +66,9 @@ function shop(){
    });
    buy.dataset.key=key;
    buy.onkeydown=e=>{if(e.key==='Enter'&&e.repeat)e.preventDefault()};
-   const art=ui(buy,'canvas');art.width=art.height=64;
-   art.getContext('2d').drawImage(img.abilities,tile%4*64,Math.floor(tile/4)*64,64,64,0,0,64,64);
+   const art=ui(buy,'canvas'),size=img.engravings.naturalHeight;
+   art.width=art.height=size;
+   art.getContext('2d').drawImage(img.engravings,tile*size,0,size,size,0,0,size,size);
    const info=ui(buy,'span','engravingInfo');
    const line=ui(info,'b','',name);
    const ranks=ui(line,'span','ranks');
