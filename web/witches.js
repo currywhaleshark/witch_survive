@@ -35,7 +35,45 @@ function initRoster(){
    b.append(photo,label);
    b.onclick=()=>{selectWitch(id);soundtrack.greet(id)};$('roster').append(b);
  }
+ $('inspectWitch').onclick=showWitchSheet;
+ $('inspectWitch').disabled=false;
  selectWitch(selected);
+}
+// The roster compares innate traits. The sheet adds the same bonuses as a sortie.
+const witchAttributes={
+ health:{name:'체력',icon:()=>skillTile(img.engravings,1,7),format:n=>String(n)},
+ speed:{name:'이동 속도',icon:()=>skillIcon('speed',null),format:n=>'+'+statValue(n*100)+'%'},
+ guard:{name:'피해 감소',icon:()=>skillTile(img.engravings,2,7),format:n=>statValue(n*100)+'%'},
+ pull:{name:'수집 반경',icon:()=>skillTile(img.engravings,4,7),format:n=>'+'+n}
+};
+function showWitchSheet(){
+ const w=witches[selected],weapon=chosenWeapon(selected),skill=survivalBook[selected];
+ const mods=runBonuses();
+ const values={health:mods.maxHP,speed:(w.speed||0)+mods.gear.shoes/100,guard:mods.guard,pull:mods.pull};
+ $('witchPortrait').replaceChildren(badge(selected));
+ $('witchSheetName').textContent=friends[selected].name;
+ ui($('witchSheetName'),'span','',w.title+'의 마녀');
+ const body=$('witchValues');
+ body.replaceChildren();
+ for(const [key,{name,icon,format}] of Object.entries(witchAttributes)){
+   const tr=ui(body,'tr'),label=ui(tr,'th');
+   label.scope='row';label.append(icon(),key==='health'?'최대 체력':name);
+   const base=format(w[key]||0),total=format(values[key]);
+   ui(tr,'td','',base);
+   ui(tr,'td',base===total?'':'boosted',total);
+ }
+ const abilities=$('witchAbilities');
+ abilities.replaceChildren();
+ function ability(icon,name,tag,desc){
+   const row=ui(abilities,'div','witchAbility');
+   row.append(icon);
+   ui(row,'b','',name);
+   ui(row,'small','',tag);
+   ui(row,'span','',desc);
+ }
+ ability(skillIcon(weapon,null),weaponBook[weapon][0],'시작 무기',weaponBook[weapon][3]);
+ ability(survivalIcon(selected),skill.name,'생존기 · 쿨타임 '+SURVIVAL_COOLDOWN+'초',skill.describe(skill.amount(1)).replace(' · ','\n'));
+ $('witchSheet').showModal();
 }
 function selectWitch(id){
  if(state!=='title')return;
@@ -47,10 +85,21 @@ function selectWitch(id){
  }
  $('dutyName').textContent=name;
  $('className').textContent=w.title+'의 마녀';
- $('playStyle').textContent=weaponBook[weapon][0]+' · '+(weapon===id?w.style:w.altStyle);
- const trait=w.speed?'이동 +'+w.speed*100+'%':w.guard?'피해 감소 '+w.guard*100+'%':w.pull?'수집 +'+w.pull:'';
- $('baseStats').textContent='체력 '+w.health+(trait?' · '+trait:'');
+ $('playStyle').replaceChildren();
+ ui($('playStyle'),'strong','',weaponBook[weapon][0]);
+ $('playStyle').append(' · '+(weapon===id?w.style:w.altStyle));
+ const stats=$('baseStats');
+ stats.replaceChildren();
+ for(const [key,{name,icon,format}] of Object.entries(witchAttributes)){
+   if(!w[key])continue;
+   const stat=ui(stats,'span','witchStat');
+   stat.append(icon());
+   ui(stat,'span','',name+' ');
+   ui(stat,'b','',format(w[key]));
+ }
  $('survivalName').replaceChildren(survivalIcon(id),survivalBook[id].name);
+ const labels=Array.from(stats.children,stat=>stat.textContent);
+ $('inspectWitch').setAttribute('aria-label',[name+' 능력치 상세',$('playStyle').textContent,'기본 '+labels.join(', '),'생존기 '+survivalBook[id].name].join(', '));
  $('weaponRibbon').replaceChildren(skillIcon(weapon,null));
  selectRosterHero();
  const route=profile.campaign.route;
@@ -59,7 +108,7 @@ function selectWitch(id){
 function witchState(){
  const primary=chosenWeapon(selected);
  return {hero:selected,kit:witches[selected],...loadout(primary),clocks:{},intervals:{},zones:[],mines:[],arcs:[],flasks:[],
-   survival:{readyAt:0,activeUntil:0,censer:null},
+   survival:{startedAt:0,readyAt:0,activeUntil:0,censer:null},
    firearm:primary==='gear'?{bearing:0,range:160,spin:0,speed:0}:null,
    sewing:primary==='thread'?{swing:null,side:1,stacks:0,lastHit:-Infinity}:null,
    casts:[],focusTarget:null,focusHits:0,

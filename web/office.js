@@ -107,11 +107,18 @@ function crew(desk,change){
  }
  return row;
 }
+// One line per weapon in the two side-by-side tabs.
+const starterHints={
+ gear:'부채꼴 사격',cutter:'근접 타격 · 둔화',
+ glass:'적 사이로 튕김',focus:'같은 적 연타 강화',
+ thread:'근접 부채꼴 베기',rend:'원거리 2연속 베기',
+ spore:'씨눈 3개로 폭발',tea:'씨눈 적중 시 회복'
+};
 function starterPicker(desk){
  const group=ui(desk,'div','starterPicker');
  group.setAttribute('role','group');group.setAttribute('aria-label','시작 무기 선택');
- const paths=ui(group,'div','starterPaths');
- paths.setAttribute('aria-live','polite');
+ const paths=ui(group,'div','starterPaths arm');
+ paths.setAttribute('aria-live','polite');paths.setAttribute('aria-atomic','true');
  function select(id){
    profile.campaign.starters[selected]=id;
    saveProfile();sfx('select');update();
@@ -122,24 +129,27 @@ function starterPicker(desk){
    return b;
  });
  function update(){
-   const weapon=chosenWeapon(selected),w=witches[selected];
+   const weapon=chosenWeapon(selected);
    starterPair(selected).forEach((id,i)=>{
      const b=buttons[i],book=weaponBook[id];
      if(b.dataset.starter!==id){
        b.dataset.starter=id;
        b.replaceChildren(skillIcon(id,null));
        const text=ui(b,'span');
-       ui(text,'b','',book[0]);ui(text,'small','',i?w.altStyle:w.style);
+       ui(text,'b','',book[0]);ui(text,'small','',starterHints[id]);
        b.title=book[3]+' · '+Object.entries(book[4]).map(([p,[name]])=>passiveBook[p][0]+' → '+name).join(' / ');
      }
      b.setAttribute('aria-pressed',id===weapon);
    });
    paths.replaceChildren();
-   ui(paths,'b','','진화');
+   paths.setAttribute('aria-label',weaponBook[weapon][0]+' 진화 조합');
    for(const [passive,[name]] of Object.entries(weaponBook[weapon][4])){
-     const item=ui(paths,'span');
+     const item=ui(paths,'span','recipe');
+     item.append(skillIcon(passive));
+     ui(item,'b','',passiveBook[passive][0]);
+     ui(item,'i','','→');
      item.append(skillIcon(weapon,passive),name);
-     item.title=passiveBook[passive][0]+' Lv.'+REQUIRED_RANK;
+     item.title=weaponBook[weapon][0]+' Lv.'+WEAPON_MAX+' + '+passiveBook[passive][0]+' Lv.'+REQUIRED_RANK+' → '+name;
    }
  }
  return update;
@@ -676,16 +686,19 @@ function ellaLine(skill,focus){
 }
 function resonance(skill=chosenWeapon(selected),focus=null){
  const {sockets,stock}=profile.campaign,desk=openOffice('ella','');
- const party=crew(desk,id=>choose(chosenWeapon(id)));
+ const grid=ui(desk,'div','tuningGrid');
+ const party=crew(grid,id=>choose(chosenWeapon(id)));
  party.setAttribute('role','group');party.setAttribute('aria-label','마녀 선택');
- const rail=ui(desk,'div','skillRail');
+ const rail=ui(grid,'div','skillRail');
  rail.setAttribute('role','group');rail.setAttribute('aria-label','조율할 기술');
- const panel=ui(desk,'div','resonanceCard bookPage');
- const label=ui(panel,'label','tuneSkill');
- const owner=ui(label,'small'),name=ui(label,'b');
- const select=ui(label,'select');select.id='pieceSkill';
- select.setAttribute('aria-label','이름조각을 끼울 기술');
+ const list=ui(rail,'label','skillIndex','목록');
+ const select=ui(list,'select');select.id='pieceSkill';
+ select.setAttribute('aria-label','이름조각을 끼울 기술 목록');
  select.onchange=()=>choose(select.value);
+ const panel=ui(desk,'div','resonanceCard bookPage');
+ const label=ui(panel,'div','tuneSkill');
+ const seal=ui(label,'span','tuneIcon'),title=ui(label,'span');
+ const owner=ui(title,'small'),name=ui(title,'b');
  const socket=ui(panel,'div','tunedPiece');
  socket.setAttribute('role','status');
  const remove=press(panel,'','빼기',()=>changePiece(null));
@@ -716,23 +729,29 @@ function resonance(skill=chosenWeapon(selected),focus=null){
    $('speech').textContent=line||ellaLine(skill,focus);
    for(const b of party.children)b.setAttribute('aria-pressed',b.dataset.witch===selected);
    // The icons and the native name picker address the same sockets.
-   if(rail.firstChild?.dataset.skill!==selected){
+   if(rail.dataset.witch!==selected){
+     rail.dataset.witch=selected;
      rail.replaceChildren();select.replaceChildren();
      for(const id of skills){
        const b=press(rail,'slot','',()=>choose(id));
        b.dataset.skill=id;b.append(skillIcon(id));
        ui(select,'option').value=id;
      }
+     rail.append(list);
    }
    skills.forEach((id,i)=>{
      const b=rail.children[i],piece=sockets[id],title=weaponBook[id][0];
      b.setAttribute('aria-pressed',id===skill);
-     b.title=title+' · '+(piece?pieceText(piece):'빈 홈');
+     const group=weaponOwner[id]?friends[selected].name+' 전용':'공용';
+     b.title=group+' · '+title+' · '+(piece?pieceText(piece):'빈 홈');
      b.setAttribute('aria-label',b.title);
      if(piece)b.dataset.piece=namePieces[piece].rank;else delete b.dataset.piece;
-     select.options[i].textContent=title+(piece?'　'+namePieces[piece].name:'');
+     select.options[i].textContent=group+' · '+title+(piece?'　'+namePieces[piece].name:'');
    });
    select.value=skill;
+   if(seal.dataset.skill!==skill){
+     seal.dataset.skill=skill;seal.replaceChildren(skillIcon(skill));
+   }
    owner.textContent=weaponOwner[skill]?friends[weaponOwner[skill]].name+' 전용':'공용 기술';
    name.textContent=weaponBook[skill][0];
    socket.replaceChildren();remove.hidden=!old;

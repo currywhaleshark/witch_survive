@@ -41,18 +41,29 @@ const fs=require('node:fs');
   }
   for(const [width,height,suffix] of [[390,844,''],[320,568,'-small'],[568,320,'-short'],[1280,900,'-desktop']]){
    await p.setViewportSize({width,height});
+   const firstWeapon=()=>p.locator('#slots .weapon .slot').first().boundingBox();
+   let initial;
    for(const which of ['early','full','boss','wave']){
     await p.evaluate(stageHud,which);
     const key=which+suffix;
+    if(which==='early')initial=await firstWeapon();
+    else assert.deepEqual(await firstWeapon(),initial,key+' moved or resized the first weapon');
     await p.screenshot({path:'check/battle-hud-'+key+'.png',animations:'disabled'});
     const misses=await p.evaluate(()=>{
      const missed=[],rect=id=>$(id).getBoundingClientRect();
      const bar=rect('hud'),clock=rect('time'),kit=rect('kitBar'),pause=rect('pause');
+     const badge=rect('survivalHud');
+     if(badge.left<rect('lv').right+3||badge.right+3>clock.left||badge.top<bar.top||
+        badge.bottom>bar.bottom||badge.width<25)missed.push('survival badge');
      const tally=document.querySelector('.tally').getBoundingClientRect();
      if(Math.abs(clock.left+clock.right-bar.left-bar.right)>1||rect('lv').right>clock.left||
        tally.left<clock.right||tally.right>pause.left)missed.push('clock');
      if(pause.width<44||pause.height<44||!$('pause').contains(document.elementFromPoint(pause.x+22,pause.y+22)))missed.push('pause');
-     if(rect('slots').right>rect('team').left||rect('team').right>kit.right)missed.push('kit');
+     if(rect('slots').right+5>rect('team').left||rect('team').right>kit.right)missed.push('kit');
+     for(const icon of document.querySelectorAll('#slots [data-id],#team>span')){
+      const box=icon.getBoundingClientRect();
+      if(box.width<25||box.top<kit.top||box.bottom>kit.bottom)missed.push('skill size');
+     }
      if(Math.abs(rect('xp').width/bar.width-game.xp/game.need)>.001)missed.push('xp');
      if(document.elementFromPoint(clock.x+10,clock.y+12)!==field)missed.push('blocked steering');
      if(!$('wave').hidden){
@@ -76,9 +87,16 @@ const fs=require('node:fs');
   }
   await p.setViewportSize({width:320,height:568});
   await p.evaluate(()=>{
-   start();Object.assign(game,{kills:12345,coins:1234,level:99,t:1191,cleared:3,xp:0});refresh();
+   start();Object.assign(game,{kills:12345,coins:1234,level:100,t:1191,cleared:3,xp:0});
+   activateSurvival(game);refresh();
   });
   assert.ok(await p.evaluate(()=>$('time').getBoundingClientRect().right<document.querySelector('.tally').getBoundingClientRect().left));
+  assert.ok(await p.evaluate(()=>{
+   const label=document.createRange();label.selectNodeContents($('lv'));
+   const text=label.getBoundingClientRect(),badge=$('survivalHud'),timer=badge.querySelector('b').getBoundingClientRect();
+   return text.left>=$('playerFace').getBoundingClientRect().right&&text.right<$('lv').getBoundingClientRect().right&&
+    !$('survivalEffect').hidden&&badge.textContent==='30s'&&timer.right<$('time').getBoundingClientRect().left;
+  }),'level and survival countdown at 320px');
   await p.tap('#pause',{timeout:4000});
   assert.equal(await p.evaluate(()=>state),'pause');
   await p.tap('#options .primary',{timeout:4000});

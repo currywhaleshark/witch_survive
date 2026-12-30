@@ -7,11 +7,11 @@
   @keyframes reveal{from{opacity:0;transform:translateY(7px) scale(.98)}}
   @keyframes rise{from{opacity:0;translate:0 5px}}
 }
-/* A single row leaves both the movement surface and the boss bar clear. */
+/* Reserve room for all seven skills and a linked pair from the first frame. */
 #kitBar{
  position:absolute;top:calc(100% + var(--xpHeight));left:0;width:100%;height:var(--kitHeight);
- padding:7px 3.2% 12px;display:flex;align-items:center;justify-content:space-between;
- background:linear-gradient(#091e20e0,#091d205c 65%,transparent);
+ padding:7px 2.6% 12px;display:flex;align-items:center;justify-content:space-between;
+ background:linear-gradient(#071d20eb,#091e2080 62%,transparent);
 }
 .slots{--tile:clamp(26px,8.45cqw,40px);display:flex;align-items:center;gap:3.2cqw}
 .slots>div{display:flex;gap:.95cqw;color:#e6b970;position:relative}
@@ -32,44 +32,56 @@
 .slot.evolved b{display:grid;place-items:center;background:#ffe2a1;border-color:#fff5d3;color:#5e2e16;font-size:0}
 .slot.evolved b:before{content:"";position:absolute;width:11px;height:11px;background:#42230a;clip-path:polygon(50% 0,66% 34%,100% 50%,66% 66%,50% 100%,34% 66%,0 50%,34% 34%)}
 #slots .slot:empty,#slots .passive:not(:has(canvas)){display:none}
-#slots{--tile:inherit;gap:3.8cqw}
-#slots>div{gap:1.25cqw}
-#slots .passive:before{left:-1.9cqw;background:linear-gradient(transparent,#f6cf85,transparent)}
+#slots{--tile:inherit;gap:3.5cqw}
+#slots>div{gap:1.05cqw}
+#slots .passive:before{left:-1.75cqw;background:linear-gradient(transparent,#f6cf85,transparent)}
 #slots .slot{box-shadow:inset 0 0 0 1px #1d100dcc,0 2px 4px #040d14c9}
 #slots .slot.ready,#slots .slot.evolved{box-shadow:0 0 6px #ffbf61ab,inset 0 0 8px #ffda85a6}
-#slots .slot b:not(:empty),#team b{font:700 clamp(11px,3.1cqw,14px)/1.15 Arial;height:auto;min-width:1.23em;text-align:center}
+#slots .slot b:not(:empty),#team b{font:700 clamp(11px,3.15cqw,14px)/1.08 Arial;height:auto;min-width:1.2em;text-align:center}
+#slots .slot b{bottom:-4px;right:-1px;box-shadow:0 1px 2px #030812}
+#slots .dual b{bottom:-2px}
 #slots .weapon b:not(:empty){background:#301c12;color:#fff1c4}
 #slots .passive b{background:#082e2a}
-/* The round survival badge stays separate from the seven equipment slots. */
-#loadout{display:flex;align-items:center;gap:2.5cqw}
+/* The witch's own ability sits between her level ribbon and the clock. */
 #survivalHud{
- position:relative;flex:none;width:var(--tile);height:var(--tile);border-radius:50%;
- background:radial-gradient(#255046,#071624);border:1px solid currentColor;
- box-shadow:0 0 0 1px #09171c,0 0 5px currentColor;
+ position:absolute;right:65.6%;width:min(8.3cqw,var(--bar) - 15px);aspect-ratio:1;border-radius:50%;
+ background:radial-gradient(#285349,#06131a);border:1px solid currentColor;
+ box-shadow:0 0 0 2px #081b20,0 0 6px currentColor;
 }
-#survivalHud.active{outline:2px solid currentColor;outline-offset:1px}
-#survivalHud canvas{border-radius:50%}
-#kitBar #survivalHud .cooldown{border-radius:50%}
+#survivalHud canvas{border-radius:50%;padding:1px}
 #survivalHud b{
- position:absolute;bottom:-3px;right:-3px;min-width:13px;text-align:center;
- padding:0 1px;border-radius:4px;border:1px solid;background:#0c2224;font:bold clamp(10px,2.8cqw,13px)/1.15 Arial;
+ position:absolute;bottom:-3px;right:-2px;min-width:1.2em;text-align:center;
+ padding:0 1px;border-radius:4px;border:1px solid;background:#0c2224;font:bold clamp(11px,3cqw,14px)/1.08 Arial;
 }
-#kitBar:has(#team .partnerSlot:nth-child(2)){--tile:min(7.6cqw,39px)}
-#kitBar:has(#team.paired){--tile:min(7cqw,36px)}
-#kitBar:has(#team.paired) #slots>div,#team.paired{gap:1.1cqw}
-@media(max-height:510px){
- #kitBar:has(#team .partnerSlot:nth-child(2)){--tile:min(26px,7.6cqw)}
- #kitBar:has(#team.paired){--tile:min(26px,7cqw)}
+#survivalHud .cooldown:not([hidden])+b{
+ inset:2px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;
+ background:#071420c7;color:#eafffb;text-shadow:0 1px 2px #000;font-size:clamp(11px,3.25cqw,15px);
 }
-#kitBar .cooldown{
+#survivalHud:has(.cooldown:not([hidden])){border-color:#577e80;box-shadow:0 0 0 2px #081b20}
+#survivalHud .cooldown{--rim:#85ebdf}
+/* Gold by the health bar measures the cast, cyan in the header measures recharge. */
+#survivalEffect{
+ position:absolute;right:calc(100% + 5px);top:35%;transform:translateY(-50%);
+ width:clamp(22px,6.4cqw,32px);aspect-ratio:1;border-radius:50%;padding:2.5px;
+ background:conic-gradient(#3b3129 var(--elapsed,0%),#ffe396 0);
+ box-shadow:0 0 0 1.5px #140f17,0 1px 5px #090f13cc;
+}
+#survivalEffect canvas{
+ position:static;display:block;border-radius:50%;background:radial-gradient(#254a43,#07121b);
+ box-shadow:0 0 0 1px #101924;
+}
+#survivalEffect.outside canvas{filter:grayscale(1);opacity:.65}
+@media(max-height:510px){#survivalEffect{width:19px;padding:2px}}
+#hud .cooldown{
  position:absolute;inset:0;border-radius:4px;overflow:hidden;
- background:conic-gradient(transparent var(--elapsed),var(--shade,#020b1bbe) 0);
+ background:conic-gradient(transparent var(--elapsed),var(--shade,#020b1b99) 0);
 }
+#survivalHud .cooldown{border-radius:50%;--shade:transparent}
 #team .cooldown{border-radius:inherit;--shade:#020b1b8c}
 #team .partnerSlot .cooldown{inset:1px;border-radius:50%}
-#kitBar .cooldown:before{
+#hud .cooldown:before{
  content:"";position:absolute;inset:0;border-radius:50%;
- background:conic-gradient(transparent var(--elapsed),#ffe29a 0);
+ background:conic-gradient(transparent var(--elapsed),var(--rim,#ffe29a) 0);
  mask:radial-gradient(closest-side,transparent calc(100% - 2.3px),#000 calc(100% - 1.5px));
 }
 #slots .cooldown.rapid{background:none}

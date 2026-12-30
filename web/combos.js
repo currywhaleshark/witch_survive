@@ -27,16 +27,26 @@ function showComboGuide(list){
    const pair=ui(list,'article','guideCard');
    const locked=!compatible(skill),active=g.comboSkill===skill;
    if(locked)pair.classList.add('unavailable');
+   else if(active)pair.classList.add('linked');
+   else if(g.team.length)pair.classList.add('forming');
    const heading=ui(pair,'h3','',skill.name);
    heading.prepend(comboIcon(skill));
    if(active)ui(heading,'small','','연계 중');
    else if(locked)ui(heading,'small','','편성 불가');
+   else if(g.team.length===2){
+     const remaining=g.team.reduce((sum,p)=>sum+ALLY_MAX-p.lv,0);
+     ui(heading,'small','',remaining+'단계 남음');
+   }
    const team=ui(pair,'div','guideTeam');
    for(const id of skill.ids){
      const member=g.team.find(p=>p.id===id);
-     const who=ui(team,'span');
-     who.append(badge(id),friends[id].name);
-     if(member)ui(who,'small','','Lv.'+member.lv);
+     const who=ui(team,'span','guideMember');
+     who.append(badge(id));
+     const info=ui(who,'span','',friends[id].name);
+     if(member){
+       ui(info,'small','','Lv.'+member.lv);
+       rankMarks(info,member.lv,ALLY_MAX);
+     }
    }
    ui(pair,'p','',skill.desc);
  }

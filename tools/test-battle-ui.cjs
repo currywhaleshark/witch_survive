@@ -14,16 +14,19 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
   const tap=s=>p.locator(s).tap();
   const snap=key=>p.screenshot({path:'check/battle-'+key+'.png',animations:'disabled'});
   async function layouts(key){
-   for(const [width,height,suffix] of [[390,844,''],[320,568,'-small'],[430,932,'-large'],[844,390,'-wide'],[1280,900,'-desktop']]){
+   const sizes=[[390,844,''],[320,568,'-small'],[430,932,'-large'],[844,390,'-wide'],[1280,900,'-desktop']];
+   const offers=await p.locator('#overlay.offers').isVisible();
+   if(offers)sizes.push([568,320,'-short'],[1366,768,'-laptop']);
+   for(const [width,height,suffix] of sizes){
     await p.setViewportSize({width,height});
     await snap(key+suffix);
     const overflow=await p.evaluate(()=>{
      const popup=document.querySelector('.popup');
-     const clipped=[...popup.querySelectorAll('button,.lootInfo,.pathHint,.recipe,.card small,.partnerBonus,.chestRewards')].filter(e=>e.scrollWidth>e.clientWidth+1);
+     const clipped=[...popup.querySelectorAll('button,.lootInfo,.pathHint,.recipe,.card small,.offerKind,.offerRank,.partnerBonus,.chestRewards')].filter(e=>e.scrollWidth>e.clientWidth+1);
      return [popup.scrollWidth-popup.clientWidth,popup.scrollHeight-popup.clientHeight,clipped.map(e=>e.textContent)];
     });
     assert.equal(overflow[0],0,key+suffix+' horizontal overflow');
-    if(height>=568||key.startsWith('partner'))assert.equal(overflow[1],0,key+suffix+' vertical overflow');
+    if(offers||height>=568||key.startsWith('partner'))assert.equal(overflow[1],0,key+suffix+' vertical overflow');
     assert.deepEqual(overflow[2],[],key+suffix+' clipped labels');
    }
    await p.setViewportSize({width:390,height:844});
@@ -41,6 +44,12 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
   });
   const haste='[data-skill=haste]';
   assert.match(await p.textContent(haste),/−5% → −10%.*개틀링 캐논/);
+  assert.deepEqual(await p.locator('.offerKind').allTextContents(),['패시브','민지','무기']);
+  assert.deepEqual(await p.locator('.offerRank').allTextContents(),['2/7','4/4','신규']);
+  assert.equal(await p.locator(haste+' .rankMarks .owned').count(),1);
+  assert.equal(await p.locator(haste+' .rankMarks .next').count(),1);
+  assert.equal(await p.textContent(haste+' small strong'),'→ −10%');
+  assert.ok(await p.isVisible('[data-skill=ally-thread] .pathHint .comboIcon'));
   const routes=s=>p.locator('[data-skill='+s+'] .recipe');
   assert.deepEqual(await routes('haste').allTextContents(),['산탄포 → 개틀링 캐논','자동포탑 → 군집 드론','유리 폭풍 → 광속 유리날']);
   assert.equal(await routes('haste').locator('canvas:visible').count(),6);
@@ -61,9 +70,17 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
   assert.equal(await p.locator('#passiveGuide .guideRoute').count(),24);
   assert.equal(await p.locator('#guide .guideRoute strong .evolutionIcon').count(),48);
   assert.equal(await p.locator('#weaponGuide [data-recipe=gear-pierce] .unlockStar').count(),1);
+  for(const page of ['weaponGuide','passiveGuide']){
+   assert.equal(await p.textContent('#'+page+' [data-recipe=gear-pierce] strong small'),'진화 가능');
+   assert.equal(await p.textContent('#'+page+' [data-recipe=gear-haste] strong small'),'선택 시 해금');
+   assert.equal(await p.locator('#'+page+' .next .unlockStar').count(),0);
+  }
+  assert.equal(await p.textContent('#passiveGuide [data-skill-id=haste] .guideRank'),'Lv.1 → 2');
+  assert.equal(await p.locator('#passiveGuide [data-skill-id=haste] .rankMarks .next').count(),1);
   await snap('guide');
   await tap('#weaponGuide [data-recipe=gear-haste] summary');
   assert.ok(await p.isVisible('#weaponGuide [data-recipe=gear-haste] p'));
+  assert.equal(await p.textContent('#weaponGuide [data-recipe=gear-haste] .guideNeed'),'속사 Lv.2 필요');
   await snap('guide-open');
   await tap('#passivesTab');
   assert.equal(await p.locator('#passiveGuide .guideCard:first-child').getAttribute('data-skill-id'),'haste');
@@ -72,6 +89,8 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
   assert.equal(await selectedTab(),'pairsTab');
   assert.equal(await p.locator('.pairGuide article.unavailable').count(),2);
   assert.match(await p.textContent('.pairGuide article:first-child'),/반사 시침/);
+  assert.equal(await p.textContent('.pairGuide article:first-child h3 small'),'1단계 남음');
+  assert.equal(await p.locator('.pairGuide article:first-child .rankMarks .owned').count(),7);
   await snap('guide-pairs');
   await p.keyboard.press('Home');
   assert.ok(await p.isVisible('#weaponGuide [data-recipe=gear-haste] p'));
@@ -89,6 +108,27 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
   assert.equal(await p.evaluate(()=>game.upgrade.haste),2);
   assert.equal(await p.evaluate(()=>upgradeHint('haste').ready),false);
   await p.evaluate(()=>{
+   home();selectWitch('glass');profile.campaign.starters.glass='focus';start();game.level=27;
+   for(const id of ['focus','lens','flask','shear','area','duration','power']){
+    const target=weaponBook[id]?WEAPON_MAX:1;
+    for(let n=game.upgrade[id];n<target;n++)upgradeSkill(id);
+   }
+   showOffers(['area','duration','power']);
+  });
+  assert.equal(await p.locator('.evolutionRoutes .unlockStar').count(),8);
+  assert.equal(await routes('area').first().textContent(),'집광탄 → 프리즘 확산광선');
+  await layouts('full-draft');
+  await p.setViewportSize({width:320,height:568});
+  await p.evaluate(()=>{
+   start();
+   for(const id of ['artillery','shear','boomerang','area'])upgradeSkill(id);
+   showOffers(['area','crit','duration']);
+   profile.campaign.starters.glass='glass';
+  });
+  assert.equal(await routes('area').count(),4);
+  assert.ok(await routes('area').evaluateAll(list=>list.every(row=>row.clientHeight<=row.querySelector('canvas').clientHeight+3)),'four aligned single-line routes');
+  await p.setViewportSize({width:390,height:844});
+  await p.evaluate(()=>{
    home();selectWitch('spore');start();
    const g=game;g.level=29;
    for(const [id,n] of Object.entries({spore:5,shear:7,flask:6,snare:5,duration:1})){
@@ -104,14 +144,15 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
   await tap('#actions button:nth-child(2)');
   assert.equal(await selectedTab(),'passivesTab');
   assert.match(await p.textContent('#passiveGuide [data-recipe=shear-duration]'),/큰가위 베기.*시침 가위/);
-  for(const [width,height,kind] of [[320,568,'small'],[844,390,'wide'],[1280,900,'desktop']]){
+  for(const [width,height,kind] of [[320,568,'small'],[568,320,'short'],[844,390,'wide'],[1280,900,'desktop']]){
    await p.setViewportSize({width,height});
    for(const tab of ['passives','pairs','weapons']){
     await tap('#'+tab+'Tab');await snap('guide-'+tab+'-'+kind);
     assert.ok(await p.evaluate(()=>{
      const d=$('guide').getBoundingClientRect(),list=document.querySelector('#guide [role=tabpanel]:not([hidden]) .guideList');
      return d.top>=0&&d.bottom<=innerHeight+1&&list.clientHeight>=146
-      &&[list,...list.querySelectorAll('h3,summary,.guideTeam')].every(el=>el.scrollWidth<=el.clientWidth+1);
+      &&[list,...list.querySelectorAll('h3,summary,.guideTeam,.guideSource,.guideRoute strong')].every(el=>el.scrollWidth<=el.clientWidth+1)
+      &&[...list.children].every(card=>card.scrollHeight<=card.clientHeight+1);
     }),tab+' '+kind+' fit');
    }
   }

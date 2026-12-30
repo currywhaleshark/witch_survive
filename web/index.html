@@ -18,16 +18,17 @@
   <section id="hud" hidden>
     <div class="portrait" id="playerFace" role="img"></div>
     <b id="lv"></b>
-    <div id="playerHealth" class="track" role="meter" aria-label="체력" aria-valuemin="0"><div id="hp"></div></div>
+    <div id="survivalHud" role="img"><i class="cooldown" hidden></i><b></b></div>
+    <div id="playerVitals">
+      <div id="playerHealth" class="track" role="meter" aria-label="체력" aria-valuemin="0"><div id="hp"></div></div>
+      <div id="survivalEffect" aria-hidden="true" hidden></div>
+    </div>
     <strong id="time" role="timer" aria-label="남은 시간">20:00</strong>
     <div class="tally"><span id="count">0</span><span class="money" id="earned">0</span></div>
     <button id="pause" aria-label="일시 정지"><i></i><i></i></button>
     <div class="xp" role="progressbar" aria-label="경험치" aria-valuenow="0"><div id="xp"></div></div>
     <div id="kitBar">
-      <div id="loadout">
-        <div id="survivalHud" role="img"><i class="cooldown" hidden></i><b></b></div>
-        <div id="slots" class="slots" role="group" aria-label="무기와 패시브"></div>
-      </div>
+      <div id="slots" class="slots" role="group" aria-label="무기와 패시브"></div>
       <div id="team" aria-label="짝꿍"></div>
     </div>
     <div id="bossBar" hidden>
@@ -110,16 +111,17 @@
       <div id="roster" role="group" aria-label="당직 마녀 선택"></div>
     </div>
     <div class="intro">
-      <div class="duty bookPage" aria-live="polite" aria-atomic="true">
+      <button id="inspectWitch" class="duty bookPage" aria-live="polite" aria-atomic="true" aria-haspopup="dialog" aria-controls="witchSheet" disabled>
         <span id="weaponRibbon" class="bookRibbon" aria-hidden="true"></span>
-        <div>
+        <span class="dutyBio">
           <b id="dutyName"></b>
           <span id="className"></span>
-          <p id="playStyle"></p>
-          <p id="witchTraits"><strong id="survivalName"></strong><span id="baseStats"></span></p>
-        </div>
+          <svg class="inspectMark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7.3"/><path d="m16 16 5 5M6.5 10h7M10 6.5v7"/></svg>
+          <span id="playStyle"></span>
+        </span>
         <i class="seal" aria-hidden="true"></i>
-      </div>
+        <span id="witchTraits"><span id="baseStats"></span><strong id="survivalName"></strong></span>
+      </button>
       <button id="start" disabled>
         <small id="assignment"></small>
         <span id="dispatchLabel">준비 중…</span>
@@ -150,6 +152,20 @@
     <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
     <span>설정</span>
   </button>
+  <dialog id="witchSheet" class="settingsDialog" aria-labelledby="witchSheetName">
+    <header>
+      <span id="witchPortrait" aria-hidden="true"></span>
+      <h2 id="witchSheetName"></h2>
+      <form method="dialog"><button id="closeWitchSheet" aria-label="마녀 능력치 닫기" autofocus></button></form>
+    </header>
+    <div class="bookPage witchDetails">
+      <table>
+        <thead><tr><th scope="col">능력치</th><th scope="col">기본</th><th scope="col">장비·각인 적용</th></tr></thead>
+        <tbody id="witchValues"></tbody>
+      </table>
+      <div id="witchAbilities"></div>
+    </div>
+  </dialog>
   <dialog id="settingsPanel" class="settingsDialog" aria-labelledby="settingsTitle">
     <form method="dialog">
       <span class="bookRibbon" aria-hidden="true">
@@ -264,9 +280,9 @@
       <form method="dialog"><button id="closeGuide" aria-label="도감 닫기" autofocus></button></form>
     </header>
     <div id="guideTabs" role="tablist" aria-label="도감 분류">
-      <button role="tab" id="weaponsTab" aria-controls="weaponGuide" aria-selected="true">무기</button>
-      <button role="tab" id="passivesTab" aria-controls="passiveGuide" aria-selected="false" tabindex="-1">패시브</button>
-      <button role="tab" id="pairsTab" aria-controls="partnerGuide" aria-selected="false" tabindex="-1">짝꿍 연계기</button>
+      <button role="tab" id="weaponsTab" aria-controls="weaponGuide" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 13 10-10 3-.5-.5 4-10 10M4 11l9 9m-5-4-5 5m-1-2 3 3M12 12l5-5"/></svg>무기</button>
+      <button role="tab" id="passivesTab" aria-controls="passiveGuide" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 9-8 11-8-11zM12 2l3 9-3 11-3-11zM4 11h16"/></svg>패시브</button>
+      <button role="tab" id="pairsTab" aria-controls="partnerGuide" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="12" r="6"/><circle cx="16.5" cy="12" r="6"/><path d="M12 1v3m0 16v3"/></svg>짝꿍 연계기</button>
     </div>
     <div id="catalog">
       <div role="tabpanel" id="weaponGuide" aria-labelledby="weaponsTab"></div>

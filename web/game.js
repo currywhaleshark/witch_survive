@@ -20,7 +20,7 @@ function resize(){
  if(H<550){ W*=550/H;H=550 }
  field.width=Math.round(rect.width*dpr);field.height=Math.round(rect.height*dpr);
  scale=field.width/W;
- $('playerHealth').style.top=rect.height*(HERO_Y+31/H)+'px';
+ $('playerVitals').style.top=rect.height*(HERO_Y+31/H)+'px';
  if(game)draw();
 }
 window.addEventListener('resize',resize);
@@ -143,9 +143,10 @@ function switchTo(next){
  $('office').hidden=state!=='office';
  $('hud').hidden=['title','office'].includes(state);
  $('hud').inert=next!=='play';
- $('overlay').classList.remove('draft','ascend','partners','report','cleared','overtime','excluding');
+ $('overlay').classList.remove('draft','offers','ascend','partners','report','cleared','overtime','excluding');
  $('overlay').classList.toggle('paused',next==='pause');
  if($('guide').open)$('guide').close();
+ if($('witchSheet').open)$('witchSheet').close();
  if($('leaveDialog').open)$('leaveDialog').close();
  $('actions').replaceChildren();
  $('overlay').firstElementChild.scrollTop=0;
@@ -473,7 +474,7 @@ field.onpointermove=e=>{
 };
 field.onpointerup=field.onpointercancel=field.onlostpointercapture=e=>{if(stick?.id===e.pointerId)stick=null};
 window.addEventListener('keydown',e=>{
- if($('guide').open||$('settingsPanel').open||$('leaveDialog').open)return;
+ if($('guide').open||$('witchSheet').open||$('settingsPanel').open||$('leaveDialog').open)return;
  const key=e.key.toLowerCase();
  if(e.repeat)return;
  if(key==='escape'){state==='office'?home():state==='pause'?resume():pause();return}

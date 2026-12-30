@@ -29,9 +29,16 @@ const {pathToFileURL}=require('node:url');
   for(const id of ['glass','spore','gear','thread']){
    await p.tap('#desk .crew [data-witch='+id+']');
    assert.equal(await p.locator('.skillRail button').count(),13);
+   assert.equal(await p.locator('#pieceSkill option').count(),13);
    assert.equal(await p.inputValue('#pieceSkill'),id);
    assert.equal(await p.getAttribute('.skillRail [aria-pressed=true]','data-skill'),id);
   }
+  await p.tap('[data-skill=rend]');
+  assert.equal(await p.inputValue('#pieceSkill'),'rend');
+  assert.equal(await p.textContent('.tuneSkill b'),'천 가르기');
+  await p.selectOption('#pieceSkill','thread');
+  assert.equal(await p.getAttribute('.skillRail [aria-pressed=true]','data-skill'),'thread');
+  assert.equal(await saved(),before);
   const picker='[data-crystal=pi] + .matchingSkill';
   assert.ok(await p.isDisabled('[data-crystal=pi]'));
   assert.equal(await p.locator(picker+' option:enabled').count(),8);
@@ -65,7 +72,8 @@ const {pathToFileURL}=require('node:url');
    [123456,{needle:'a'},0,1]);
   assert.equal(await p.textContent('.tunedPiece small'),'재사용 시간 −21%');
 
-  const sizes=[[320,568],[360,640],[390,844],[430,932],[568,320],[667,375],[844,390],[1280,900]];
+  const sizes=[[320,568],[345,600],[360,640],[375,667],[390,844],[430,932],
+   [550,320],[568,320],[667,375],[844,390],[1366,768],[1280,900]];
   for(const [width,height] of sizes){
    await p.setViewportSize({width,height});
    const missed=await p.evaluate(()=>{
@@ -74,6 +82,12 @@ const {pathToFileURL}=require('node:url');
      for(const id of Object.keys(namePieces))profile.campaign.stock[id]=key==='empty'?0:1;
      resonance(key==='empty'?selected:key,key==='mine'?'pi':null);
      const list=document.querySelector('.pieceBag .lootList');
+     const bounds=rect('#officeScroll');
+     if($('officeScroll').scrollWidth!==$('officeScroll').clientWidth)bad.push(key+' horizontal scroll');
+     for(const el of document.querySelectorAll('.skillRail button,#pieceSkill')){
+      const cell=el.getBoundingClientRect();
+      if(cell.left<bounds.left+8||cell.right>bounds.right-8)bad.push(key+' edge '+el.dataset.skill);
+     }
      for(const box of [$('officeScroll'),...document.querySelectorAll('.tunedPiece,.tuneSkill,.slot[data-skill]')]){
       if(box.scrollHeight>box.clientHeight+1||box.scrollWidth>box.clientWidth+1)bad.push(key+' '+box.className);
      }
@@ -90,6 +104,6 @@ const {pathToFileURL}=require('node:url');
    assert.deepEqual(missed,[],width+' x '+height+' '+missed.join(', '));
   }
   assert.deepEqual(errors,[]);
-  console.log('Resonance: witches, skill grid, named picker, compatibility, draw link, swap, removal, shared sockets, save and 8 sizes OK');
+  console.log('Resonance: witches, skill grid, named picker, compatibility, draw link, swap, removal, shared sockets, save and '+sizes.length+' sizes OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

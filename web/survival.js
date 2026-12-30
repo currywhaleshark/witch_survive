@@ -16,12 +16,13 @@ const survivalBook={
  },
  spore:{
    name:'록샤인 향로',tile:3,threshold:70,amount:n=>5+(n-1),
-   describe(percent){return '체력 '+this.threshold+'% 이하 · 장판 안에서 '+percent+'%씩 '+(CENSER_SECONDS+1)+'회 회복'}
+   describe(percent){return '체력 '+this.threshold+'% 이하 · 장판 내 '+percent+'%씩 '+(CENSER_SECONDS+1)+'회 회복'}
  }
 };
 function survivalReady(g){return g.t+1e-7>=g.survival.readyAt}
 function activateSurvival(g){
  const s=g.survival,amount=survivalBook[g.hero].amount(g.upgrade.survival);
+ s.startedAt=g.t;
  s.readyAt=g.t+SURVIVAL_COOLDOWN;
  if(g.hero==='gear'||g.hero==='glass'){
    s.activeUntil=g.t+amount;
@@ -74,48 +75,71 @@ function takeDamage(g,amount,bleeding=false){
 function survivalIcon(hero){
  return skillTile(img.survival,survivalBook[hero].tile);
 }
+function survivalRemaining(g){
+ // Minji heals immediately. Her brief stitch animation isn't a timed buff.
+ const left=g.survival.activeUntil-g.t;
+ return g.hero==='thread'||g.victory||left<=1e-7?0:left;
+}
+function outsideCenser(g){
+ const p=g.survival.censer;
+ return !!p&&distance(g,p)>CENSER_RADIUS;
+}
+function survivalEffectText(g,left=survivalRemaining(g)){
+ if(!left)return '';
+ const label=g.hero==='gear'?'차단':g.hero==='glass'?'무적':'장판';
+ return label+' '+Math.ceil(left*10-1e-7)/10+'초';
+}
 function survivalStatus(g){
- const s=g.survival;
  if(survivalReady(g))return '준비 완료';
- return (g.t<s.activeUntil?'발동 중 · ':'')+Math.ceil(s.readyAt-g.t)+'초 남음';
+ return '재사용까지 '+Math.ceil(g.survival.readyAt-g.t-1e-7)+'초';
 }
 function updateSurvivalHud(g){
- const box=$('survivalHud'),s=g.survival,rank=g.upgrade.survival;
+ const box=$('survivalHud'),effect=$('survivalEffect'),s=g.survival,rank=g.upgrade.survival;
  if(box.dataset.hero!==g.hero){
    box.dataset.hero=g.hero;
    box.querySelector('canvas')?.remove();
    box.prepend(survivalIcon(g.hero));
    box.style.color=friends[g.hero].color;
+   effect.replaceChildren(survivalIcon(g.hero));
  }
+ // The duration is fixed at activation, even if a rank is gained mid-cast.
+ const duration=survivalRemaining(g);
+ updateRing(effect,duration,s.activeUntil-s.startedAt);
  const left=survivalReady(g)?0:s.readyAt-g.t;
  updateRing(box.querySelector('i'),left,SURVIVAL_COOLDOWN);
- const status=survivalStatus(g);
+ const outside=duration>0&&outsideCenser(g);
+ const status=(duration?survivalEffectText(g,duration)+' · ':'')+(outside?'범위 밖 · ':'')+survivalStatus(g);
  if(s.status===status&&s.rank===rank)return;
  s.status=status;s.rank=rank;
- box.classList.toggle('active',g.t<s.activeUntil);
- box.querySelector('b').textContent=left?Math.ceil(left)+'s':rank;
+ effect.classList.toggle('outside',outside);
+ box.querySelector('b').textContent=left?Math.ceil(left-1e-7)+'s':rank;
  box.setAttribute('aria-label',survivalBook[g.hero].name+' Lv.'+rank+' · '+status);
 }
 function showSurvival(record,g){
  const skill=survivalBook[g.hero],rank=g.upgrade.survival;
  const row=ui(record,'div','survivalRecord');
  row.append(survivalIcon(g.hero));
- const info=ui(row,'div');
- ui(info,'strong','',skill.name+' Lv.'+rank);
- ui(info,'span','',survivalStatus(g)+(survivalReady(g)?' · 쿨타임 '+SURVIVAL_COOLDOWN+'초':''));
- ui(info,'div','',skill.describe(skill.amount(rank)));
+ const info=ui(row,'div'),line=ui(info,'div','survivalLine');
+ ui(line,'strong','',skill.name+' Lv.'+rank);
+ const ready=survivalReady(g),effect=survivalEffectText(g);
+ if(effect||ready)ui(line,'span','',effect||'준비 완료');
+ ui(line,'em','',ready?'쿨타임 '+SURVIVAL_COOLDOWN+'초':survivalStatus(g));
+ const description=ui(info,'div','',skill.describe(skill.amount(rank)));
+ if(effect&&outsideCenser(g))ui(description,'strong','outOfRange','범위 밖');
 }
 
 function drawSurvivalName(g,x,y){
- const left=g.survival.readyAt-SURVIVAL_COOLDOWN+1.1-g.t;
- if(left<=0||g.victory)return;
- const name=survivalBook[g.hero].name;
+ const left=g.survival.startedAt+1.1-g.t;
+ if(g.victory||!g.survival.readyAt)return;
+ const outside=survivalRemaining(g)>0&&outsideCenser(g);
+ if(left<=0&&!outside)return;
+ const name=outside?'향로 범위 밖':survivalBook[g.hero].name;
  ctx.save();
- ctx.globalAlpha=Math.min(1,left*4);
+ ctx.globalAlpha=outside?1:Math.min(1,left*4);
  ctx.font='bold 15px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
  ctx.lineJoin='round';ctx.lineWidth=5;
- ctx.strokeStyle='#071624';ctx.fillStyle=friends[g.hero].color;
- ctx.strokeText(name,x,y+55);ctx.fillText(name,x,y+55);
+ ctx.strokeStyle='#071624';ctx.fillStyle=outside?'#ffcf87':friends[g.hero].color;
+ ctx.strokeText(name,x,y+59);ctx.fillText(name,x,y+59);
  ctx.restore();
 }
 function drawCenser(g){

@@ -99,7 +99,7 @@ const url=pathToFileURL('night-shift.html').href;
       }
       for(let i=0;i<4;i++){machinery(.046);frame(i,4)}
       for(let j=0;j<100;j++)machinery(1/60);
-      ok(!a.doll&&second.hp===87&&far.hp===100&&a.hp===100,'one blast, enemies only');
+      ok(!a.doll&&second.hp===87&&far.hp===100&&a.hp===a.maxHP,'one blast, enemies only');
       for(let i=1;i<4;i++)upgradeSkill('ally-gear');
       a.team[0].cool=0;a.mobs=[far];a.shops=[{x:-88,y:0,c:1,s:0,angle:0}];
       support(.1);
@@ -140,6 +140,29 @@ const url=pathToFileURL('night-shift.html').href;
   }
   try{
     const page=await open(390,844);
+    // Check every facing and animation cell, including the non-WebGL models.
+    const badFrames=await page.evaluate(()=>{
+      const canvas=document.createElement('canvas'),c=canvas.getContext('2d',{willReadFrequently:true}),bad=[];
+      for(const [name,cols,rows,size] of [['hero',9,8,192],['jieun',9,8,168],['minji',9,8,168],
+        ['sujin',9,8,168],['minjicut',28,8,144],['turret',1,8,128],['mechanics',16,4,96]]){
+        const sheet=img[name];
+        if(sheet.width!==cols*size||sheet.height!==rows*size){bad.push(name+' dimensions');continue}
+        canvas.width=canvas.height=size;
+        for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+          c.clearRect(0,0,size,size);
+          c.drawImage(sheet,-x*size,-y*size);
+          const pixels=c.getImageData(0,0,size,size).data;
+          let solid=0,edge=false;
+          for(let i=0;i<size*size;i++)if(pixels[4*i+3]>=128){
+            solid++;
+            if(i<size||i>=size*(size-1)||i%size===0||i%size===size-1)edge=true;
+          }
+          if(edge||solid<40)bad.push([name,x,y,solid,edge]);
+        }
+      }
+      return bad;
+    });
+    assert.deepEqual(badFrames,[],'empty or clipped sprites');
     const snap=name=>page.screenshot({path:'check/market-'+name+'.png'});
     const scenes=['gear','glass','thread','spore'];
     for(const id of scenes){

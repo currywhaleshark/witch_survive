@@ -26,6 +26,7 @@ const fs=require('node:fs');
     assert.ok(paper.includes(new URL('paper.webp',p.url()).href),paper);
    }
   }
+  const baseStats={gear:['100'],glass:['90','+10%'],thread:['120','10%'],spore:['110','+20']};
   for(const [id,name] of Object.entries({gear:'유진',glass:'지은',thread:'민지',spore:'수진'})){
    await p.tap('#pick-'+id);
    assert.equal(await p.textContent('#dutyName'),name);
@@ -36,13 +37,26 @@ const fs=require('node:fs');
     return $('playStyle').textContent.startsWith(weaponBook[id][0])&&
       drawn.toDataURL()===skillIcon(id,null).toDataURL();
    },id),id+' weapon');
+   assert.deepEqual(await p.locator('.witchStat b').allTextContents(),baseStats[id]);
    await snap(id);
+   await p.tap('#inspectWitch');
+   assert.ok(await p.isVisible('#witchSheet'));
+   assert.ok(await p.evaluate(id=>{
+    const skill=survivalBook[id];
+    return $('witchSheetName').textContent.startsWith(friends[id].name)&&
+      $('witchAbilities').textContent.includes(skill.name)&&
+      $('witchAbilities').textContent.includes('쿨타임 '+SURVIVAL_COOLDOWN+'초')&&
+      [...$('witchValues').rows].every(row=>row.cells[1].textContent===row.cells[2].textContent);
+   },id));
+   await p.keyboard.press('1');
+   await p.keyboard.press('Escape');
+   assert.ok(await p.evaluate(id=>state==='title'&&selected===id&&!$('witchSheet').open,id));
   }
   await p.focus('#pick-thread');
   await p.keyboard.press('Enter');
   assert.equal(await p.locator('#roster [aria-pressed=true]').getAttribute('id'),'pick-thread');
   await p.evaluate(()=>{best=12345;trackBest();$('wallet').textContent=123456});
-  for(const [width,height] of [[320,568],[320,640],[360,800],[390,844],[430,932],[844,390],[568,320],[1280,900]]){
+  for(const [width,height] of [[320,480],[320,568],[320,640],[360,800],[390,844],[430,932],[844,390],[568,320],[1280,900]]){
    await p.setViewportSize({width,height});
    await snap(width+'x'+height);
    const missed=await p.evaluate(()=>{
@@ -55,11 +69,19 @@ const fs=require('node:fs');
     }
     if(rect('.brand').right>rect('#wallet').left||rect('.brand').bottom>rect('#pick-gear').top)bad.push('logo');
     if(rect('#pick-spore span').bottom>rect('.intro').top)bad.push('roster');
+    const card=rect('.duty');
+    for(const selector of ['.witchStat:first-child','.witchStat:last-child','#survivalName']){
+     const box=rect(selector);
+     if(box.top<card.top||box.bottom>card.bottom||box.right>card.right||box.width<=0)bad.push(selector);
+    }
     const hint=rect('#playStyle'),line=parseFloat(getComputedStyle($('playStyle')).lineHeight);
     if(hint.height>line+1||hint.bottom>rect('.duty').bottom||hint.right>rect('.duty').right)bad.push('description');
     return bad;
    });
    assert.deepEqual(missed,[],width+'x'+height);
+   await p.tap('#inspectWitch');
+   assert.ok(await p.locator('#witchSheet').evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1),'witch sheet '+width+'x'+height);
+   await p.tap('#closeWitchSheet');
   }
   await p.setViewportSize({width:320,height:568});
   await p.tap('#pick-spore');
@@ -139,7 +161,30 @@ const fs=require('node:fs');
       !c.bag.length&&!Object.values(c.stock).some(Boolean)&&!Object.keys(c.sockets).length;
    }));
   }
+  // Check alternate weapons and the equipped values against a real sortie.
+  for(const id of Object.keys(baseStats)){
+   await p.evaluate(id=>{
+    const c=profile.campaign;
+    profile.life=2;profile.guard=1;profile.pull=3;
+    c.starters[id]=witches[id].alternate;
+    c.bag=['cotton_coat','rubber_boots','cog_brooch','dawn_wreath'].map(base=>({base,rank:1,lv:2,who:id,uid:c.next++}));
+    selectWitch(id);
+   },id);
+   await p.focus('#inspectWitch');await p.keyboard.press('Enter');
+   assert.equal(await p.locator('#witchValues .boosted').count(),4);
+   const values=await p.locator('#witchValues td:last-child').allTextContents();
+   const weapon=await p.textContent('.witchAbility:first-child b');
+   await p.tap('#closeWitchSheet');
+   assert.deepEqual(await p.locator('.witchStat b').allTextContents(),baseStats[id]);
+   const sortie=await p.evaluate(()=>{
+    start();
+    const stats=[String(game.maxHP),bonus(movementScale()-1),statValue(game.guard*100)+'%','+'+game.pull];
+    const name=weaponBook[game.primary][0];home();return {stats,name};
+   });
+   assert.deepEqual(values,sortie.stats,id+' equipped stats');
+   assert.equal(weapon,sortie.name);
+  }
   assert.deepEqual(errors,[]);
-  console.log('Title: 4 witches and weapon icons, 8 viewport sizes, office services, settings, dispatch and save reset OK');
+  console.log('Title: 4 witches, 8 starter weapons, equipped stats, 9 viewport sizes, office services, settings, dispatch and save reset OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -98,7 +98,7 @@ const fs=require('node:fs');
    ok(!document.querySelector('.passive .cooldown'),'no passive sweep');
    pause();ok(!document.querySelector('#summary .cooldown'),'pause summary untouched');
   });
-  const rings=()=>p.locator('#kitBar .cooldown, #statusBar span').evaluateAll(els=>els.map(el=>el.style.cssText));
+  const rings=()=>p.locator('#hud .cooldown, #statusBar span').evaluateAll(els=>els.map(el=>el.style.cssText));
   const paused=await rings();await p.waitForTimeout(180);assert.deepEqual(await rings(),paused);
   await p.evaluate(()=>{resume();refresh();draw();state='capture'});
   for(const [width,height] of [[390,844],[320,568],[568,320],[1280,900]]){

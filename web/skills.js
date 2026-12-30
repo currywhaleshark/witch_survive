@@ -296,62 +296,97 @@ function guideBlocked(id){
 }
 function guideRank(id,offers){
  const g=game;
- if(g.evolved[id])return '진화 완료';
- if(g.upgrade[id])return 'Lv.'+g.upgrade[id];
+ if(g.upgrade[id])return 'Lv.'+g.upgrade[id]+(offers.has(id)?' → '+(g.upgrade[id]+1):'');
  if(g.excluded.has(id))return '제외';
  if(guideBlocked(id))return '빈칸 없음';
- return offers.has(id)?'선택 가능':'';
+ return offers.has(id)?'신규 후보':'';
 }
-function guideRoute(card,w,p,partner,offers){
- const g=game,[name,desc]=weaponBook[w][4][p];
- const done=g.evolved[w]===p,ready=readyPaths(w).includes(p);
- const other=g.evolved[w]&&!done;
- const rank=other&&partner===w?'다른 진화':guideRank(partner,offers);
- const row=ui(card,'details','guideRoute');
+// A single pick must satisfy both requirements. Two offers cannot be combined.
+function unlocksRoute(w,p,pick){
+ const levels=game.upgrade;
+ return pick===w?levels[w]+1===WEAPON_MAX&&levels[p]>=REQUIRED_RANK:
+   pick===p&&levels[w]===WEAPON_MAX&&levels[p]+1===REQUIRED_RANK;
+}
+function guideState(w,p,offers){
+ if(game.evolved[w])return game.evolved[w]===p?'complete':'alternate';
+ if(guideBlocked(w)||guideBlocked(p))return 'blocked';
+ if(readyPaths(w).includes(p))return 'ready';
+ if((offers.has(w)&&unlocksRoute(w,p,w))||(offers.has(p)&&unlocksRoute(w,p,p)))return 'next';
+ return 'pending';
+}
+function guideRoute(card,w,p,partner,offers,state){
+ const [name,desc]=weaponBook[w][4][p];
+ const rank=state==='alternate'&&partner===w?'다른 진화':guideRank(partner,offers);
+ const row=ui(card,'details','guideRoute '+state);
  row.dataset.recipe=w+'-'+p;
- if(done||ready)row.classList.add('matched');
- if(other||guideBlocked(w)||guideBlocked(p))row.classList.add('unavailable');
+ if(state==='alternate'||state==='blocked')row.classList.add('unavailable');
  const line=ui(row,'summary');
  const source=ui(line,'span','guideSource');
  source.append(skillIcon(partner,null));
  ui(source,'span','',(weaponBook[partner]||passiveBook[partner])[0]);
  if(rank)ui(source,'small','',rank);
  ui(line,'i','guideArrow').setAttribute('aria-hidden','true');
- const result=ui(line,'strong','',name);
- result.prepend(skillIcon(w,p));
- if(done||ready){
-   const mark=ui(result,'i',done?'guideCheck':'unlockStar');
-   mark.setAttribute('role','img');
-   mark.setAttribute('aria-label',done?'진화 완료':'상자 진화 가능');
+ const result=ui(line,'strong');
+ result.append(skillIcon(w,p));
+ ui(result,'span','',name);
+ const status={ready:'진화 가능',complete:'진화 완료',next:'선택 시 해금'}[state];
+ if(status){
+   const note=ui(result,'small','',status);
+   if(state!=='next'){
+     const mark=ui(note,'i',state==='complete'?'guideCheck':'unlockStar');
+     mark.setAttribute('aria-hidden','true');
+     note.prepend(mark);
+   }
  }
- ui(row,'p','',desc);
+ const effect=ui(row,'p','',desc);
+ if(state==='pending'||state==='next'){
+   const missing=[];
+   if(game.upgrade[w]<WEAPON_MAX)missing.push(weaponBook[w][0]+' Lv.'+WEAPON_MAX);
+   if(game.upgrade[p]<REQUIRED_RANK)missing.push(passiveBook[p][0]+' Lv.'+REQUIRED_RANK);
+   ui(effect,'span','guideNeed',missing.join(' + ')+' 필요');
+ }
  row.ontoggle=()=>{if(row.open)row.scrollIntoView({block:'nearest'})};
+}
+function guideHeader(card,id,offers){
+ const g=game,offered=offers.has(id),weapon=weaponBook[id];
+ const h=ui(card,'h3');
+ const medal=ui(h,'span','guideMedal');
+ medal.append(skillIcon(id,null));
+ if(offered){
+   card.classList.add('offered');
+   ui(medal,'em','',g.upgrade[id]?'후보':'신규');
+ }
+ ui(h,'span','',(weapon||passiveBook[id])[0]);
+ const rank=guideRank(id,offers);
+ if(rank&&(!offered||g.upgrade[id])){
+   const info=ui(h,'small','guideRank',rank);
+   if(g.upgrade[id])rankMarks(info,g.upgrade[id],weapon?WEAPON_MAX:PASSIVE_MAX,offered);
+   if(guideBlocked(id))info.classList.add('blocked');
+ }
+ if(weapon&&profile.campaign.sockets[id])h.insertAdjacentHTML('afterend',socketLine(id));
 }
 function showGuide(){
  const g=game;
  const offers=new Set([...$('options').querySelectorAll('[data-skill]')].map(b=>b.dataset.skill));
  const weapons=[...g.weapons,...Object.keys(weaponBook).filter(w=>!weaponOwner[w]&&!g.upgrade[w])];
  const passives=[...g.passives,...Object.keys(passiveBook).filter(p=>!g.upgrade[p])];
- // Promote current choices without changing slot order in the run.
- const priority=id=>offers.has(id)?0:g.upgrade[id]?1:2;
- for(const ids of [weapons,passives])ids.sort((a,b)=>priority(a)-priority(b));
+ // Both tabs show the same paths, grouped by different ingredients.
+ const routes=weapons.flatMap(w=>Object.keys(weaponBook[w][4]).map(p=>({w,p,state:guideState(w,p,offers)})));
+ const order={ready:0,next:1,complete:2,pending:3,blocked:4,alternate:5};
+ routes.sort((a,b)=>order[a.state]-order[b.state]);
+ const available=new Set(routes.filter(r=>r.state==='ready'||r.state==='next').flatMap(r=>[r.w,r.p]));
+ const priority=id=>offers.has(id)?0:available.has(id)?1:g.upgrade[id]?2:guideBlocked(id)?4:3;
  const rule='무기 Lv.'+WEAPON_MAX+' + 패시브 Lv.'+REQUIRED_RANK;
  for(const [page,ids] of [['weaponGuide',weapons],['passiveGuide',passives]]){
    const list=guidePage(page,rule,'정예·중간 보스 상자');
+   ids.sort((a,b)=>priority(a)-priority(b));
    for(const id of ids){
-     const weapon=weaponBook[id],book=weapon||passiveBook[id];
+     const weapon=weaponBook[id];
      const card=ui(list,'section',weapon?'guideCard':'guideCard boon');
      card.dataset.skillId=id;
-     const h=ui(card,'h3');
-     h.append(skillIcon(id,null),book[0]);
-     const rank=guideRank(id,offers);
-     if(offers.has(id)&&g.upgrade[id])ui(h,'em','','강화 후보');
-     if(rank)ui(h,'small','',rank);
-     if(weapon&&profile.campaign.sockets[id])h.insertAdjacentHTML('afterend',socketLine(id));
-     if(weapon){
-       for(const p of Object.keys(weapon[4]))guideRoute(card,id,p,p,offers);
-     }else{
-       for(const w of weapons)if(weaponBook[w][4][id])guideRoute(card,w,id,w,offers);
+     guideHeader(card,id,offers);
+     for(const {w,p,state} of routes){
+       if(id===w||id===p)guideRoute(card,w,p,weapon?p:w,offers,state);
      }
    }
  }
@@ -436,23 +471,54 @@ function describeCard(id){
  const g=game,n=g.upgrade[id]+1;
  if(id==='survival'){
    const skill=survivalBook[g.hero];
-   const change=skill.amount(n-1)+' → '+skill.amount(n);
-   return [skill.name,'생존기 '+n+'/'+SURVIVAL_MAX,skill.describe(change),survivalIcon(g.hero)];
+   const unit=g.hero==='gear'||g.hero==='glass'?'초':'%';
+   const change=skill.amount(n-1)+unit+'\u00a0→\u00a0'+skill.amount(n);
+   return [skill.name,'생존기',skill.describe(change).replace(' · ','\n'),survivalIcon(g.hero),n,SURVIVAL_MAX];
  }
  if(id.startsWith('ally-')){
    const p=g.team.find(o=>o.id===id.slice(5)),f=friends[p.id];
    const text={gear:'출격 간격 −0.35초 · 폭발 피해 +5',glass:'공격 반경 +6 · 타격 피해 +1',
      thread:'연사 간격 −0.13초 · 바늘 피해 +1',spore:'공격 반경 +6 · 타격 피해 +0.7'};
-   return [f.skill,f.name+' '+(p.lv+1)+'/'+ALLY_MAX,text[p.id],badge(p.id)];
+   return [f.skill,f.name,text[p.id],badge(p.id),p.lv+1,ALLY_MAX];
  }
- if(id==='heal')return ['긴급 수리','','체력 '+Math.ceil(g.hp)+' → '+Math.ceil(Math.min(g.hp+35,g.maxHP)),skillTile(img.repair,0,1)];
- if(id==='coins')return ['추가 수당','','각인전 +8',skillIcon('mine')];
+ if(id==='heal')return ['긴급 수리','회복','체력 '+Math.ceil(g.hp)+' → '+Math.ceil(Math.min(g.hp+35,g.maxHP)),skillTile(img.repair,0,1)];
+ if(id==='coins')return ['추가 수당','보상','각인전 +8',skillTile(img.coin,0,1)];
  const weapon=weaponBook[id],book=weapon||passiveBook[id];
- const tag=(weapon?'무기':'패시브')+' '+(n===1?'신규':n+'/'+(weapon?WEAPON_MAX:PASSIVE_MAX));
- if(id==='pierce')return [book[0],tag,book[3]+' · '+passiveAmount(id,n),skillIcon(id)];
- if(weapon)return [book[0],tag,n>1?weaponUpgradeText(id,n):book[3],skillIcon(id)];
- const effect=book[3]+' '+(n>1?passiveAmount(id,n-1)+' → ':'')+passiveAmount(id,n)+(id==='crit'?' · 피해 2배':'');
- return [book[0],tag,effect,skillIcon(id)];
+ if(weapon)return [book[0],'무기',n>1?weaponUpgradeText(id,n):book[3],skillIcon(id),n,WEAPON_MAX];
+ const effect=id==='pierce'?book[3]+' · '+passiveAmount(id,n):
+   book[3]+' '+(n>1?passiveAmount(id,n-1)+' → ':'')+passiveAmount(id,n)+(id==='crit'?' · 피해 2배':'');
+ return [book[0],'패시브',effect,skillIcon(id),n,PASSIVE_MAX];
+}
+function rankMarks(host,level,cap,preview=false){
+ const marks=ui(host,'span','rankMarks');
+ marks.setAttribute('aria-hidden','true');
+ for(let i=1;i<=cap;i++)ui(marks,'i',i<=level?'owned':preview&&i===level+1?'next':'');
+}
+function offerRank(body,rank,cap){
+ const line=ui(body,'span','offerRank');
+ body.querySelector('small').before(line);
+ if(rank===1){
+   line.classList.add('fresh');
+   line.textContent='신규';
+   return;
+ }
+ rankMarks(line,rank-1,cap,true);
+ line.append(rank+'/'+cap);
+ line.setAttribute('role','img');
+ line.setAttribute('aria-label',(rank-1)+'레벨에서 '+rank+'레벨로 강화, 최대 '+cap+'레벨');
+}
+function highlightGain(effect){
+ // A comparison highlights the new value only. Standalone changes show every delta.
+ const text=effect.textContent;
+ const parts=text.includes('→')
+   ? text.split(/(→\s*[+−]?\d+(?:\.\d+)?(?:%p?|초|회)?)/)
+   : text.split(/([+−]\d+(?:\.\d+)?(?:%p?|초|회)?)/);
+ if(parts.length===1)return;
+ effect.replaceChildren();
+ parts.forEach((part,i)=>{
+   if(i%2)ui(effect,'strong','',part);
+   else effect.append(part);
+ });
 }
 // A weapon previews its matching passives. A passive previews the weapons in this run.
 function upgradeHint(id){
@@ -461,7 +527,7 @@ function upgradeHint(id){
    const pair=pairSkill(g.team);
    if(!pair)return;
    const left=g.team.reduce((n,p)=>n+ALLY_MAX-p.lv,0)-1;
-   return {ready:!left,text:pair.name+(left?' · '+left+'단계 남음':' · 연계기 해금')};
+   return {ready:!left,pair,text:pair.name+(left?' · '+left+'단계 남음':' · 연계기 해금')};
  }
  const weapon=weaponBook[id];
  let partners;
@@ -477,8 +543,7 @@ function upgradeHint(id){
  partners.sort((a,b)=>g.upgrade[b]-g.upgrade[a]);
  const routes=partners.map(partner=>{
    const [w,p]=weapon?[id,partner]:[partner,id];
-   const ready=weapon?g.upgrade[w]+1===WEAPON_MAX&&g.upgrade[p]>=REQUIRED_RANK:
-     g.upgrade[w]===WEAPON_MAX&&g.upgrade[p]+1===REQUIRED_RANK;
+   const ready=unlocksRoute(w,p,id);
    return {partner,ready,weapon:w,passive:p};
  });
  return {routes,ready:routes.some(row=>row.ready)};
@@ -486,17 +551,18 @@ function upgradeHint(id){
 function noteChoice(card,hint){
  if(!hint)return;
  card.classList.toggle('unlocks',!!hint.ready);
- const body=card.querySelector('span');
  if(!hint.routes){
-   ui(body,'span',hint.ready?'pathHint unlock':'pathHint',hint.text);
+   const link=ui(card,'span',hint.ready?'pathHint unlock':'pathHint',hint.text);
+   link.prepend(comboIcon(hint.pair));
    return;
  }
- const group=ui(body,'span','evolutionRoutes');
+ const group=ui(card,'span','evolutionRoutes');
  for(const {partner,weapon,passive,ready} of hint.routes){
    const line=ui(group,'span',ready?'recipe unlock':'recipe');
    line.append(skillIcon(partner,null),skillName(partner));
-   ui(line,'span','',' → ');
-   line.append(skillIcon(weapon,passive),weaponBook[weapon][4][passive][0]);
+   ui(line,'span','routeArrow',' → ');
+   line.append(skillIcon(weapon,passive));
+   ui(line,'strong','',weaponBook[weapon][4][passive][0]);
    if(ready){
      const star=ui(line,'i','unlockStar');
      star.setAttribute('role','img');
@@ -512,7 +578,7 @@ function action(text,fn,disabled=false){
 function showOffers(ids,excluding=false){
  const g=game;
  modal('level','Lv.'+g.level,excluding?'기술 제외':'강화 선택');
- $('overlay').classList.add('draft');
+ $('overlay').classList.add('draft','offers');
  if(excluding){
    $('overlay').classList.add('excluding');
    $('summary').textContent='선택한 기술은 이번 전투에서 나오지 않습니다.';
@@ -521,7 +587,8 @@ function showOffers(ids,excluding=false){
  const pool=availableSkills(),rest=pool.filter(id=>!ids.includes(id));
  for(const id of ids){
    const fresh=g.upgrade[id]===0;
-   const card=choice(...describeCard(id),()=>{
+   const [name,kind,description,icon,rank,cap]=describeCard(id);
+   const card=choice(name,kind,description,icon,()=>{
      if(excluding){
        if(!fresh||!rest.length||!g.banishes)return;
        g.excluded.add(id);g.banishes--;
@@ -530,6 +597,13 @@ function showOffers(ids,excluding=false){
      upgradeSkill(id);resume();refresh();
    });
    card.dataset.skill=id;
+   const body=card.querySelector('span');
+   body.className='offerInfo';
+   const ribbon=body.querySelector('em');
+   ribbon.className='offerKind';
+   body.before(ribbon);
+   if(rank)offerRank(body,rank,cap);
+   highlightGain(body.querySelector('small'));
    if(weaponBook[id])card.classList.add('arm');
    if(passiveBook[id])card.classList.add('boon');
    if(id==='survival')card.classList.add('survival');
