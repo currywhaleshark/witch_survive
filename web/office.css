@@ -32,7 +32,7 @@
 #counters button{
  position:relative;flex:1;display:grid;justify-items:center;align-content:center;gap:5px;
  min-height:clamp(55px,9cqh,20cqw);padding:4px 0;
- font:700 clamp(11.5px,3.48cqw,17px) var(--serif);color:var(--paper);
+ font:700 clamp(11px,3.32cqw,17px) var(--serif);color:var(--paper);letter-spacing:-.035em;
 }
 #counters button:not([aria-pressed=true]){opacity:.76}
 #counters button[aria-pressed=true]{background:linear-gradient(#ac452d99,#51251b30);box-shadow:inset 0 3px #ffbe79}
@@ -691,6 +691,123 @@
  #desk .gearBag .lootInfo small{margin-top:1px;line-height:1.2}
 }
 
+/* The shared bag keeps equipment, comparison and actions outside its scroll area. */
+#office[data-staff=bag]{--gap:clamp(5px,1cqh,11px)}
+#office[data-staff=bag] #desk{flex:1 0 0;min-height:min-content;padding-block:var(--gap)}
+#office[data-staff=bag] .crew button{flex-direction:row;gap:1.6cqw;padding:0}
+#office[data-staff=bag] .crew canvas{width:clamp(30px,5cqh,48px)}
+#office[data-staff=bag] .crew [aria-pressed=true]:after{display:none}
+.gearSheet{
+ flex:none;position:relative;isolation:isolate;display:flex;align-items:center;overflow:hidden;
+ margin-inline:calc(-1 * var(--edge));padding:1.6cqw 3cqw 1.6cqw 33%;
+ background:linear-gradient(90deg,#0d1d23,#102322),#132321;
+ border-block:1px solid;border-image:linear-gradient(90deg,#8f611b,#ffe098 35%,#845e36) 1;
+}
+.gearSheet img{
+ position:absolute;z-index:-1;width:62%;left:-20%;top:50%;translate:0 -38%;
+ mask:linear-gradient(90deg,black 68%,transparent 85%);pointer-events:none;
+}
+.gearStats{
+ display:grid;grid-template-columns:1fr 1fr;gap:.7cqh 3.3cqw;width:100%;color:#f7e7c5;
+ font:600 clamp(12px,3.4cqw,17px)/1.45 "Malgun Gothic",sans-serif;letter-spacing:-.04em;
+}
+.gearStats span{display:flex;gap:2px;justify-content:space-between;align-items:center;white-space:nowrap}
+.gearStats b{color:#95f1d3;font:700 1.06em Georgia,"Malgun Gothic",sans-serif}
+.gearStats span:last-child,.gearStats span:last-child b{color:var(--gold)}
+#desk .bagPage{
+ display:flex;flex-direction:column;align-items:stretch;flex:1 0 108px;min-height:108px;
+ gap:0;padding:3px 3cqw 7px;
+}
+.bagTools{
+ flex:none;display:flex;align-items:center;gap:2cqw;
+ font:700 clamp(13px,3.8cqw,19px)/1.25 var(--serif);border-bottom:1px solid #9d733a88;
+}
+.bagTools button,.bagTools select{min-height:44px;font:inherit;color:#513219;padding:0}
+.bagTools button{margin-right:auto;letter-spacing:-.04em}
+.bagTools button:enabled{color:#913522}
+.bagTools button:enabled:after{content:" ×"}
+.bagTools label{position:relative;padding-left:2cqw}
+.bagTools label:after{
+ content:"";position:absolute;right:0;top:44%;border:4px solid transparent;border-top:6px solid #6b4926;
+ pointer-events:none;
+}
+.bagTools select{
+ background:transparent;border:0;cursor:pointer;appearance:none;color-scheme:light;
+ padding:0 13px 0 0;text-align:right;color:#225249;
+}
+.gearGrid{
+ --columns:5;flex:1 1 0;display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));
+ align-content:start;gap:2cqw;padding:2.6cqw 1cqw;min-height:0;overflow:auto;
+ touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8b643d99 transparent;scroll-padding:6px;
+}
+.gearGrid>button{
+ position:relative;aspect-ratio:1;display:grid;place-items:center;min-width:0;padding:0;
+ border:2px solid var(--quality);border-radius:5px;
+ background:radial-gradient(ellipse at bottom,color-mix(in srgb,var(--quality) 41%,#261812),#201817 84%);
+ box-shadow:inset 0 0 0 1px #26170f,0 0 0 1px #513619,0 2px 2px #4f2a164d;
+}
+#desk .gearGrid .lootIcon{
+ position:absolute;inset:0;width:100%;border:0;box-shadow:none;background:none;
+}
+.gearGrid small{
+ position:absolute;bottom:0;right:0;background:#100e14df;padding:2px 3px;
+ border-radius:3px 0 2px;color:#ffefda;font:700 clamp(10px,3cqw,14px)/1 Arial;
+}
+.gearGrid>button>canvas{
+ width:42%;height:auto;justify-self:start;align-self:start;translate:-17% -17%;
+ background:#402215;box-shadow:0 1px 2px 1px #21120d;border:1.5px solid;border-radius:50%;
+}
+.gearGrid .reserved .lootIcon canvas{opacity:.65}
+.gearGrid .upgrade:before{
+ content:"";position:absolute;z-index:1;left:3px;top:3px;width:23%;height:25%;
+ background:#7affbb;clip-path:polygon(50% 0,100% 55%,70% 55%,70% 100%,30% 100%,30% 55%,0 55%);
+}
+#desk .gearGrid>button[aria-pressed=true]{
+ outline:2px solid #a42d17;outline-offset:1px;box-shadow:0 0 0 2px #fff4c1,inset 0 0 13px #fcaf4d;
+}
+#office.bookOffice .bagPage :focus-visible{outline:2px solid #17645a;outline-offset:-2px}
+#desk .gearGrid>button[aria-pressed=true]:focus-visible{outline-color:#17645a}
+.gearGrid:has(.emptyBag){display:flex;padding-block:5px;container-type:size}
+.gearGrid .emptyBag{width:100%;gap:3cqh}
+.gearGrid .emptyBag:before{
+ background:var(--bagIcon) center/65% auto no-repeat,linear-gradient(#2d5a51,#113431);
+}
+#office[data-staff=bag] .inspection .lootInfo{line-height:1.14}
+#office[data-staff=bag] .forgeMeta{flex-wrap:wrap;row-gap:0}
+#office[data-staff=bag] .forgeMeta span{font-size:clamp(11px,3.3cqw,16px)}
+@media(max-height:650px){
+ #office[data-staff=bag]{--gap:4px}
+ .gearStats{font-size:11.5px;row-gap:1px}
+ .gearSheet{padding-block:4px}
+ #desk .bagPage{min-height:104px;flex-basis:104px}
+ #office[data-staff=bag] .inspection.bookPage{padding-block:8px}
+}
+@media(max-height:510px) and (min-width:550px){
+ #office[data-staff=bag] #officeScroll{
+  grid-template-areas:"party bag" "stats bag" "item slots" "go slots";
+  grid-template-columns:minmax(0,45fr) minmax(0,55fr);
+  grid-template-rows:44px minmax(60px,1fr) max-content 44px;
+ }
+ #office[data-staff=bag] .crew button{gap:3px}
+ #office[data-staff=bag] .crew canvas{width:26px}
+ .gearSheet{grid-area:stats;margin:0;padding:2px 2%}
+ .gearSheet img{display:none}
+ .gearStats{column-gap:4%;font-size:12px;line-height:1.14;row-gap:.7cqh}
+ #desk .bagPage{grid-area:bag;min-height:0;padding:0 8px 4px}
+ .bagTools,.bagTools label{gap:6px;padding:0}
+ .gearGrid{--columns:6;gap:7px;padding:8px 4px}
+ #office[data-staff=bag] .forgeMeta{gap:4px}
+ #office[data-staff=bag] .forgeMeta :is(em,span){font-size:11px;line-height:1;letter-spacing:-.035em}
+ #office[data-staff=bag] .inspection.bookPage{padding:6px 10px;gap:9px}
+ #office[data-staff=bag] .inspection .lootInfo{font-size:13px}
+ #office[data-staff=bag] .inspection .lootIcon{width:34px}
+ #office[data-staff=bag] .equipped{align-items:center}
+ #office[data-staff=bag] .equipped .lootIcon{width:86%}
+}
+@media(max-height:359px) and (min-width:550px){
+ .gearStats{font-size:11px;row-gap:0}
+ .gearGrid{--columns:5}
+}
 /* Ella's tuning room. The diamond uses the same rank colors as the battle HUD. */
 #office[data-staff=ella] #officeTitle{gap:1.4cqw;font-size:clamp(19px,5.9cqw,30px)}
 #office[data-staff=ella] #officeTitle:before,#office[data-staff=ella] #officeTitle:after{width:4cqw}

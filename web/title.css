@@ -6,6 +6,7 @@
 }
 /* nightdesk is a single sheet of light ink on black: logo, ticket, four tools. */
 #frame{
+ --bagIcon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%23ffecc2' stroke-linejoin='round' stroke-linecap='round' stroke-width='1.45'%3E%3Cpath d='M14 10V7q0-4 6-4t6 4v3m-10 0V7q0-2 4-2t4 2v3M6 11q14-3 28 0l3 20q1 4-4 4H7q-5 0-4-4ZM6 11l2 10 8 2m8 0 8-2 2-10M8 24l-1 8h26l-1-8M12 11l1 10m14 0 1-10M20 17l5 6-5 6-5-6Z'/%3E%3Cpath d='m20 20 2 3-2 3-2-3Z' fill='%23ffecc2' stroke='none'/%3E%3C/svg%3E");
   --ink-sheet:url("nightdesk.webp");
   --paper:#ffecca;
   --serif:Duty,Batang,AppleMyungjo,serif;
@@ -187,12 +188,12 @@
 }
 #start:disabled #dispatchLabel{font-size:3.5cqw}
 #services{
- display:grid;grid-template-columns:repeat(4,1fr);
+ display:grid;grid-template-columns:repeat(5,1fr);
  height:clamp(61px,min(22cqw,10cqh),112px);margin:0 -2cqw;
 }
 #services button{
  position:relative;display:grid;place-content:center;justify-items:center;padding:0 0 .8cqh;gap:.6cqh;
- font-size:clamp(13px,3.95cqw,20px);
+ font-size:clamp(12px,3.75cqw,19px);white-space:nowrap;
 }
 #services button:before{
  content:"";width:min(11cqw,5cqh);aspect-ratio:1;
@@ -203,6 +204,10 @@
  background:linear-gradient(transparent,#e4bd7699,transparent);
 }
 #drawShop,#counters [data-staff=porta]{--icon:8.7%}
+#services #equipmentBag:before,#office.bookOffice #counters button[data-staff=bag]:before{
+ background:currentColor;mix-blend-mode:normal;
+ mask:var(--bagIcon) center/contain no-repeat;
+}
 #workshop,#counters [data-staff=kalla]{--icon:35.8%}
 #inscribe,#counters [data-staff=ella]{--icon:63.9%}
 #forge,#counters [data-staff=mare]{--icon:91.1%}

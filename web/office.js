@@ -2,6 +2,7 @@
 const offices={
  kang:['강미경 주무관','출동 준비','출동'],
  porta:['포르타','습득물 창구','뽑기'],
+ bag:['','장비 가방','장비 가방'],
  kalla:['칼라','장비 공방','장비 강화'],
  ella:['엘라','이름조각 공명','이름조각'],
  mare:['마레','영구 각인','영구 각인']
@@ -56,13 +57,13 @@ function lootRow(parent,value,act,right=''){
 }
 function initOffice(){
  $('leaveOffice').onclick=home;
- const links={kang:()=>briefing(),porta:()=>drawDesk(),kalla:()=>workbench(),ella:()=>resonance(),mare:()=>shop()};
+ const links={kang:()=>briefing(),porta:()=>drawDesk(),bag:openBag,kalla:()=>workbench(),ella:()=>resonance(),mare:()=>shop()};
  for(const [id,open] of Object.entries(links)){
    const b=press($('counters'),'',offices[id][2],open);
    b.dataset.staff=id;
    if(id==='kang')b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"><path d="M3 8l9-4 9 4 8-4v20l-8 4-9-4-9 4zM12 4v7m0 9v4m9-16v3m0 10v7"/><path d="M23 10l-5 8-8 4 5-8z" fill="currentColor"/></svg>');
  }
- for(const [buttonId,id] of [['drawShop','porta'],['workshop','kalla'],['inscribe','ella'],['forge','mare']]){
+ for(const [buttonId,id] of [['drawShop','porta'],['equipmentBag','bag'],['workshop','kalla'],['inscribe','ella'],['forge','mare']]){
    const b=$(buttonId);
    b.onclick=links[id];b.disabled=false;
  }
@@ -79,11 +80,14 @@ function openOffice(id,line){
  const entering=state!=='office'||$('office').dataset.staff!==id;
  if(state!=='office'){game=null;switchTo('office')}
  $('office').dataset.staff=id;
- if(entering)soundtrack.greet(id);
  const [name,title]=offices[id];
  $('officeTitle').textContent=title;
  $('balance').textContent=profile.coins;
- showClerk(id);$('staffName').textContent=name;
+ $('staff').hidden=!name;
+ if(entering)soundtrack.greet(name?id:selected);
+ if(name){
+   showClerk(id);$('staffName').textContent=name;
+ }
  $('speech').textContent=line;
  for(const b of $('counters').children)b.setAttribute('aria-pressed',b.dataset.staff===id);
  $('officeScroll').scrollTop=0;
@@ -337,18 +341,162 @@ function kallaLine(item,slot,feeding,mat,count){
  if(item.who)return '제법 손에 익었나 보구먼! '+gearLimit+'레벨까지 벼리면 승급은 거저 해 주마!';
  return '어디 보자, 쇳결이 썩 괜찮구먼! 네 손에 맞게 한 번 더 벼려 볼까?';
 }
+function equipmentRack(desk,choose){
+ const rack=ui(desk,'div','equipped');
+ rack.setAttribute('role','group');rack.setAttribute('aria-label','착용 장비');
+ const worn=key=>profile.campaign.bag.find(x=>x.who===selected&&equipBases[x.base].slot===key);
+ for(const [key,label] of Object.entries(equipSlots)){
+   const b=press(rack,'','',()=>choose(key));
+   b.dataset.slot=key;
+   ui(b,'small','',key==='medium'?'매개체':key==='head'?'머리':label);
+ }
+ function update(slot){
+   let equipped=0;
+   for(const b of rack.children){
+     const key=b.dataset.slot,x=worn(key);
+     if(x)equipped++;
+     b.setAttribute('aria-pressed',key===slot);
+     b.setAttribute('aria-label',equipSlots[key]+' · '+(x?equipBases[x.base].name+' '+gearLabel(x):'비어 있음'));
+     const base=Object.keys(equipBases).find(id=>equipBases[id].slot===key);
+     b.querySelector('.lootIcon')?.remove();
+     const icon=stockIcon(b,x||{base,rank:0});
+     icon.classList.toggle('vacant',!x);b.prepend(icon);
+   }
+   return equipped;
+ }
+ return {rack,worn,update};
+}
+// One catalogue for every witch. The workshop still owns all material consumption.
+function openBag(){
+ const bag=profile.campaign.bag,desk=openOffice('bag','');
+ let slot='',item=null;
+ const party=crew(desk,()=>refresh(item));
+ party.setAttribute('role','group');party.setAttribute('aria-label','장비를 쓸 마녀');
+ const sheet=ui(desk,'div','gearSheet');
+ sheet.setAttribute('role','group');sheet.setAttribute('aria-label','착용 장비 효과');
+ const portrait=ui(sheet,'img');portrait.alt='';
+ const stats=ui(sheet,'div','gearStats');
+ const {rack,worn,update}=equipmentRack(desk,key=>{
+   slot=slot===key?'':key;
+   refresh(slot?worn(slot):item);
+ });
+ const inventory=ui(desk,'div','bagPage bookPage'),bar=ui(inventory,'div','bagTools');
+ const count=press(bar,'','',()=>{slot='';refresh(item)});
+ function menu(label,options){
+   const select=ui(ui(bar,'label'),'select');
+   select.setAttribute('aria-label',label);
+   for(const [value,name] of Object.entries(options))ui(select,'option','',name).value=value;
+   select.onchange=()=>refresh();
+   return select;
+ }
+ const scope=menu('착용 상태',{all:'전체 보기',ready:'장착 가능',on:'착용 중',off:'미착용'});
+ const order=menu('장비 정렬',{rank:'등급순',recent:'최신순',slot:'부위순'});
+ const grid=ui(inventory,'div','gearGrid');
+ grid.setAttribute('role','group');grid.setAttribute('aria-label','보유 장비');
+ // Reuse the painted item tiles across filters and gear changes.
+ const icons=new Map();
+ const info=ui(desk,'div','inspection bookPage');
+ info.setAttribute('role','status');
+ const actions=ui(desk,'div','pair forgeActions');
+ press(actions,'minorAction','공방으로',()=>workbench(item));
+ const change=press(actions,'goldAction','',()=>{
+   const hero=item.who||equipBases[item.base].owner;
+   if(hero&&hero!==selected){party.querySelector('[data-witch='+hero+']').click();return}
+   if(wear(item,selected)){
+     sfx('wear');
+     // An item can move out of the active filter when it changes hands.
+     if(scope.value!=='all')scope.value='all';
+     refresh(item);
+   }
+ });
+ const slots=Object.keys(equipSlots);
+ function ready(x){
+   const owner=equipBases[x.base].owner;
+   return !x.who&&(!owner||owner===selected);
+ }
+ function refresh(preferred){
+   for(const b of party.children)b.setAttribute('aria-pressed',b.dataset.witch===selected);
+   const equipped=update(slot);
+   portrait.src=$('figure-'+selected).src;
+   stats.replaceChildren();
+   const current=Object.fromEntries(slots.map(key=>[key,worn(key)]));
+   for(const key of slots){
+     const x=current[key],stat=ui(stats,'span','',gearStats[key][0]);
+     ui(stat,'b','',x?gearAmount(x):'—');
+   }
+   ui(ui(stats,'span','','착용'),'b','',equipped+' / '+rack.childElementCount);
+   const list=bag.filter(x=>{
+     if(slot&&equipBases[x.base].slot!==slot)return false;
+     if(scope.value==='ready')return ready(x);
+     if(scope.value==='on')return !!x.who;
+     return scope.value==='all'||!x.who;
+   });
+   list.sort((a,b)=>{
+     if(order.value==='recent')return b.uid-a.uid;
+     if(order.value==='slot'){
+       const bySlot=slots.indexOf(equipBases[a.base].slot)-slots.indexOf(equipBases[b.base].slot);
+       if(bySlot)return bySlot;
+     }
+     return b.rank-a.rank||b.lv-a.lv||b.uid-a.uid;
+   });
+   count.textContent=(slot?equipSlots[slot]:'보유')+' '+list.length+'개';
+   count.disabled=!slot;
+   count.setAttribute('aria-label',count.textContent+(slot?', 부위 필터 해제':''));
+   const scroll=grid.scrollTop;
+   grid.replaceChildren();
+   for(const x of list){
+     const base=equipBases[x.base],prev=current[base.slot];
+     const b=press(grid,'','',()=>inspect(x));
+     b.dataset.item=x.uid;b.setAttribute('aria-pressed','false');
+     b.style.setProperty('--quality',rankColors[x.rank]);
+     if(!icons.has(x))icons.set(x,stockIcon(b,x));
+     else b.append(icons.get(x));
+     if(x.who)b.append(badge(x.who));
+     else if(!ready(x))b.classList.add('reserved');
+     else if(!prev||gearValue(x)>gearValue(prev))b.classList.add('upgrade');
+     const owner=x.who?friends[x.who].name+' 착용':base.owner?friends[base.owner].name+' 전용':'공용';
+     b.setAttribute('aria-label',[equipRanks[x.rank],base.name,x.lv+'레벨',gearLabel(x),owner].join(' ')+(b.classList.contains('upgrade')?', 능력치 상승':''));
+   }
+   if(!list.length){
+     const filtered=bag.length>0;
+     const empty=ui(grid,'div','emptyBag');
+     ui(empty,'span','',filtered?'조건에 맞는 장비가 없습니다':'가방에 장비가 없습니다');
+     press(empty,'minorAction',filtered?'전체 보기':'장비 뽑기  ›',()=>{
+       if(!filtered){drawDesk('gear');return}
+       slot='';scope.value='all';refresh();grid.querySelector('button').focus();
+     });
+   }
+   const keep=list.includes(preferred);
+   grid.scrollTop=keep?scroll:0;
+   inspect(keep?preferred:list[0]);
+   if(keep)grid.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+ }
+ function inspect(x){
+   item=x;
+   info.hidden=actions.hidden=!x;
+   if(!x)return;
+   grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed',false);
+   grid.querySelector('[data-item="'+x.uid+'"]').setAttribute('aria-pressed',true);
+   const base=equipBases[x.base],prev=worn(base.slot),hero=x.who||base.owner;
+   const other=hero&&hero!==selected;
+   info.replaceChildren();
+   stockIcon(info,x,false);
+   const words=ui(info,'div','lootInfo'),meta=ui(words,'div','forgeMeta');
+   ui(meta,'em','',equipRanks[x.rank]+' Lv.'+x.lv).style.color=gradeInk[x.rank];
+   ui(meta,'span','',equipSlots[base.slot]+' · '+(x.who?friends[x.who].name+' 착용':hero?friends[hero].name+' 전용':'공용'));
+   ui(words,'b','',base.name);
+   const compare=!other&&prev&&prev!==x;
+   const stat=ui(words,'div','forgeStat',gearLabel(compare?prev:x));
+   if(compare)ui(stat,'span',gearValue(x)<gearValue(prev)?'lower':'',' → '+gearAmount(x));
+   change.textContent=other?friends[hero].name+' 선택':x.who?'장착 해제':compare?'교체':'장착';
+ }
+ refresh();
+}
 function workbench(item=null,slot='',feeding=false,mat=null){
  const bag=profile.campaign.bag,desk=openOffice('kalla','');
  const party=crew(desk,()=>{item=worn(slot);refresh()});
  party.setAttribute('role','group');party.setAttribute('aria-label','장비를 쓸 마녀');
- const rack=ui(desk,'div','equipped');
- rack.setAttribute('role','group');rack.setAttribute('aria-label','착용 장비');
- const worn=key=>bag.find(x=>x.who===selected&&equipBases[x.base].slot===key);
- for(const [key,label] of Object.entries(equipSlots)){
-   const b=press(rack,'','',()=>{slot=key;item=worn(key);refresh()});
-   b.dataset.slot=key;
-   ui(b,'small','',key==='medium'?'매개체':key==='head'?'머리':label);
- }
+ const {rack,worn,update}=equipmentRack(desk,key=>{slot=key;item=worn(key);refresh()});
  const pane=ui(desk,'div','inspection bookPage');
  pane.setAttribute('role','status');
  const inventory=ui(desk,'div','gearBag bookPage');
@@ -386,17 +534,7 @@ function workbench(item=null,slot='',feeding=false,mat=null){
  function refresh(line){
    party.hidden=rack.hidden=feeding;
    for(const b of party.children)b.setAttribute('aria-pressed',b.dataset.witch===selected);
-   let equipped=0;
-   for(const b of rack.children){
-     const key=b.dataset.slot,x=worn(key);
-     if(x)equipped++;
-     b.setAttribute('aria-pressed',key===slot);
-     b.setAttribute('aria-label',equipSlots[key]+' · '+(x?equipBases[x.base].name+' '+gearLabel(x):'비어 있음'));
-     const base=Object.keys(equipBases).find(id=>equipBases[id].slot===key);
-     b.querySelector('.lootIcon')?.remove();
-     const icon=stockIcon(b,x||{base,rank:0});
-     icon.classList.toggle('vacant',!x);b.prepend(icon);
-   }
+   const equipped=update(slot);
    list=bag.filter(x=>feeding?canFeed(item,x):!x.who&&(!slot||equipBases[x.base].slot===slot));
    list.sort((a,b)=>feeding?a.lv-b.lv:b.rank-a.rank||b.lv-a.lv);
    count.textContent=(feeding?equipRanks[item.rank]+' 재료':slot?equipSlots[slot]:'장비 가방')+' '+list.length+'개';
