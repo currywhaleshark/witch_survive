@@ -107,12 +107,26 @@ p b{color:var(--cyan)}
 #bossTime{font-weight:bold;color:var(--gold)}
 #bossTime.urgent{color:#ff7768}
 #bossHP{height:7px;background:linear-gradient(90deg,#c62c28,#ff9b54)}
-#tip,#wave,#treasure{position:absolute;pointer-events:none;left:50%;transform:translateX(-50%);width:max-content;max-width:95%;word-break:keep-all;text-align:center;background:#170f0eeb;font-size:14px;color:var(--gold)}
-#wave{
- top:calc(100% + var(--xpHeight) + var(--kitHeight));padding:5px 9%;
+#tip,#wave,#treasure,#moveHint{position:absolute;pointer-events:none;left:50%;transform:translateX(-50%);width:max-content;max-width:95%;word-break:keep-all;text-align:center;background:#170f0eeb;font-size:14px;color:var(--gold)}
+#wave,#moveHint{
  background:linear-gradient(90deg,transparent,#0c2929f7 17% 83%,transparent);
  border-block:1px solid;border-image:linear-gradient(90deg,transparent,#cfa962 24% 76%,transparent) 1;
  color:#ffebc3;font:700 clamp(14px,4cqw,20px)/1.3 var(--serif);text-shadow:0 1px 2px #071412;
+}
+#wave{top:calc(100% + var(--xpHeight) + var(--kitHeight));padding:5px 9%}
+#moveHint{
+ bottom:17%;display:flex;align-items:center;justify-content:center;gap:.5em;
+ padding:.58em 7cqw;font-size:clamp(13px,3.9cqw,18px);white-space:nowrap;
+ background:linear-gradient(90deg,transparent,#092523f5 10% 90%,transparent);
+}
+#moveHint svg{width:1.45em;height:1.45em;flex:none}
+#moveHint svg,#moveHint b{color:#ffd484}
+#moveHint .auto{display:flex;align-items:center;gap:.9em}
+#moveHint .auto:before{content:"";width:.38em;aspect-ratio:1;background:#eac07b;transform:rotate(45deg);margin-left:.4em}
+#moveHint .drag{display:none}
+@media(pointer:coarse){
+ #moveHint .drag{display:inline}
+ #moveHint .keys{display:none}
 }
 @media(max-height:510px){
  #hud{--bar:44px;--tile:26px;--xpHeight:4px;--kitHeight:44px}
@@ -2144,6 +2158,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <div id="wave" hidden></div>
   </section>
   <div id="tip" hidden></div>
+  <div id="moveHint" role="status" hidden>
+    <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="16" cy="16" r="4"/>
+      <path d="M12 6l4-4 4 4M16 2v6m-4 18 4 4 4-4m-4 4v-6M6 12l-4 4 4 4M2 16h6m18-4 4 4-4 4m4-4h-6"/>
+    </svg>
+    <span class="drag"><b>드래그</b>로 이동</span>
+    <span class="keys"><b>방향키</b> 또는 <b>WASD</b>로 이동</span>
+    <span class="auto">공격은 자동</span>
+  </div>
   <div id="treasure" role="status" hidden></div>
   <section id="title">
     <div class="titleScene">
@@ -8585,7 +8608,7 @@ function briefing(i=profile.campaign.route){
  party.setAttribute('role','group');party.setAttribute('aria-label','출동 마녀');
  const go=press(desk,'goldAction','',()=>{
    if(i>unlocked()||state!=='office'||!desk.contains(go))return;
-   c.route=i;saveProfile();selectRosterHero();start();
+   c.route=i;selectRosterHero();start();
  });
  go.id='dispatch';
  function updateDispatch(){
@@ -9040,6 +9063,9 @@ function readProfile(){
  profile.coins=amount('coins');
  for(const [key] of engravings)profile[key]=Math.min(prices.length,amount(key));
  readCampaign(data?.campaign);
+ // Older builds saved the campaign on dispatch, before the first pickup.
+ profile.dispatched=typeof data?.dispatched==='boolean'?data.dispatched:
+   !!data?.campaign||profile.coins>0||engravings.some(([key])=>profile[key]>0);
 }
 function saveProfile(){
  try{localStorage.setItem(SAVE_KEY,JSON.stringify(profile));saved=true}catch{saved=false}
@@ -9834,6 +9860,7 @@ function switchTo(next){
  $('overlay').hidden=['title','play','office'].includes(state);
  $('settings').hidden=!['title','pause'].includes(state);
  $('tip').hidden=true;
+ $('moveHint').hidden=true;
  if(next==='title')$('wave').hidden=true;
  $('options').replaceChildren();
  soundtrack.sync();
@@ -9843,9 +9870,10 @@ function xpNeeded(level){return Math.round(8+Math.min(1.8*level*level,6*level+.2
 function start(){
  wakeAudio();
  game={...initialEncounter(),...witchState(),...runBonuses(),t:0,x:0,y:0,immune:0,face:PI/2,aim:0,walk:0,fire:0,shot:0,shake:0,
-   level:1,nextLevel:0,xp:0,need:xpNeeded(1),kills:0,spawn:.4,damageBySkill:new Map(),
+   level:1,nextLevel:0,xp:0,need:xpNeeded(1),kills:0,spawn:.4,damageBySkill:new Map(),moveHint:!profile.dispatched,
    get evolutionBoxes(){return this.evolutionGains.length},
    doll:null,barrage:0,mobs:[],shots:[],stars:[],parts:[],guns:[],marks:[],effects:[]};
+ profile.dispatched=true;saveProfile();
  if(game.firearm)trackFirearm(game,null,0);
  switchTo('play');
  market?.updateLayout(game,W,H);
@@ -9890,6 +9918,10 @@ function refresh(){
    g.toast>g.t?g.message:g.bleedUntil>g.t?'출혈':g.slowUntil>g.t?'냉기':g.magnetUntil>g.t?'자석  '+Math.ceil(g.magnetUntil-g.t)+'초':'';
  write('tip',message);
  $('tip').hidden=state!=='play'||!message;
+ if(g.moveHint){
+   const hint=$('moveHint'),hide=state!=='play'||!!message||!$('treasure').hidden;
+   if(hint.hidden!==hide)hint.hidden=hide;
+ }
 }
 function modal(next,tag,title,desc=''){
  switchTo(next);$('eyebrow').textContent=tag;$('heading').textContent=title;$('summary').innerHTML=desc;
@@ -10244,6 +10276,7 @@ function tick(dt){
    g.x+=dx/speed*g.velocity*dt;g.y+=dy/speed*g.velocity*dt;
    if(market?.resolve(g.shops,g,market.PLAYER_R))g.velocity=hypot(g.x-fromX,g.y-fromY)/dt;
    g.walk=g.velocity>1?g.walk+dt*12:0;g.face=heading;
+   if(g.moveHint&&g.walk){g.moveHint=false;$('moveHint').hidden=true}
  }else g.walk=g.velocity=g.turn=0;
  g.spawn-=dt;g.fire-=dt;g.shot-=dt;g.immune-=dt;g.shake=Math.max(0,g.shake-dt*32);
  if(!g.victory)combatStep(g,dt);

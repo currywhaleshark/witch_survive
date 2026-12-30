@@ -21,6 +21,9 @@ function readProfile(){
  profile.coins=amount('coins');
  for(const [key] of engravings)profile[key]=Math.min(prices.length,amount(key));
  readCampaign(data?.campaign);
+ // Older builds saved the campaign on dispatch, before the first pickup.
+ profile.dispatched=typeof data?.dispatched==='boolean'?data.dispatched:
+   !!data?.campaign||profile.coins>0||engravings.some(([key])=>profile[key]>0);
 }
 function saveProfile(){
  try{localStorage.setItem(SAVE_KEY,JSON.stringify(profile));saved=true}catch{saved=false}

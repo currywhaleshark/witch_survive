@@ -17,6 +17,7 @@ const fs=require('node:fs');
   fs.mkdirSync('check',{recursive:true});
   function stageHud(which){
    sound=false;home();
+   profile.dispatched=true; // Capture ongoing combat at every size. First launch has its own test.
    const id={early:'gear',full:'thread',boss:'glass',wave:'spore'}[which];
    selectWitch(id);
    profile.campaign.sockets=which==='full'?{thread:'sol',turret:'kal'}:{};

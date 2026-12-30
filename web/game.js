@@ -97,6 +97,7 @@ function switchTo(next){
  $('overlay').hidden=['title','play','office'].includes(state);
  $('settings').hidden=!['title','pause'].includes(state);
  $('tip').hidden=true;
+ $('moveHint').hidden=true;
  if(next==='title')$('wave').hidden=true;
  $('options').replaceChildren();
  soundtrack.sync();
@@ -106,9 +107,10 @@ function xpNeeded(level){return Math.round(8+Math.min(1.8*level*level,6*level+.2
 function start(){
  wakeAudio();
  game={...initialEncounter(),...witchState(),...runBonuses(),t:0,x:0,y:0,immune:0,face:PI/2,aim:0,walk:0,fire:0,shot:0,shake:0,
-   level:1,nextLevel:0,xp:0,need:xpNeeded(1),kills:0,spawn:.4,damageBySkill:new Map(),
+   level:1,nextLevel:0,xp:0,need:xpNeeded(1),kills:0,spawn:.4,damageBySkill:new Map(),moveHint:!profile.dispatched,
    get evolutionBoxes(){return this.evolutionGains.length},
    doll:null,barrage:0,mobs:[],shots:[],stars:[],parts:[],guns:[],marks:[],effects:[]};
+ profile.dispatched=true;saveProfile();
  if(game.firearm)trackFirearm(game,null,0);
  switchTo('play');
  market?.updateLayout(game,W,H);
@@ -153,6 +155,10 @@ function refresh(){
    g.toast>g.t?g.message:g.bleedUntil>g.t?'출혈':g.slowUntil>g.t?'냉기':g.magnetUntil>g.t?'자석  '+Math.ceil(g.magnetUntil-g.t)+'초':'';
  write('tip',message);
  $('tip').hidden=state!=='play'||!message;
+ if(g.moveHint){
+   const hint=$('moveHint'),hide=state!=='play'||!!message||!$('treasure').hidden;
+   if(hint.hidden!==hide)hint.hidden=hide;
+ }
 }
 function modal(next,tag,title,desc=''){
  switchTo(next);$('eyebrow').textContent=tag;$('heading').textContent=title;$('summary').innerHTML=desc;
@@ -507,6 +513,7 @@ function tick(dt){
    g.x+=dx/speed*g.velocity*dt;g.y+=dy/speed*g.velocity*dt;
    if(market?.resolve(g.shops,g,market.PLAYER_R))g.velocity=hypot(g.x-fromX,g.y-fromY)/dt;
    g.walk=g.velocity>1?g.walk+dt*12:0;g.face=heading;
+   if(g.moveHint&&g.walk){g.moveHint=false;$('moveHint').hidden=true}
  }else g.walk=g.velocity=g.turn=0;
  g.spawn-=dt;g.fire-=dt;g.shot-=dt;g.immune-=dt;g.shake=Math.max(0,g.shake-dt*32);
  if(!g.victory)combatStep(g,dt);

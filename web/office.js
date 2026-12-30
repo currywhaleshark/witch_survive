@@ -133,7 +133,7 @@ function briefing(i=profile.campaign.route){
  party.setAttribute('role','group');party.setAttribute('aria-label','출동 마녀');
  const go=press(desk,'goldAction','',()=>{
    if(i>unlocked()||state!=='office'||!desk.contains(go))return;
-   c.route=i;saveProfile();selectRosterHero();start();
+   c.route=i;selectRosterHero();start();
  });
  go.id='dispatch';
  function updateDispatch(){
