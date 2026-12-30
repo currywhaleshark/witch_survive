@@ -37,7 +37,7 @@ for(const src of ['districts.webp','seal.webp','overtime.webp']){
  const name=src.split('.')[0];
  $('frame').style.setProperty('--'+name,'url("'+img[name].src+'")');
 }
-Promise.all(['stock.webp','porta.webp','kalla.webp','ella.webp','kang.webp','hero.webp','jieun.webp','minji.webp','minjicut.webp','cutting.png','sujin.webp','abilities.webp','evolutions.webp','passives.webp','repair.webp','engravings.webp',...Object.values(witches).map(w=>w.art),...variants.map(v=>v.sheet),'mob.webp','hound.webp','chalk.webp','vendor.webp','fuse.webp',...bosses.map(b=>b.sheet),'coin.png','mare.webp','stamp.webp','portraits.webp','mechanics.webp','turret.webp','firearm.png','automation.png','street.jpg'].map(load)).then(()=>{
+Promise.all(['stock.webp','porta.webp','kalla.webp','ella.webp','kang.webp','hero.webp','jieun.webp','minji.webp','minjicut.webp','cutting.png','sujin.webp','abilities.webp','evolutions.webp','passives.webp','repair.webp','engravings.webp',...Object.values(witches).map(w=>w.art),...pairSkills.map(s=>s.icon),...variants.map(v=>v.sheet),'mob.webp','hound.webp','chalk.webp','vendor.webp','fuse.webp',...bosses.map(b=>b.sheet),'coin.png','mare.webp','stamp.webp','portraits.webp','mechanics.webp','turret.webp','firearm.png','automation.png','street.jpg'].map(load)).then(()=>{
  for(const v of variants)v.image=img[v.sheet.split('.')[0]];
  for(const b of bosses)b.image=img[b.sheet.split('.')[0]];
  document.documentElement.style.setProperty('--coin','url("'+img.coin.src+'")');
@@ -164,6 +164,7 @@ function refresh(){
  $('wave').hidden=g.t>=g.banner;
  updateStatus(g);
  updateWeaponTimers(g);
+ updateTeamTimers(g);
  const message=g.victory?(g.victory.collected?'':'보스 상자에 다가가세요 · ')+'정산까지 '+Math.ceil(g.victory.end-g.t)+'초':
    g.toast>g.t?g.message:'';
  write('tip',message);
@@ -273,7 +274,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 window.addEventListener('pagehide',pause);
 function damageLabel(source,g){
  const [id,path]=source.split(':');
- if(id==='combo')return [g.comboSkill.name,g.comboSkill.ids.map(badge)];
+ if(id==='combo')return [g.comboSkill.name,[comboIcon(g.comboSkill)]];
  if(id==='ally'||id==='link'){
    const friend=friends[path];
    return [friend.name+' · '+(id==='link'?friend.link:friend.skill),[badge(path)]];
@@ -310,7 +311,7 @@ function showDamageStats(g){
    const pos=ui(row,'b','',rank);
    pos.setAttribute('aria-hidden','true');
    const icon=ui(row,'span','damageIcon');
-   if(source==='combo'||source.startsWith('ally:')||source.startsWith('link:'))icon.classList.add('faces');
+   if(source.startsWith('ally:')||source.startsWith('link:'))icon.classList.add('faces');
    icon.append(...icons);
    ui(row,'strong','',name);
    ui(row,'span','',number(amount));

@@ -141,6 +141,7 @@
  color:var(--accent);font-weight:700;letter-spacing:-.04em;
 }
 .partnerBonus:last-child{padding-top:1.4cqw;border-top:1px solid #ac733d59}
+.partnerBonus .comboIcon{width:1.45em;height:1.45em}
 .partnerBonus:not(:last-child){font:700 clamp(15px,4.1cqw,21px) var(--serif)}
 .draft.partners .action{color:#b7f6e7;border-color:#74ae9c}
 @container (max-width:360px){
@@ -399,6 +400,7 @@
 }
 .guideCard.boon h3{background:#44826a22}
 .guideCard h3 canvas{padding:.6cqw}
+.guideCard h3 .comboIcon{width:1.9em;height:1.9em}
 .guideCard h3 small,.guideCard h3 em{
  margin-left:auto;font:700 clamp(12px,3.33cqw,17px) var(--serif);color:var(--accent);
 }
@@ -584,10 +586,8 @@
 .damageStats li>b{text-align:center;color:#795530;font:700 1.15em Georgia}
 .damageStats li em{text-align:right}
 .damageIcon{display:flex;align-items:center;justify-content:center}
-.damageIcon canvas{position:static;flex:none;width:7cqw;height:auto;border-radius:4px;background:#251c15;border:1px solid #a0723d}
+.damageIcon canvas,.damageIcon .comboIcon{position:static;flex:none;width:7cqw;height:auto;border-radius:4px;background:#251c15;border:1px solid #a0723d}
 .damageIcon.faces canvas{border-radius:50%}
-.damageIcon:has(canvas+canvas) canvas{width:5.4cqw}
-.damageIcon canvas+canvas{margin-left:-2.7cqw;translate:0 1.1cqw}
 .damageStats li i{
  grid-column:3/-1;height:5px;border-radius:1px;
  background:linear-gradient(90deg,var(--fill,#246457) var(--share),#87581e29 var(--share));

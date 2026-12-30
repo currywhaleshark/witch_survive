@@ -20,6 +20,28 @@ const fs=require('node:fs');
    const weapon=id=>elapsed(document.querySelector('#slots [data-id="'+id+'"] .cooldown'));
    const newRun=hero=>{home();selectWitch(hero);start();game.mobs=[];game.spawn=100;return game};
    const target=()=>Object.assign(spawn(0,48),{x:48,y:0,hp:1e6,speed:0});
+   const partnerRings=()=>[...document.querySelectorAll('#team .partnerSlot .cooldown')].map(elapsed);
+   const comboRing=()=>elapsed(document.querySelector('#team .comboSlot .cooldown'));
+   for(const skill of pairSkills){
+    const g=newRun(Object.keys(witches).find(id=>!skill.ids.includes(id)));
+    g.team=skill.ids.map((id,i)=>({id,lv:ALLY_MAX-i,link:true,cool:.1,volleys:0}));
+    showTeam();support(.15);refresh();
+    ok(!$('team').querySelector('.comboSlot')&&partnerRings().every(n=>n===-1),'locked or waiting '+skill.key);
+    target();support(.16);refresh();
+    ok(partnerRings().every(n=>n===0),'partners firing '+skill.key);
+    g.team[0].cool*=.25;g.team[1].cool*=.5;g.team[1].lv++;showTeam();
+    ok(partnerRings().join()==='75,50','preserve attack periods on level up '+skill.key);
+    const middle=$('team').children[1];
+    ok(middle.getAttribute('aria-label')===skill.name&&middle.querySelector('img').src===img[skill.icon.split('.')[0]].src,'combo icon '+skill.key);
+    ok(comboRing()===-1,'ready '+skill.key);
+    updateCombo(g);refresh();ok(comboRing()===0,'combo start '+skill.key);
+    g.t=g.comboNext-g.comboPeriod/2;upgradeSkill('haste');refresh();
+    ok(Math.abs(comboRing()-50)<=1,'combo progress '+skill.key);
+    g.t=g.comboNext;g.mobs=[];g.team.forEach(p=>p.cool=0);support(.01);updateCombo(g);refresh();
+    ok(comboRing()===-1&&partnerRings().every(n=>n===-1),'no target '+skill.key);
+    target();updateCombo(g);refresh();
+    ok(comboRing()===0&&g.comboPeriod<COMBO_INTERVAL,'faster next cast '+skill.key);
+   }
    for(const hero of Object.keys(witches)){
     const g=newRun(hero);witchFire(target());refresh();
     ok(weapon(hero)===0,'first cast '+hero);
@@ -39,6 +61,7 @@ const fs=require('node:fs');
     upgradeSkill('haste');refresh();ok(weapon(id)===50,'redraw '+id);
    }
    let g=newRun('gear');
+   ok(!$('team').childElementCount,'clear partner timers');
    upgradeSkill('turret');g.evolved.turret='haste';drawSlots($('slots'));
    witchSkills(1/60);machinery(1/60);refresh();ok(weapon('turret')===-1,'idle drone');
    target();machinery(.12);refresh();ok(weapon('turret')===0,'drone firing');
@@ -58,19 +81,22 @@ const fs=require('node:fs');
    for(const [id,n] of Object.entries({thread:6,flask:5,artillery:7,turret:6,area:3,haste:3,power:2}))
     for(let i=0;i<n;i++)upgradeSkill(id);
    g.evolved.thread='haste';g.sewing.stacks=5;
-   g.team=[{id:'spore',lv:4,link:true},{id:'gear',lv:4,link:true}];showTeam();
+   g.team=['spore','gear'].map(id=>({id,lv:4,link:true,cool:0,volleys:0}));showTeam();
    profile.campaign.sockets.flask='kal';drawSlots($('slots'));
    witchFire(target());witchSkills(1/60);
+   support(1/60);updateCombo(g);
+   for(const p of g.team)p.cool-=.68;
    g.fire*=.6;g.clocks.flask*=.28;g.clocks.artillery*=.51;g.clocks.turret*=.79;
    for(const [key,time] of [['bleed',3],['slow',1.6],['magnet',6],['immune',1.15]])applyStatus(g,key,time);
    g.t+=.68;g.immune-=.68;g.banner=0;
    g.drops=[{type:'elite',x:-300,y:-780},{type:'royal',x:580,y:-900}];
    refresh();draw();
    ok(document.querySelectorAll('#slots .cooldown:not([hidden])').length===4,'four weapons');
+   ok(document.querySelectorAll('#team .cooldown:not([hidden])').length===3,'partners and combo');
    ok(!document.querySelector('.passive .cooldown'),'no passive sweep');
    pause();ok(!document.querySelector('#summary .cooldown'),'pause summary untouched');
   });
-  const rings=()=>p.locator('#slots .cooldown, #statusBar span').evaluateAll(els=>els.map(el=>el.style.cssText));
+  const rings=()=>p.locator('#kitBar .cooldown, #statusBar span').evaluateAll(els=>els.map(el=>el.style.cssText));
   const paused=await rings();await p.waitForTimeout(180);assert.deepEqual(await rings(),paused);
   await p.evaluate(()=>{resume();refresh();draw();state='capture'});
   for(const [width,height] of [[390,844],[320,568],[568,320],[1280,900]]){
@@ -79,6 +105,9 @@ const fs=require('node:fs');
     if(innerWidth===320||innerWidth===568)announce('정예 · 금고 파수꾼');else $('wave').hidden=true;
     draw();
     const rect=id=>$(id).getBoundingClientRect(),bar=rect('statusBar'),fieldBox=rect('field');
+    const pair=$('team').querySelector('.comboIcon');
+    if(!pair.naturalWidth||rect('team').right>fieldBox.right||rect('slots').right+5>rect('team').left)
+     throw Error('Partner icons clipped at '+innerWidth);
     if(bar.top<rect('kitBar').bottom||bar.top<rect('wave').bottom||bar.right>fieldBox.right)
      throw Error('HUD overlap '+JSON.stringify({width:innerWidth,bar,kit:rect('kitBar'),wave:rect('wave')}));
     if(document.elementFromPoint(bar.left+10,bar.top+10)!==field)throw Error('Blocked touch');
@@ -86,6 +115,6 @@ const fs=require('node:fs');
    await p.locator('#frame').screenshot({path:'check/timers-'+width+'.png',animations:'disabled'});
   }
   assert.deepEqual(errors,[]);
-  console.log('Four statuses, reapplication, all weapons, drone, idle, haste, pause, restart and four sizes OK');
+  console.log('Four statuses, weapons, all partners, six combo icons, idle, haste, pause, restart and four sizes OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

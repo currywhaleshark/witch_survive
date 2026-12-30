@@ -102,6 +102,11 @@ function evolutionOptions(){
 }
 // Only the live HUD has timers. Menus reuse the same icons without the sweep.
 const weaponTimers=new Map();
+function cooldownRing(){
+ const timer=document.createElement('i');
+ timer.className='cooldown';timer.hidden=true;timer.setAttribute('aria-hidden','true');
+ return timer;
+}
 function drawSlots(row){
  const g=game;
  const live=row.id==='slots';
@@ -122,8 +127,7 @@ function drawSlots(row){
        const rank=document.createElement('b');rank.textContent=evolved?'':g.upgrade[id];
        slot.append(skillIcon(id),rank);
        if(live&&type==='weapon'){
-         const timer=document.createElement('i');
-         timer.className='cooldown';timer.hidden=true;timer.setAttribute('aria-hidden','true');
+         const timer=cooldownRing();
          rank.before(timer);weaponTimers.set(id,timer);
        }
        label=skillName(id)+(evolved?' 진화 완료':' '+g.upgrade[id]+'레벨')+(ready?' · 상자에서 진화 가능':'');

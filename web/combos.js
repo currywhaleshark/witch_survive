@@ -2,17 +2,22 @@
 // The two partners cast the original basic combo. Only combat time advances it.
 const COMBO_INTERVAL=3.5;
 const pairSkills=[
- {ids:['glass','spore'],key:'lens',name:'돋보기 덩굴 화형',desc:'덩굴로 묶은 뒤 빛을 모아 불태운다.',cue:'vine',delay:.6,count:1,step:0,r:112},
- {ids:['gear','thread'],key:'kegs',name:'화약통 꿰매붙이기',desc:'적에게 화약통 5개를 꿰매 연쇄 폭발로 밀어낸다.',cue:'stitch',delay:.82,count:5,step:.18,r:68},
- {ids:['gear','spore'],key:'dust',name:'분진 점화',desc:'포자 구름을 폭발시키고 4초간 적을 늦춘다.',cue:'mist',delay:.54,count:1,step:0,r:130},
- {ids:['glass','thread'],key:'mirrors',name:'반사 시침',desc:'거울 사이를 튕기는 바늘로 적을 묶고 출혈을 일으킨다.',cue:'reflect',delay:.46,count:6,step:.18,r:26},
- {ids:['gear','glass'],key:'panes',name:'판유리 연쇄 파쇄',desc:'판유리 3장을 차례로 깨뜨려 파편으로 출혈을 일으킨다.',cue:'scatter',delay:.64,count:3,step:.3,r:76},
- {ids:['spore','thread'],key:'seam',name:'씨앗 달린 홈질',desc:'실로 묶고 네 곳에서 덩굴을 휘둘러 출혈과 둔화를 건다.',cue:'stitch',delay:.6,count:4,step:.16,r:76}
+ {ids:['glass','spore'],key:'lens',icon:'combo_glass_herb.png',name:'돋보기 덩굴 화형',desc:'덩굴로 묶은 뒤 빛을 모아 불태운다.',cue:'vine',delay:.6,count:1,step:0,r:112},
+ {ids:['gear','thread'],key:'kegs',icon:'combo_machinery_sewing.png',name:'화약통 꿰매붙이기',desc:'적에게 화약통 5개를 꿰매 연쇄 폭발로 밀어낸다.',cue:'stitch',delay:.82,count:5,step:.18,r:68},
+ {ids:['gear','spore'],key:'dust',icon:'combo_herb_machinery.png',name:'분진 점화',desc:'포자 구름을 폭발시키고 4초간 적을 늦춘다.',cue:'mist',delay:.54,count:1,step:0,r:130},
+ {ids:['glass','thread'],key:'mirrors',icon:'combo_glass_sewing.png',name:'반사 시침',desc:'거울 사이를 튕기는 바늘로 적을 묶고 출혈을 일으킨다.',cue:'reflect',delay:.46,count:6,step:.18,r:26},
+ {ids:['gear','glass'],key:'panes',icon:'combo_glass_machinery.png',name:'판유리 연쇄 파쇄',desc:'판유리 3장을 차례로 깨뜨려 파편으로 출혈을 일으킨다.',cue:'scatter',delay:.64,count:3,step:.3,r:76},
+ {ids:['spore','thread'],key:'seam',icon:'combo_herb_sewing.png',name:'씨앗 달린 홈질',desc:'실로 묶고 네 곳에서 덩굴을 휘둘러 출혈과 둔화를 건다.',cue:'stitch',delay:.6,count:4,step:.16,r:76}
 ];
 function pairSkill(team){
  return team.length===2?pairSkills.find(s=>s.ids.every(id=>team.some(p=>p.id===id))):null;
 }
 function comboInterval(){return COMBO_INTERVAL*weaponIntervalScale()}
+function comboIcon(skill){
+ const icon=img[skill.icon.split('.')[0]].cloneNode();
+ icon.alt='';icon.className='comboIcon';
+ return icon;
+}
 function showComboGuide(list){
  const g=game,compatible=skill=>g.team.every(p=>skill.ids.includes(p.id));
  const skills=pairSkills.filter(skill=>!skill.ids.includes(g.hero));
@@ -23,6 +28,7 @@ function showComboGuide(list){
    const locked=!compatible(skill),active=g.comboSkill===skill;
    if(locked)pair.classList.add('unavailable');
    const heading=ui(pair,'h3','',skill.name);
+   heading.prepend(comboIcon(skill));
    if(active)ui(heading,'small','','연계 중');
    else if(locked)ui(heading,'small','','편성 불가');
    const team=ui(pair,'div','guideTeam');
@@ -55,7 +61,8 @@ function beginCombo(g,target){
    power:60,last:delay+step*(count-1)};
  g.comboCasts.push(c);
  if(!g.comboNext)announce('연계기 · '+skill.name);
- g.comboNext=g.t+comboInterval();
+ g.comboPeriod=comboInterval();
+ g.comboNext=g.t+g.comboPeriod;
  sfx(skill.cue);
  const aim=angle(g,target);
  const point=(a,d)=>({x:c.x+Math.cos(a)*d,y:c.y+Math.sin(a)*d});

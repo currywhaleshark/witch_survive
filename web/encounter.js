@@ -78,18 +78,34 @@ function badge(id){
  c.getContext('2d').drawImage(img.portraits,friends[id].tile*96,0,96,96,0,0,72,72);
  c.style.borderColor=friends[id].color;return c;
 }
+const partnerTimers=new Map();
+let comboTimer;
+function updateTeamTimers(g){
+ for(const [p,timer] of partnerTimers)updateRing(timer,g.victory?0:p.cool,p.interval);
+ if(comboTimer)updateRing(comboTimer,g.victory?0:g.comboNext-g.t,g.comboPeriod);
+}
 function showTeam(){
  const g=game,row=$('team');
- row.replaceChildren();
+ row.replaceChildren();partnerTimers.clear();comboTimer=null;
  for(const p of g.team){
-   const item=ui(row,'span'),c=badge(p.id);
+   const item=ui(row,'span','partnerSlot'),c=badge(p.id),timer=cooldownRing();
+   partnerTimers.set(p,timer);
    if(p.link)c.className='linked';
-   item.append(c);ui(item,'b','',p.lv);
-   item.setAttribute('aria-label',friends[p.id].name+' Lv.'+p.lv);
+   item.append(c,timer);ui(item,'b','',p.lv);
+   item.setAttribute('role','img');
+   item.setAttribute('aria-label',friends[p.id].name+' Lv.'+p.lv+' · '+friends[p.id].skill);
  }
  g.comboSkill=g.team.every(p=>p.lv===ALLY_MAX)?pairSkill(g.team):null;
+ if(g.comboSkill){
+   const pair=ui(row,'span','comboSlot');
+   pair.setAttribute('role','img');pair.setAttribute('aria-label',g.comboSkill.name);
+   comboTimer=cooldownRing();
+   pair.append(comboIcon(g.comboSkill),comboTimer);
+   row.firstElementChild.after(pair);
+ }
  row.classList.toggle('paired',!!g.comboSkill);
  row.title=g.comboSkill?.name||'';
+ updateTeamTimers(g);
 }
 function choice(name,tag,desc,image,fn){
  const b=button('',()=>{if(state==='level'){sfx('select');fn()}},'card');
@@ -130,7 +146,8 @@ function partners(){
    card.dataset.partner=id;
    const body=card.querySelector('span');
    const bonus=ui(body,'span','partnerBonus');
-   ui(bonus,'i','unlockStar').setAttribute('aria-hidden','true');
+   if(pair)bonus.append(comboIcon(pair));
+   else ui(bonus,'i','unlockStar').setAttribute('aria-hidden','true');
    bonus.append(pair?pair.name:f.link+' · '+f.combo);
    if(pair)body.querySelector('small').before(bonus);
    card.title=f.name+' · '+f.skill+' → '+f.link;
@@ -138,7 +155,7 @@ function partners(){
 }
 function initialEncounter(){
  return {stage:0,team:[],speaker:0,nextHpLine:0,nextComment:0,drops:[],fields:[],cans:[],bombs:[],threads:[],rings:[],nextBreach:15,
-  comboSkill:null,comboNext:0,comboCasts:[],
+  comboSkill:null,comboNext:0,comboPeriod:0,comboCasts:[],
   velocity:0,turn:0,houndIndex:0,ringIndex:0,eliteIndex:0,elite:null,encirclement:null,
   special:Object.fromEntries(Object.entries(SPECIALS).map(([kind,s])=>[kind,s.start])),
   shares:{},nextMagnet:23,nextHeart:42+rand()*15,banner:0,toast:0,restUntil:0,shellReady:0};
@@ -491,7 +508,7 @@ function support(dt){
  for(const p of g.team){
    p.cool-=dt;if(p.cool>0)continue;
    const target=p.id==='thread'?nearest(g,270):cluster(258);
-   if(!target){p.cool=.15;continue}
+   if(!target){p.cool=.15;p.interval=0;continue}
    if(p.id==='gear'){
      sfx('clockwork');
      p.cool=4.5-(p.lv-1)*.35;
@@ -511,6 +528,7 @@ function support(dt){
      p.cool=(glass?4.7:3.7)-p.lv*.3;
      g.fields.push({x:target.x,y:target.y,type:p.id,r:63+p.lv*6,life:glass?3.1:2.6,tick:0,owner:p});
    }
+   p.interval=p.cool;
  }
  for(const p of g.team){
    if(!(p.pull>0))continue;

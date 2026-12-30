@@ -93,7 +93,13 @@ p b{color:var(--cyan)}
 #team canvas{width:var(--tile);border-width:2px}
 #team .linked{outline:1px solid var(--gold);outline-offset:1px}
 #team.paired canvas{outline-color:#96ffdb;box-shadow:0 0 8px #64e4ca}
-#team.paired:after{content:"✦";position:absolute;top:26%;left:50%;transform:translate(-50%,-50%);color:#a6ffe9;background:#1b3432;border:1px solid #8be1c8;border-radius:50%;font:12px/13px Georgia;width:13px;text-align:center}
+#team.paired:before{content:"";position:absolute;inset:calc(50% - 1px) 15% auto;height:2px;background:#a6ffe9;box-shadow:0 0 4px #64e4ca}
+#team.paired>span:first-child b{left:-3px;right:auto}
+#team .comboSlot{
+ width:var(--tile);height:var(--tile);border:1px solid #ffe09d;border-radius:25%;
+ background:radial-gradient(#326354,#0d2526 80%);box-shadow:0 0 0 1px #123632,0 0 7px #89fbd4a6;
+}
+#team .comboIcon{width:100%;height:100%;object-fit:contain}
 #bossBar{position:absolute;top:calc(100cqh - 14px - env(safe-area-inset-bottom));transform:translateY(-100%);left:9%;right:9%;display:grid;grid-template-columns:1fr auto;gap:4px;padding:6px 12px 9px;background:#190f10e6;border:1px solid #ac8054;border-radius:4px;font-size:14px}
 #bossBar .track{grid-column:1/-1;border-color:#8e5039}
 #bossTime{font-weight:bold;color:var(--gold)}
