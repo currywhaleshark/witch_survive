@@ -411,14 +411,15 @@
 .odds span+span{border-left:1px solid var(--rule)}
 .odds b{display:block;margin-top:.4cqh;font:700 clamp(17px,5cqw,24px)/1.1 Georgia,serif}
 #desk .drawStage .lootRow:focus-visible{outline:2px solid var(--red);outline-offset:-3px}
-#desk .drawStage .lootRow:hover{background-color:#fff1be5c}
+#desk .drawStage button.lootRow:hover{background-color:#fff1be5c}
+#desk .drawStage .spent .lootIcon{filter:grayscale(1);opacity:.65}
 #desk .drawStage .lootRow strong{color:#91331f;font:700 clamp(12px,3.6cqw,18px) var(--serif)}
 #desk .drawPage[data-view=single] .lootRow{
  height:100%;flex-direction:column;justify-content:center;text-align:center;
  border:none;color:var(--paper);text-shadow:inherit;gap:5cqh;padding:4cqh;
 }
 #desk .drawPage[data-view=single] .lootIcon{--size:min(29cqw,42cqh)}
-#desk .drawPage[data-view=single] .lootRow:hover{background-color:#ffeebc13}
+#desk .drawPage[data-view=single] button.lootRow:hover{background-color:#ffeebc13}
 #desk .drawPage[data-view=single] .lootRow:focus-visible{outline-color:#ffd886;outline-offset:-6px}
 #desk .drawPage[data-view=single] .lootInfo{flex:none;font:700 clamp(16px,5.4cqw,25px)/1.28 var(--serif)}
 #desk .drawPage[data-view=single] .lootInfo em{color:#ffdf9d!important;font-weight:bold}

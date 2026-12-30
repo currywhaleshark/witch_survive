@@ -2,6 +2,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
+const fs=require('node:fs');
 
 (async()=>{
  const browser=await chromium.launch({channel:'chrome'});
@@ -28,6 +29,8 @@ const {pathToFileURL}=require('node:url');
   }
   const total=()=>p.evaluate(()=>[profile.coins,profile.campaign.bag.length,
    Object.values(profile.campaign.stock).reduce((n,x)=>n+x,0)]);
+  const tray=()=>p.locator('.drawStage .lootRow').allTextContents();
+  const latest={};
   assert.deepEqual(await total(),[600,0,0]);
   for(const gear of [true,false]){
    if(!gear){
@@ -44,6 +47,12 @@ const {pathToFileURL}=require('node:url');
     assert.deepEqual(await total(),[balance,gear?count:6,gear?0:count]);
     assert.equal(await p.locator('.drawStage button').count(),n);
     assert.deepEqual(await p.locator('.odds b').allTextContents(),gear?['60%','28%','10%','2%']:['65%','27%','8%']);
+    latest[gear?'gear':'piece']=await tray();
+    await p.tap(gear?'[data-kind=piece]':'[data-kind=gear]');
+    if(!gear)assert.deepEqual(await tray(),latest.gear);
+    await p.tap(gear?'[data-kind=gear]':'[data-kind=piece]');
+    assert.deepEqual(await tray(),latest[gear?'gear':'piece']);
+    assert.deepEqual(await total(),[balance,gear?count:6,gear?0:count]);
    }
    const first=p.locator('.drawStage button').first();
    const item=await first.locator('b').textContent();
@@ -57,6 +66,15 @@ const {pathToFileURL}=require('node:url');
    }
   }
   await p.reload();await p.waitForSelector('#start:enabled');
+  assert.deepEqual(await total(),[0,6,6]);
+  await p.tap('#drawShop');
+  assert.ok(await p.isVisible('[data-kind=piece][aria-pressed=true]'));
+  assert.deepEqual(await tray(),latest.piece);
+  await p.tap('[data-kind=gear]');
+  await p.tap('#desk .crew [data-witch=glass]');
+  assert.deepEqual(await tray(),latest.gear);
+  await p.tap('#leaveOffice');await p.tap('#drawShop');
+  assert.deepEqual(await tray(),latest.gear);
   assert.deepEqual(await total(),[0,6,6]);
   // Every syllable needs its own nonempty tile, including the final atlas row.
   assert.equal(await p.evaluate(()=>{
@@ -103,7 +121,42 @@ const {pathToFileURL}=require('node:url');
    });
    assert.deepEqual(missed,[],width+' x '+height+' '+missed.join(', '));
   }
+  // Five identical items: consuming the first must not retarget its link to
+  // the second, even after the save loader renumbers the remaining bag.
+  await p.setViewportSize({width:390,height:844});
+  await p.evaluate(()=>{
+   home();selectWitch('gear');readCampaign();profile.coins=340;
+   const c=profile.campaign;
+   const gear=recruit('gear',5);
+   const [piece]=recruit('piece',1);
+   if(!slotPiece('gear',piece))throw Error('socket last draw');
+   const base=gear[0].base;
+   for(const item of [...gear,...c.draws.gear])Object.assign(item,{base,rank:0});
+   if(!improve(gear[1],gear[0]))throw Error('material');
+   if(recruit('gear',1).length)throw Error('overdraft');
+  });
+  await p.reload();await p.waitForSelector('#start:enabled');
+  await p.tap('#drawShop');
+  assert.equal(await p.locator('.drawStage button').count(),1);
+  await p.tap('.drawStage button');assert.ok(await p.isVisible('#unsocket'));
+  await p.tap('#counters [data-staff=porta]');await p.tap('[data-kind=gear]');
+  await p.reload();await p.waitForSelector('#start:enabled');await p.tap('#drawShop');
+  assert.equal(await p.locator('.drawStage .lootRow').count(),5);
+  assert.equal(await p.locator('.drawStage button').count(),4);
+  assert.match(await p.textContent('.drawStage .lootRow:first-child'),/강화 재료로 사용/);
+  assert.match(await p.locator('.drawStage button').first().textContent(),/Lv\.1/);
+  fs.mkdirSync('check',{recursive:true});
+  await p.locator('#frame').screenshot({path:'check/draw-retained.png'});
+  await p.locator('.drawStage button').first().tap();
+  assert.match(await p.textContent('.inspection .forgeMeta'),/Lv\.2/);
+  await p.tap('#counters [data-staff=porta]');
+  assert.deepEqual(await total(),[0,4,0]);
+  await p.tap('#leaveOffice');await p.tap('#settings');await p.tap('#resetSave');await p.tap('#confirmReset');
+  await p.tap('#drawShop');
+  assert.equal(await p.locator('.drawPage[data-view=preview]').count(),1);
+  await p.tap('[data-kind=piece]');
+  assert.equal(await p.locator('.drawPage[data-view=preview]').count(),1);
   assert.deepEqual(errors,[]);
-  console.log('Draw: 4 witches, both pools, 1/5 draws, odds, costs, saves, result links, 15 piece icons, rare dialogue and 8 sizes OK');
+  console.log('Draw: both pools, 1/5 rolls, navigation, reload, duplicates, material, socket, reset, odds, costs and 8 sizes OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -698,14 +698,15 @@ p b{color:var(--cyan)}
 .odds span+span{border-left:1px solid var(--rule)}
 .odds b{display:block;margin-top:.4cqh;font:700 clamp(17px,5cqw,24px)/1.1 Georgia,serif}
 #desk .drawStage .lootRow:focus-visible{outline:2px solid var(--red);outline-offset:-3px}
-#desk .drawStage .lootRow:hover{background-color:#fff1be5c}
+#desk .drawStage button.lootRow:hover{background-color:#fff1be5c}
+#desk .drawStage .spent .lootIcon{filter:grayscale(1);opacity:.65}
 #desk .drawStage .lootRow strong{color:#91331f;font:700 clamp(12px,3.6cqw,18px) var(--serif)}
 #desk .drawPage[data-view=single] .lootRow{
  height:100%;flex-direction:column;justify-content:center;text-align:center;
  border:none;color:var(--paper);text-shadow:inherit;gap:5cqh;padding:4cqh;
 }
 #desk .drawPage[data-view=single] .lootIcon{--size:min(29cqw,42cqh)}
-#desk .drawPage[data-view=single] .lootRow:hover{background-color:#ffeebc13}
+#desk .drawPage[data-view=single] button.lootRow:hover{background-color:#ffeebc13}
 #desk .drawPage[data-view=single] .lootRow:focus-visible{outline-color:#ffd886;outline-offset:-6px}
 #desk .drawPage[data-view=single] .lootInfo{flex:none;font:700 clamp(16px,5.4cqw,25px)/1.28 var(--serif)}
 #desk .drawPage[data-view=single] .lootInfo em{color:#ffdf9d!important;font-weight:bold}
@@ -8517,14 +8518,35 @@ function readCampaign(raw){
    const piece=slots[id];
    if(typeof piece==='string'&&fitsSkill(id,piece))c.sockets[id]=piece;
  }
- const occupied=new Set();
+ const occupied=new Set(),byOldId=new Map();
  for(const item of Array.isArray(raw?.bag)?raw.bag:[]){
    if(!item||typeof item.base!=='string'||!Object.hasOwn(equipBases,item.base))continue;
    const b=equipBases[item.base],key=item.who+'-'+b.slot;
    const who=Object.hasOwn(witches,item.who)&&(!b.owner||b.owner===item.who)&&!occupied.has(key)?item.who:'';
    if(who)occupied.add(key);
-   c.bag.push({uid:c.next++,base:item.base,rank:Math.min(3,safe(item.rank)),lv:Math.max(1,Math.min(gearLimit,safe(item.lv))),who});
+   const gear={uid:c.next++,base:item.base,rank:Math.min(3,safe(item.rank)),lv:Math.max(1,Math.min(gearLimit,safe(item.lv))),who};
+   c.bag.push(gear);
+   if(safe(item.uid))byOldId.set(item.uid,gear);
  }
+ c.draws=readDraws(raw?.draws,byOldId);
+}
+function readDraws(raw,byOldId){
+ const batch=items=>Array.isArray(items)&&[1,5].includes(items.length);
+ const draws={kind:'gear',hero:'gear',gear:[],piece:[]};
+ if(batch(raw?.piece)&&raw.piece.every(id=>typeof id==='string'&&Object.hasOwn(namePieces,id)))
+   draws.piece=raw.piece.slice();
+ if(batch(raw?.gear)&&typeof raw.hero==='string'&&Object.hasOwn(witches,raw.hero)&&
+    raw.gear.every(x=>typeof x?.base==='string'&&Object.hasOwn(equipBases,x.base)&&
+      Number.isInteger(x.rank)&&x.rank>=0&&x.rank<equipRanks.length)){
+   draws.hero=raw.hero;
+   // Loading compacts bag IDs. A consumed item must never point to its neighbour.
+   draws.gear=raw.gear.map(({uid,base,rank})=>{
+     const live=byOldId.get(uid);
+     return {uid:live?.base===base?live.uid:0,base,rank,lv:1};
+   });
+ }
+ if(draws.piece.length&&(raw?.kind==='piece'||!draws.gear.length))draws.kind='piece';
+ return draws;
 }
 function gearValue(item){
  const b=equipBases[item.base],[,base,step]=gearStats[b.slot];
@@ -8600,6 +8622,13 @@ function recruit(kind,n){
      profile.campaign.stock[id]++;results.push(id);
    }
  }
+ // Save the original rolls with the purchase. Forging changes only the live gear.
+ const draws=profile.campaign.draws;
+ draws.kind=kind;
+ if(gear){
+   draws.hero=selected;
+   draws.gear=results.map(({uid,base,rank,lv})=>({uid,base,rank,lv}));
+ }else draws.piece=results.slice();
  saveProfile();return results;
 }
 function clearDistrict(g){
@@ -8835,14 +8864,40 @@ function portaLine(kind,results){
  return kind==='gear'?'자, 가방에 넣어 뒀어. 칼라한테 가는 길? 으음… 저 문이 공방이었던가?':
    '아까부터 '+namePieces[results[0]].name+'이 달그락대더라니, 널 기다렸나 봐~';
 }
-function drawDesk(kind='gear',results=[]){
+function previousRollLine(kind,hero){
+ if(kind==='piece')return '지난번에 뽑은 이름조각이야~ 엘라한테 가는 문, 열어 줄까?';
+ if(hero!==selected)return '이건 지난번에 '+friends[hero].name+' 아가씨가 뽑은 거야~ 이번엔 '+friends[selected].name+' 아가씨 몫을 찾아볼까?';
+ return '지난번에 뽑은 장비야~ 또 깜빡할까 봐 장부에 적어 뒀지.';
+}
+function drawResultRow(stage,kind,x,previous){
+ const {bag,stock,sockets}=profile.campaign;
+ if(kind==='piece'){
+   const skill=!stock[x]&&Object.keys(sockets).find(id=>sockets[id]===x);
+   lootRow(stage,x,()=>{
+     if(skill&&witches[skill])selected=skill;
+     resonance(skill||selected,x);
+   },skill?'장착 중 ›':'공명 ›');
+   return;
+ }
+ const item=previous?bag.find(o=>o.uid===x.uid):x;
+ if(item){
+   lootRow(stage,x,()=>workbench(item),'공방 ›');
+ }else{
+   const row=lootRow(stage,x,null);
+   row.querySelector('.lootInfo small').textContent='강화 재료로 사용';
+   row.removeAttribute('aria-label');
+   row.classList.add('spent');
+ }
+}
+function drawDesk(kind=profile.campaign.draws.kind,results){
+ const draws=profile.campaign.draws;
  const desk=openOffice('porta','');
  const tabs=ui(desk,'div','pair drawTabs');
  tabs.setAttribute('role','group');tabs.setAttribute('aria-label','뽑기 종류');
  for(const [id,title] of [['gear','장비 뽑기'],['piece','이름조각 뽑기']]){
    const b=press(tabs,'',title,()=>{
      if(kind===id)return;
-     kind=id;render([]);
+     kind=id;render();
    });
    b.dataset.kind=id;
  }
@@ -8850,7 +8905,7 @@ function drawDesk(kind='gear',results=[]){
  const stage=ui(page,'div','drawStage');
  const odds=ui(page,'div','odds');
  odds.setAttribute('role','group');odds.setAttribute('aria-label','등급별 획득 확률');
- const party=crew(desk,()=>render([]));
+ const party=crew(desk,()=>render());
  party.setAttribute('role','group');party.setAttribute('aria-label','장비를 받을 마녀');
  const actions=ui(desk,'div','pair drawActions');
  for(const n of [1,5]){
@@ -8868,7 +8923,10 @@ function drawDesk(kind='gear',results=[]){
  function render(items){
    const gear=kind==='gear',price=gear?gearCost:pieceCost;
    const ranks=gear?equipRanks:pieceRanks;
-   $('speech').textContent=portaLine(kind,items);
+   const previous=!items&&draws[kind].length>0;
+   items??=draws[kind];
+   if(previous&&draws.kind!==kind){draws.kind=kind;saveProfile()}
+   $('speech').textContent=previous?previousRollLine(kind,draws.hero):portaLine(kind,items);
    $('balance').textContent=profile.coins;
    for(const b of tabs.children)b.setAttribute('aria-pressed',b.dataset.kind===kind);
    party.hidden=!gear;
@@ -8876,10 +8934,10 @@ function drawDesk(kind='gear',results=[]){
    stage.replaceChildren();stage.scrollTop=0;
    page.dataset.view=items.length===5?'five':items.length?'single':'preview';
    if(items.length){
-     stage.setAttribute('role','group');stage.setAttribute('aria-label','획득한 '+(gear?'장비':'이름조각')+' '+items.length+'개');
+     stage.setAttribute('role','group');stage.setAttribute('aria-label',(previous?'지난 뽑기 ':'획득한 ')+(gear?'장비':'이름조각')+' '+items.length+'개');
      const rank=x=>gear?x.rank:namePieces[x].rank;
      for(const x of [...items].sort((a,b)=>rank(b)-rank(a))){
-       lootRow(stage,x,()=>gear?workbench(x):resonance(selected,x),gear?'공방 ›':'공명 ›');
+       drawResultRow(stage,kind,x,previous);
      }
    }else{
      stage.removeAttribute('role');stage.removeAttribute('aria-label');
@@ -8999,7 +9057,7 @@ function workbench(item=null,slot='',feeding=false,mat=null){
    if(!list.length){
      const empty=ui(rows,'div','emptyBag');
      ui(empty,'span','',feeding?'같은 등급의 미착용 장비가 없습니다':slot?'가방에 '+equipSlots[slot]+' 없음':'가방에 장비가 없습니다');
-     press(empty,'minorAction','장비 뽑기  ›',()=>drawDesk());
+     press(empty,'minorAction','장비 뽑기  ›',()=>drawDesk('gear'));
    }
    for(const x of list){
      const base=equipBases[x.base],current=worn(base.slot);

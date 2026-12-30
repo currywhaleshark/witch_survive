@@ -81,14 +81,35 @@ function readCampaign(raw){
    const piece=slots[id];
    if(typeof piece==='string'&&fitsSkill(id,piece))c.sockets[id]=piece;
  }
- const occupied=new Set();
+ const occupied=new Set(),byOldId=new Map();
  for(const item of Array.isArray(raw?.bag)?raw.bag:[]){
    if(!item||typeof item.base!=='string'||!Object.hasOwn(equipBases,item.base))continue;
    const b=equipBases[item.base],key=item.who+'-'+b.slot;
    const who=Object.hasOwn(witches,item.who)&&(!b.owner||b.owner===item.who)&&!occupied.has(key)?item.who:'';
    if(who)occupied.add(key);
-   c.bag.push({uid:c.next++,base:item.base,rank:Math.min(3,safe(item.rank)),lv:Math.max(1,Math.min(gearLimit,safe(item.lv))),who});
+   const gear={uid:c.next++,base:item.base,rank:Math.min(3,safe(item.rank)),lv:Math.max(1,Math.min(gearLimit,safe(item.lv))),who};
+   c.bag.push(gear);
+   if(safe(item.uid))byOldId.set(item.uid,gear);
  }
+ c.draws=readDraws(raw?.draws,byOldId);
+}
+function readDraws(raw,byOldId){
+ const batch=items=>Array.isArray(items)&&[1,5].includes(items.length);
+ const draws={kind:'gear',hero:'gear',gear:[],piece:[]};
+ if(batch(raw?.piece)&&raw.piece.every(id=>typeof id==='string'&&Object.hasOwn(namePieces,id)))
+   draws.piece=raw.piece.slice();
+ if(batch(raw?.gear)&&typeof raw.hero==='string'&&Object.hasOwn(witches,raw.hero)&&
+    raw.gear.every(x=>typeof x?.base==='string'&&Object.hasOwn(equipBases,x.base)&&
+      Number.isInteger(x.rank)&&x.rank>=0&&x.rank<equipRanks.length)){
+   draws.hero=raw.hero;
+   // Loading compacts bag IDs. A consumed item must never point to its neighbour.
+   draws.gear=raw.gear.map(({uid,base,rank})=>{
+     const live=byOldId.get(uid);
+     return {uid:live?.base===base?live.uid:0,base,rank,lv:1};
+   });
+ }
+ if(draws.piece.length&&(raw?.kind==='piece'||!draws.gear.length))draws.kind='piece';
+ return draws;
 }
 function gearValue(item){
  const b=equipBases[item.base],[,base,step]=gearStats[b.slot];
@@ -164,6 +185,13 @@ function recruit(kind,n){
      profile.campaign.stock[id]++;results.push(id);
    }
  }
+ // Save the original rolls with the purchase. Forging changes only the live gear.
+ const draws=profile.campaign.draws;
+ draws.kind=kind;
+ if(gear){
+   draws.hero=selected;
+   draws.gear=results.map(({uid,base,rank,lv})=>({uid,base,rank,lv}));
+ }else draws.piece=results.slice();
  saveProfile();return results;
 }
 function clearDistrict(g){
