@@ -75,7 +75,7 @@ function announce(name){
 function timeText(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function badge(id){
  const c=document.createElement('canvas');c.width=c.height=72;
- c.getContext('2d').drawImage(img.portraits,friends[id].tile*96,0,96,96,0,0,72,72);
+ paintTile(c,img.portraits,friends[id].tile*96,0,96);
  c.style.borderColor=friends[id].color;return c;
 }
 const partnerTimers=new Map();

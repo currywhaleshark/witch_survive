@@ -1,4 +1,4 @@
-import {glint,glow,leaf,stroke} from './magic.js';
+import {cacheBitmap,glint,glow,leaf,stroke} from './magic.js';
 
 const TAU=2*Math.PI;
 const tiles=new Map();
@@ -117,7 +117,7 @@ function stamp(c,key,r,paint){
     t.translate(128,128);t.scale(1.28,1.28);
     t.beginPath();t.arc(0,0,100,0,TAU);t.clip();
     paint(t);
-    tiles.set(key,tile);
+    cacheBitmap(tiles,key,tile);
   }
   c.drawImage(tile,-r,-r,r*2,r*2);
 }

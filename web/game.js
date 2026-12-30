@@ -24,7 +24,18 @@ function resize(){
  if(game)draw();
 }
 window.addEventListener('resize',resize);
+field.addEventListener('contextrestored',draw);
 resize();
+// A restored 2D context has an empty bitmap, even for a canvas outside the DOM.
+function paintArt(canvas,paint){
+ const c=canvas.getContext('2d');
+ const redraw=()=>{c.save();paint(c);c.restore()};
+ canvas.addEventListener('contextrestored',redraw);
+ redraw();
+}
+function paintTile(canvas,sheet,x,y,size){
+ paintArt(canvas,c=>c.drawImage(sheet,x,y,size,size,0,0,canvas.width,canvas.height));
+}
 function load(src){
  const im=new Image();img[src.split('.')[0]]=im;
  return new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(Error(src));im.src=src});
@@ -44,11 +55,12 @@ Promise.all(['stock.webp','porta.webp','kalla.webp','ella.webp','kang.webp','her
  // Match the HUD without applying a filter to every dropped coin each frame.
  img.coinDrop=document.createElement('canvas');
  img.coinDrop.width=img.coin.naturalWidth;img.coinDrop.height=img.coin.naturalHeight;
- const coinArt=img.coinDrop.getContext('2d');
- coinArt.filter=getComputedStyle(document.documentElement).getPropertyValue('--coin-tone').trim();
- coinArt.drawImage(img.coin,0,0);
+ paintArt(img.coinDrop,coinArt=>{
+   coinArt.filter=getComputedStyle(document.documentElement).getPropertyValue('--coin-tone').trim();
+   coinArt.drawImage(img.coin,0,0);
+ });
  $('wallet').textContent=profile.coins;
- makeStreet();initRoster();initOffice();
+ paintArt(street,makeStreet);initRoster();initOffice();
  $('settings').disabled=false;
  $('dispatchLabel').textContent='출동 준비';$('start').disabled=false;
  market?.ready();
@@ -599,9 +611,8 @@ function collectStars(g,dt){
  }
 }
 const street=document.createElement('canvas');
-function makeStreet(){
- street.width=street.height=1024;
- const c=street.getContext('2d');
+street.width=street.height=1024;
+function makeStreet(c){
  c.fillStyle='#23384b';c.fillRect(0,0,1024,1024);
  c.globalAlpha=.13;c.drawImage(img.street,0,0,1024,1024);c.globalAlpha=1;
  for(let y=0;y<1024;y+=64)for(let x=0;x<1024;x+=128){
@@ -669,17 +680,22 @@ function star(s,t){
  ctx.closePath();ctx.fill();circle(0,0,2,'#fff');ctx.restore();
 }
 function draw(){
- const g=game;if(!g)return;
+ const g=game;if(!g||ctx.isContextLost?.())return;
  market?.updateLayout(g,W,H);
  const cx=W/2,cy=H*HERO_Y;
  const shake=market?.reduceMotion?0:g.shake*.5;
  const ox=cx-g.x+Math.sin(g.t*131)*shake;
  const oy=cy-g.y+Math.cos(g.t*177)*shake;
- ctx.setTransform(scale,0,0,scale,0,0);
- if(market?.active){
-   ctx.clearRect(0,0,W,H);
-   market.render(g,W,H,ox,oy,scale);
+ // The fallback tile may itself be blank during a GPU reset. Never rely on
+ // drawImage to clear last frame's projectiles, even at fractional desktop DPI.
+ ctx.resetTransform();
+ if(market?.active)market.render(g,W,H,ox,oy,scale);
+ if(market?.active)ctx.clearRect(0,0,field.width,field.height);
+ else{
+   ctx.fillStyle='#23384b';
+   ctx.fillRect(0,0,field.width,field.height);
  }
+ ctx.setTransform(scale,0,0,scale,0,0);
  ctx.save();ctx.translate(ox,oy);
  if(!market?.active){
    for(let x=Math.floor(-ox/512)*512;x<W-ox;x+=512)

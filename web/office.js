@@ -33,7 +33,7 @@ function stockIcon(parent,value,showLevel=true){
  const icon=ui(parent,'span','lootIcon');
  icon.style.setProperty('--quality',(piece?crystalColors:rankColors)[rank]);
  const c=ui(icon,'canvas');c.width=c.height=96;
- c.getContext('2d').drawImage(img.stock,tile%16*96,Math.floor(tile/16)*96,96,96,0,0,96,96);
+ paintTile(c,img.stock,tile%16*96,Math.floor(tile/16)*96,96);
  if(showLevel&&!piece&&value.lv)ui(icon,'small','','Lv.'+value.lv);
  icon.setAttribute('aria-hidden','true');
  return icon;

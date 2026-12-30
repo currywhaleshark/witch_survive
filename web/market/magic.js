@@ -9,6 +9,11 @@ export const palette={
 };
 const glows=new Map();
 const litSheets=new WeakMap();
+// A restored offscreen canvas can still be blank. Rebuild on the next use.
+export function cacheBitmap(cache,key,canvas){
+  cache.set(key,canvas);
+  canvas.addEventListener('contextlost',()=>cache.delete(key),{once:true});
+}
 // Cache the rim and contrast once for a whole animation sheet. Keep the
 // original images untouched and share the same player rim in the 2D view.
 function litSheet(image,player){
@@ -26,7 +31,7 @@ function litSheet(image,player){
   c.globalCompositeOperation='source-over';
   c.filter=player?'contrast(121%) saturate(135%) brightness(98%)':'contrast(112%) saturate(138%) brightness(123%)';
   c.drawImage(image,0,0);
-  litSheets.set(image,atlas);
+  cacheBitmap(litSheets,image,atlas);
   return atlas;
 }
 export function glow(c,x,y,r,color,opacity,stretch=1){
@@ -37,7 +42,7 @@ export function glow(c,x,y,r,color,opacity,stretch=1){
     const t=tile.getContext('2d'),grad=t.createRadialGradient(64,64,0,64,64,64);
     for(const [p,a] of [[0,'ff'],[.2,'aa'],[.54,'32'],[1,'00']])grad.addColorStop(p,color+a);
     t.fillStyle=grad;t.fillRect(0,0,128,128);
-    glows.set(color,tile);
+    cacheBitmap(glows,color,tile);
   }
   c.save();c.globalCompositeOperation='lighter';c.globalAlpha*=opacity;
   c.drawImage(glows.get(color),x-r,y-r*stretch,r*2,r*2*stretch);c.restore();

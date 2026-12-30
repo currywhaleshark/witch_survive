@@ -72,7 +72,7 @@ function skillTile(art,tile,cols=4){
  const size=art.naturalWidth/cols;
  const icon=document.createElement('canvas');icon.width=icon.height=size;
  icon.setAttribute('aria-hidden','true');
- icon.getContext('2d').drawImage(art,tile%cols*size,Math.floor(tile/cols)*size,size,size,0,0,size,size);
+ paintTile(icon,art,tile%cols*size,Math.floor(tile/cols)*size,size);
  return icon;
 }
 function skillIcon(id,path=game?.evolved[id]){

@@ -3,7 +3,7 @@ import shotgun from './models/shotgun.mesh';
 import gatling from './models/gatling.mesh';
 import doll from './models/doll.mesh';
 import barrel from './models/barrel.mesh';
-import { glow,glint,muzzle,shadow } from './magic.js';
+import { cacheBitmap,glow,glint,muzzle,shadow } from './magic.js';
 
 const TAU=Math.PI*2, tilt=.63, span=1.6, center=.56;
 const models={shotgun,gatling,doll,barrel};
@@ -78,7 +78,8 @@ function makeFlask(){
 // A single transparent tile is reused across all models.
 export function createModelTile(){
   const canvas=document.createElement('canvas');
-  const context=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
+  const context=canvas.getContext('webgl2',{alpha:true,antialias:true})||
+    canvas.getContext('webgl2',{alpha:true,antialias:false});
   if(!context)return null;
   const renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true});
   renderer.setSize(160,160,false);
@@ -227,7 +228,7 @@ export function drawBarrels(c,g,fallback,active,reduced){
       const tile=document.createElement('canvas');
       tile.width=tile.height=160;
       model(tile.getContext('2d'),'barrel',a,0,80,80,100,fallback,active);
-      barrels.set(a,tile);
+      cacheBitmap(barrels,a,tile);
     }
     const heat=Math.max(0,1-p.life/.85);
     const tint=p.path==='pull'?'#69edff':p.path==='speed'?'#ff6020':'#ffb13c';

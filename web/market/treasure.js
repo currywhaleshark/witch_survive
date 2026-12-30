@@ -10,7 +10,14 @@ export function chestArt(type){
   if(sprites.has(type))return sprites.get(type);
   const canvas=document.createElement('canvas');
   canvas.width=272;canvas.height=232;canvas.setAttribute('aria-hidden','true');
-  const c=canvas.getContext('2d'),[shine,body,shade,deep,jewel]=lacquer[type];
+  const paint=()=>paintChest(canvas.getContext('2d'),type);
+  canvas.addEventListener('contextrestored',paint);
+  paint();
+  sprites.set(type,canvas);
+  return canvas;
+}
+function paintChest(c,type){
+  const [shine,body,shade,deep,jewel]=lacquer[type];
   c.scale(4,4);c.translate(34,33);c.lineJoin='round';c.lineCap='round';
   function gradient(y1,y2,...colors){
     const g=c.createLinearGradient(0,y1,0,y2);
@@ -56,6 +63,4 @@ export function chestArt(type){
   shape('M0 -8L5.5 -1L0 7L-5.5 -1Z',gradient(-8,7,'#fff',jewel,shade),deep,1.4);
   shape('M0 -7L-1 0L-5 -1Z','#fffde5');
   shape('M0 6L-1 0L5 -1Z',body);
-  sprites.set(type,canvas);
-  return canvas;
 }

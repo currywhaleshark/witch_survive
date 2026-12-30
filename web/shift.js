@@ -71,7 +71,7 @@ function shop(){
    buy.onkeydown=e=>{if(e.key==='Enter'&&e.repeat)e.preventDefault()};
    const art=ui(buy,'canvas'),size=img.engravings.naturalHeight;
    art.width=art.height=size;
-   art.getContext('2d').drawImage(img.engravings,tile*size,0,size,size,0,0,size,size);
+   paintTile(art,img.engravings,tile*size,0,size,size);
    const info=ui(buy,'span','engravingInfo');
    const line=ui(info,'b','',name);
    const ranks=ui(line,'span','ranks');
@@ -130,7 +130,7 @@ function showChestReward(row,{type,ranks,coins}){
    const art=market.chestArt(type);
    // The HUD owns the cached sprite. Simultaneous pickups need independent copies in the book.
    const icon=row===$('treasure')?art:art.cloneNode();
-   if(icon!==art)icon.getContext('2d').drawImage(art,0,0);
+   if(icon!==art)paintArt(icon,c=>c.drawImage(market.chestArt(type),0,0));
    source.append(icon);
  }
  const title=type==='royal'?'보스 상자':'정예 상자';

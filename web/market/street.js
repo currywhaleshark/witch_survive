@@ -190,5 +190,13 @@ export function createStreet(canvas,context){
     }
     renderer.render(scene,camera);
   }
-  return {render};
+  function restore(){
+    // GPU resets can erase the source canvases too. Rebuild the tiles and the
+    // reflection even if the player has not moved since the context was lost.
+    const fresh=paving();
+    stone.image=fresh.stone.image;grain.image=fresh.grain.image;labels.image=lettering().image;
+    stone.needsUpdate=grain.needsUpdate=labels.needsUpdate=true;
+    reflectedX=undefined;
+  }
+  return {render,restore};
 }
