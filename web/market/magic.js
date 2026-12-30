@@ -16,14 +16,14 @@ export function cacheBitmap(cache,key,canvas){
 }
 // Cache the rim and contrast once for a whole animation sheet. Keep the
 // original images untouched and share the same player rim in the 2D view.
-function litSheet(image,player){
+function litSheet(image,player,packed=false){
   if(litSheets.has(image))return litSheets.get(image);
   const atlas=document.createElement('canvas');
   atlas.width=image.naturalWidth;atlas.height=image.naturalHeight;
   const c=atlas.getContext('2d');
   if(player){
     // A fine continuous rim survives both bright spells and dark pavement.
-    const d=image.naturalHeight/8/108;
+    const d=packed?1.4:image.naturalHeight/8/108;
     for(const [x,y] of [[0,-d],[0,d],[-d,0],[d,0]])c.drawImage(image,x,y);
   }else c.drawImage(image,0,-2.5);
   c.globalCompositeOperation='source-in';
@@ -71,20 +71,23 @@ export function shadow(c,o,r){
   c.restore();
 }
 
-export function sprite(c,sheet,f,cell,d,o,size,offset){
-  const player=!!o.kit;
-  if(player||o.foe||o.kind==='mob'&&!o.variant)sheet=litSheet(sheet,player);
-  const s=size*(player?1.09:1.06),bottom=offset+size/2;
-  const foot=player?10:o.r*.47;
-  const top=player?offset*1.09-s/2:bottom-s;
+export function playerPart(c,sheet,o,[x,y,w,h,left,top],ratio,offset,legs=false,packed=true){
+  sheet=litSheet(sheet,true,packed);
+  const k=ratio*1.09,l=left*k,t=top*k+offset*1.09;
   c.save();c.translate(o.x,o.y);
-  if(player){
-    // A faint, foreshortened reflection and a contact light under the witch.
-    c.save();c.translate(0,foot);c.scale(1,-.58);c.globalAlpha*=.21;
-    c.drawImage(sheet,f*cell,d*cell,cell,cell,-s/2,top-foot,s,s);
-    c.restore();
-    glow(c,0,-21,52,palette[o.hero].light,.15);
-  }
+  // A faint, foreshortened reflection and a single contact light per witch.
+  c.save();c.translate(0,10);c.scale(1,-.58);c.globalAlpha*=.21;
+  c.drawImage(sheet,x,y,w,h,l,t-10,w*k,h*k);
+  c.restore();
+  if(!legs)glow(c,0,-21,52,palette[o.hero].light,.15);
+  c.drawImage(sheet,x,y,w,h,l,t,w*k,h*k);
+  c.restore();
+}
+export function sprite(c,sheet,f,cell,d,o,size,offset){
+  if(o.kit)return playerPart(c,sheet,o,[f*cell,d*cell,cell,cell,-cell/2,-cell/2],size/cell,offset,false,false);
+  if(o.foe||o.kind==='mob'&&!o.variant)sheet=litSheet(sheet,false);
+  const s=size*1.06,top=offset+size/2-s;
+  c.save();c.translate(o.x,o.y);
   c.drawImage(sheet,f*cell,d*cell,cell,cell,-s/2,top,s,s);
   if(o.flash>0)glow(c,0,-5,28,'#ffb96a',.85);
   c.restore();

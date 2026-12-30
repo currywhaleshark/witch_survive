@@ -13,6 +13,8 @@ class Clock:
 	const CLIP_FADE_SECONDS := 0.0
 	var _clip := "idle"
 	var _motion_kind := ""
+	var _focus_tool := ""
+	var _focus_cycle := 0
 	var _gun_pose := {"raised":0.0}
 	var clip_time := 0.0
 	var clip_length := 1.0
@@ -44,6 +46,9 @@ func export_all():
 	env.ambient_light_color = Color(0.86,0.89,1)
 	env.ambient_light_energy = 1.1
 	camera.environment = env
+	await render_sheets()
+
+func render_sheets():
 	for id in ACTORS:
 		if not await bake(id):
 			quit(1)

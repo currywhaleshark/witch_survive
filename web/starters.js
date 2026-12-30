@@ -55,6 +55,13 @@ function fireStarter(g,target){
  switch(id){
    case 'cutter':{
      const grind=path==='haste',saw=path==='power';
+     // A grinder sweep or a saw cycle spans several damage ticks. A fresh
+     // contact extends the motion without restarting the rotating mechanism.
+     const last=g.toolSwing;
+     const chain=path&&last?.path===path&&last.until>=g.t;
+     const period=grind ? .46 : saw ? .32 : .36;
+     g.toolSwing={path,aim:p.a,period,start:chain?last.start:g.t,
+       until:g.t+(path?g.fire+.08:period)};
      p.life=Math.min(g.fire,(grind||saw) ? .19 : .32);
      p.half=grind?PI:saw ? .79 : 1.2;
      for(const m of g.mobs)if(m.hp>0&&inStarterArc(g,m,p,p.half)){
@@ -175,32 +182,20 @@ function drawTool(p,t){
      ctx.strokeStyle='#fff2bc';ctx.lineWidth=3;ctx.stroke();
    }
    ctx.restore();
-   ctx.translate(r*.64,0);ctx.rotate(t*3.5);
-   circle(0,0,23,'#405266','#ffd590',2);
-   for(let i=0;i<14;i++){
-     ctx.rotate(TAU/14);starterLine(6,0,22,-3,'#a7c6d5',2);
-   }
-   circle(0,0,6,'#182537','#e7bf70',2);
  }else if(saw){
-   starterLine(16,0,r-10,0,'#18232e',23);
-   starterLine(16,0,r-10,0,'#e1e6de',19);
-   ctx.setLineDash([3,4]);ctx.lineDashOffset=t*10;
-   starterLine(16,0,r-10,0,'#585055',16);ctx.setLineDash([]);
-   starterLine(16,0,r-10,0,'#a92e26',11);
-   starterLine(22,0,r-12,0,'#ffae5f',3);
-   starterLine(26,-12,26,12,'#e8aa56',6);
- }else{
    for(const side of [-1,1]){
-     ctx.save();ctx.scale(1,side);
-     starterLine(10,18,r*.55,0,'#571823',9);
-     starterLine(10,18,r*.55,0,'#fd5532',5);
-     ctx.translate(r*.55,0);ctx.rotate(Math.max(0,.43-t*1.6));
-     ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(8,11);ctx.lineTo(r*.38,11);
-     ctx.lineTo(r*.45,0);ctx.closePath();
-     ctx.fillStyle='#678397';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#f1fbff';ctx.stroke();
-     ctx.restore();
+     const y=side*(6+5*t);
+     starterLine(r*.48,y,r*.96,y*.6,'#ff6c3999',3);
+     starterLine(r*.58,y,r*.89,y*.6,'#ffe2a5',1.2);
    }
-   circle(r*.55,0,6,'#303840','#f6bd58',2);
+ }else{
+   // Leave the actual tool to the equipped character. Only the impact trails
+   // and the outline of the damage area belong to the allied effects layer.
+   for(const side of [-1,1]){
+     const a=side*(.05+Math.max(0,1-t*4)*.56);
+     ctx.beginPath();ctx.arc(0,0,r*.84,Math.min(a,a+side*.32),Math.max(a,a+side*.32));
+     ctx.strokeStyle='#fff3b9';ctx.lineWidth=2.4;ctx.stroke();
+   }
  }
  for(let i=0;i<9;i++){
    const a=i*2.4,d=9+19*t,x=r*.83,y=i%2?5:-5;

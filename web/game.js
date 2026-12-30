@@ -42,6 +42,7 @@ function load(src){
 }
 const variants=Object.values(VARIANTS).flat();
 const districtSheets=['scenery.webp',...Object.values(localFoes).map(v=>v.sheet)];
+const meleeSheets=['toolwalk.webp','toolhit.webp','toolmove.webp','strides.webp','snipmove.webp'];
 readProfile();
 // Preload the pause and result illustrations without blocking play.
 for(const src of ['districts.webp','seal.webp','overtime.webp']){
@@ -49,7 +50,7 @@ for(const src of ['districts.webp','seal.webp','overtime.webp']){
  const name=src.split('.')[0];
  $('frame').style.setProperty('--'+name,'url("'+img[name].src+'")');
 }
-Promise.all([...districtSheets,'stock.webp','porta.webp','kalla.webp','ella.webp','kang.webp','hero.webp','jieun.webp','minji.webp','minjicut.webp','cutting.png','sujin.webp','abilities.webp','survival.png','starters.png','evolutions.webp','passives.webp','repair.webp','engravings.webp',...Object.values(witches).map(w=>w.art),...pairSkills.map(s=>s.icon),...variants.map(v=>v.sheet),'mob.webp','hound.webp','chalk.webp','vendor.webp','fuse.webp',...bosses.map(b=>b.sheet),'coin.png','mare.webp','stamp.webp','portraits.webp','mechanics.webp','turret.webp','firearm.png','automation.png','street.jpg'].map(load)).then(()=>{
+Promise.all([...meleeSheets,...districtSheets,'stock.webp','porta.webp','kalla.webp','ella.webp','kang.webp','hero.webp','jieun.webp','minji.webp','minjicut.webp','cutting.png','sujin.webp','abilities.webp','survival.png','starters.png','evolutions.webp','passives.webp','repair.webp','engravings.webp',...Object.values(witches).map(w=>w.art),...pairSkills.map(s=>s.icon),...variants.map(v=>v.sheet),'mob.webp','hound.webp','chalk.webp','vendor.webp','fuse.webp',...bosses.map(b=>b.sheet),'coin.png','mare.webp','stamp.webp','portraits.webp','mechanics.webp','turret.webp','firearm.png','automation.png','street.jpg'].map(load)).then(()=>{
  for(const v of [...variants,...Object.values(localFoes)])v.image=img[v.sheet.split('.')[0]];
  for(const b of bosses)b.image=img[b.sheet.split('.')[0]];
  document.documentElement.style.setProperty('--coin','url("'+img.coin.src+'")');
@@ -787,6 +788,54 @@ function sprite(sheet,frame,o,size,a,offset=0){
  if(market)return market.sprite(ctx,sheet,frame,cell,direction(a),o,size,offset);
  ctx.drawImage(sheet,frame*cell,direction(a)*cell,cell,cell,o.x-size/2,o.y+offset-size/2,size,size);
 }
+function meleeLayer(g,key,frame,facing,offset){
+ const rect=meleeFrames[key][frame][direction(facing)];
+ const ratio=(g.hero==='gear'?127/2.38:141/2.65)/poseScale;
+ if(market)return market.playerPart(ctx,img[key],g,rect,ratio,offset,key==='strides');
+ const [x,y,w,h,l,t]=rect;
+ ctx.drawImage(img[key],x,y,w,h,g.x+l*ratio,g.y+t*ratio+offset,w*ratio,h*ratio);
+}
+function attackPose(g){
+ if(g.victory)return null;
+ if(g.primary==='cutter'){
+   const p=g.toolSwing;
+   return p&&p.path===g.evolved.cutter&&g.t<p.until?p:null;
+ }
+ const p=g.rendSwing;
+ return g.sewing?.swing||(p&&g.t-p.start<p.duration?p:null);
+}
+function toolFrame(swing,age){
+ // The bite closes on frame 4. The grinder and saw loop through repeated hits.
+ if(swing.path)return Math.floor(age/swing.period%1*10);
+ const close=.08;
+ return age<close?Math.floor(4*age/close):4+Math.min(5,Math.floor(6*(age-close)/(swing.period-close)));
+}
+function drawWitch(g,walkFrame){
+ const offset=-25+Math.sin(g.t*4)*.9;
+ const tool=g.primary==='cutter',path=g.evolved.cutter;
+ const module=path==='haste'?1:path==='power'?2:0;
+ const swing=attackPose(g);
+ if(!swing){
+   if(tool)return meleeLayer(g,'toolwalk',module*9+walkFrame,g.face,offset);
+   if(g.evolved.thread==='haste')return sprite(img.minjicut,walkFrame,g,141*3.8/2.65,g.face,offset);
+   return sprite(img[g.kit.sheet],walkFrame,g,g.hero==='gear'?127:141,g.face,offset);
+ }
+ // Feet follow the existing locomotion clock, even across chained attacks.
+ // Backpedal when facing a target behind the direction of travel.
+ if(g.walk){
+   const back=Math.cos(g.face-swing.aim)<-.5;
+   const step=walkFrame-1;
+   meleeLayer(g,'strides',(tool?0:8)+(back?(8-step)%8:step),g.face+(back?PI:0),offset);
+ }
+ const age=Math.max(0,g.t-swing.start);
+ if(tool){
+   return meleeLayer(g,g.walk?'toolmove':'toolhit',module*10+toolFrame(swing,age),swing.aim,offset);
+ }
+ const first=swing.dual?(swing.side<0?7:13):0,count=swing.dual?6:7;
+ const frame=first+Math.min(count-1,Math.floor(age*count/swing.duration));
+ if(g.walk)return meleeLayer(g,'snipmove',frame,swing.aim,offset);
+ sprite(img.minjicut,frame+9,g,141*3.8/2.65,swing.aim,offset);
+}
 function star(s,t){
  if(market)return market.spark(ctx,s,t,game);
  ctx.save();ctx.translate(s.x,s.y+Math.sin(t*4+s.x)*2);
@@ -905,20 +954,13 @@ function draw(){
    circle(g.x,g.y,29,'#ff766615','#ffbeb0',1.5);
    if(!market?.reduceMotion)ctx.globalAlpha=.92+.08*Math.cos(g.immune*24);
  }
- const swing=g.sewing?.swing||(g.rendSwing&&g.t-g.rendSwing.start<g.rendSwing.duration?g.rendSwing:null);
- const combatSheet=swing||g.evolved.thread==='haste';
- let frame=g.walk?1+Math.floor(g.walk)%8:0;
- if(swing){
-   const first=swing.dual?(swing.side<0?16:22):9,count=swing.dual?6:7;
-   frame=first+Math.min(count-1,Math.floor((g.t-swing.start)*count/swing.duration));
- }
- const size=combatSheet?141*3.8/2.65:g.hero==='gear'?127:141;
+ const frame=g.walk?1+Math.floor(g.walk)%8:0;
  if(ally){
    ctx.save();ctx.globalAlpha*=ally;
    drawSurvival(g,frame);
    ctx.restore();
  }
- sprite(combatSheet?img.minjicut:img[g.kit.sheet],frame,g,size,swing?.aim??g.face,-25+Math.sin(g.t*4)*.9);
+ drawWitch(g,frame);
  ctx.globalAlpha=1;
  ctx.restore();
  if(gunInFront)market?.drawFirearm(ctx,g,img.mechanics,market.active,market.reduceMotion,ally);

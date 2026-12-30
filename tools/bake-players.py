@@ -11,6 +11,7 @@ stage = root / 'check/players-godot'
 parser = argparse.ArgumentParser()
 parser.add_argument('--game', type=Path, default=root.parent/'witch/game')
 parser.add_argument('--godot', default=os.environ.get('GODOT', 'godot'))
+parser.add_argument('--melee', action='store_true', help='Render equipped tools, attack poses and independent running legs')
 args = parser.parse_args()
 stage.mkdir(parents=True, exist_ok=True)
 (stage/'project.godot').write_text('''config_version=5
@@ -46,6 +47,8 @@ for staff in ['staff_material_v3','staff_pair_v1']:
             stage_file(asset.relative_to(args.game).as_posix())
 stage_file('assets/actors/summons_v3/turret_parts.glb')
 shutil.copy2(root/'tools/players.gd',stage/'players.gd')
+if args.melee:
+    shutil.copy2(root/'tools/melee.gd',stage/'melee.gd')
 
 def run(*options):
     info = None
@@ -58,7 +61,7 @@ def run(*options):
 
 run('--headless','--import')
 run('--audio-driver','Dummy','--resolution','64x64','--disable-vsync','--fixed-fps','60',
-    '--script','res://players.gd')
+    '--script','res://melee.gd' if args.melee else 'res://players.gd')
 log = (stage/'render.log').read_text(encoding='utf8')
-if 'Rendered turret' not in log or 'SCRIPT ERROR:' in log or 'SHADER ERROR:' in log:
+if ('Rendered melee' if args.melee else 'Rendered turret') not in log or 'SCRIPT ERROR:' in log or 'SHADER ERROR:' in log:
     raise RuntimeError(log)
