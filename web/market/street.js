@@ -24,8 +24,8 @@ function lights(points){
   return geo;
 }
 
-export function createStreet(canvas,context){
-  const renderer=new T.WebGLRenderer({canvas,context,antialias:true});
+export function createStreet(canvas,context,light=false){
+  const renderer=new T.WebGLRenderer({canvas,context});
   const camera=new T.OrthographicCamera(-1,1,1,-1,1,3200);
   camera.position.set(0,1400*SIN,1400*COS);
   camera.lookAt(0,0,0);
@@ -118,13 +118,13 @@ export function createStreet(canvas,context){
   let reflectedX,reflectedY,reflectedRoute;
   function render(g,w,h,ox,oy,scale){
     const u=uniforms, cx=w/2-ox, cy=h/2-oy;
-    if(u.size.value.x!==w||u.size.value.y!==h||canvas.width!==Math.round(w*Math.min(1.6,scale))){
+    const dpr=Math.min(light?1:1.6,scale),reflectionScale=light?.45:.64;
+    if(u.size.value.x!==w||u.size.value.y!==h||canvas.width!==Math.round(w*dpr)){
       u.size.value.set(w,h);
       camera.left=-w/2;camera.right=w/2;camera.top=h/2;camera.bottom=-h/2;
       camera.updateProjectionMatrix();
-      const dpr=Math.min(1.6,scale);
       renderer.setSize(Math.round(w*dpr),Math.round(h*dpr),false);
-      mirror.setSize(Math.ceil(w*.64),Math.ceil(h*.64));
+      mirror.setSize(Math.ceil(w*reflectionScale),Math.ceil(h*reflectionScale));
       reflectedX=undefined;
     }
     u.center.value.set(cx,cy);u.hero.value.set(g.x,g.y);u.time.value=g.t;
@@ -193,10 +193,16 @@ export function createStreet(canvas,context){
   function restore(){
     // GPU resets can erase the source canvases too. Rebuild the tiles and the
     // reflection even if the player has not moved since the context was lost.
+    light=true;
+    uniforms.size.value.set(0,0);
     const fresh=paving();
     stone.image=fresh.stone.image;grain.image=fresh.grain.image;labels.image=lettering().image;
     stone.needsUpdate=grain.needsUpdate=labels.needsUpdate=true;
     reflectedX=undefined;
   }
-  return {render,restore};
+  function dispose(){
+    renderer.dispose();
+    if(!context.isContextLost())renderer.forceContextLoss();
+  }
+  return {render,restore,dispose};
 }

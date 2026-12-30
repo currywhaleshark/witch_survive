@@ -16,47 +16,108 @@ const view=window.nightMarket={
     try{street.render(...args)}
     catch(error){
       console.warn('3D 야시장 그리기 실패',error);
-      setActive(false);
+      fallback('3D 배경을 그리지 못했습니다',true);
     }
   }
 };
-let street,surface;
-function setActive(active,reason='3D 배경을 불러오지 못했습니다'){
-  view.active=active;
-  surface.hidden=!active;
+
+// Give the browser a chance to restore the existing context first. If it
+// never responds, try a fresh, lighter street twice, only in a visible tab.
+const retryDelays=[4000,12000];
+let street,surface,retryButton,retryTimer,waiting=false,attempts=0,activeSince=0;
+function scheduleRetry(){
+  clearTimeout(retryTimer);
+  if(!waiting||document.hidden||attempts>=retryDelays.length)return;
+  retryTimer=setTimeout(()=>{
+    attempts++;
+    reconnect();
+  },retryDelays[attempts]);
+}
+function fallback(reason,retry){
+  view.active=false;
+  surface.hidden=true;
   const notice=document.getElementById('graphicsNotice');
-  notice.hidden=active;
-  notice.textContent=active?'':'2D 배경 사용 중 · '+reason;
+  document.getElementById('graphicsReason').textContent='2D 배경 · '+reason;
+  if(!retryButton.isConnected)notice.append(retryButton);
+  notice.hidden=false;
+  waiting=retry;
+  scheduleRetry();
+}
+function activate(){
+  waiting=false;
+  clearTimeout(retryTimer);
+  activeSince=performance.now();
+  view.active=true;
+  surface.hidden=false;
+  document.getElementById('graphicsNotice').hidden=true;
+  retryButton.remove();
+}
+function lost(event){
+  event.preventDefault();
+  if(event.currentTarget!==surface)return;
+  if(performance.now()-activeSince>60000)attempts=0;
+  fallback('3D 연결이 끊겼습니다',true);
+  draw();
+}
+function restored(event){
+  if(event.currentTarget!==surface)return;
+  try{
+    street.restore();
+    activate();
+  }catch(error){
+    console.warn('3D 야시장 복구 실패',error);
+    fallback('3D 복구에 실패했습니다',true);
+  }
+  draw();
+}
+function connect(canvas,light){
+  const gl=(!light&&canvas.getContext('webgl2',{alpha:false,antialias:true}))||
+    canvas.getContext('webgl2',{alpha:false,antialias:false});
+  if(!gl||gl.isContextLost())return false;
+  const next=createStreet(canvas,gl,light);
+  // Register after Three.js so its GL state is ready before our redraw.
+  canvas.addEventListener('webglcontextlost',lost);
+  canvas.addEventListener('webglcontextrestored',restored);
+  if(canvas!==surface){
+    surface.removeEventListener('webglcontextlost',lost);
+    surface.removeEventListener('webglcontextrestored',restored);
+    surface.replaceWith(canvas);
+    surface=canvas;
+    street?.dispose();
+  }
+  street=next;
+  activate();
+  return true;
+}
+function reconnect(){
+  if(view.active)return;
+  try{
+    // Retain the old surface and its restore listener if allocation fails.
+    const canvas=surface.cloneNode(false);
+    canvas.width=canvas.height=1;
+    if(!connect(canvas,true)){
+      fallback('3D 재연결에 실패했습니다',waiting);
+      return;
+    }
+  }catch(error){
+    console.warn('3D 야시장 재연결 실패',error);
+    fallback('3D 재연결에 실패했습니다',waiting);
+    return;
+  }
+  draw();
 }
 function ready(){
   surface=document.createElement('canvas');
   surface.id='market';surface.setAttribute('aria-hidden','true');
   document.getElementById('frame').prepend(surface);
+  retryButton=document.createElement('button');
+  retryButton.type='button';retryButton.id='retry3D';retryButton.textContent='3D 다시 연결';
+  retryButton.onclick=reconnect;
+  document.addEventListener('visibilitychange',scheduleRetry);
   try{
-    const gl=surface.getContext('webgl2',{alpha:false,antialias:true})||
-      surface.getContext('webgl2',{alpha:false,antialias:false});
-    if(!gl)return setActive(false,'WebGL 2를 사용할 수 없습니다');
-    street=createStreet(surface,gl);
-    // Three.js installs its own restore handler first. Redraw only after the
-    // renderer has rebuilt its GL state, including while the game is paused.
-    surface.addEventListener('webglcontextlost',event=>{
-      event.preventDefault();
-      setActive(false,'3D 연결이 끊겼습니다');
-      draw();
-    });
-    surface.addEventListener('webglcontextrestored',()=>{
-      try{
-        street.restore();
-        setActive(true);
-      }catch(error){
-        console.warn('3D 야시장 복구 실패',error);
-        setActive(false);
-      }
-      draw();
-    });
-    setActive(true);
+    if(!connect(surface,false))fallback('WebGL 2를 사용할 수 없습니다',false);
   }catch(error){
     console.warn('3D 야시장 초기화 실패',error);
-    setActive(false);
+    fallback('3D 배경을 불러오지 못했습니다',false);
   }
 }

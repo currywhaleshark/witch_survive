@@ -17,7 +17,7 @@ const url=process.argv[2]||pathToFileURL('night-shift.html').href;
     window.bitmaps=new Set();
     const getContext=HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext=function(type,options){
-     if(type==='webgl2'&&(mode==='flat'||mode==='compat'&&options?.antialias))return null;
+     if(type==='webgl2'&&(window.block3D||mode==='flat'||mode==='compat'&&options?.antialias))return null;
      if(type==='2d')bitmaps.add(this);
      return getContext.call(this,type,options);
     };
@@ -32,9 +32,21 @@ const url=process.argv[2]||pathToFileURL('night-shift.html').href;
     window.savedRun=game;
     window.gl=$('market').getContext('webgl2');
     window.lose=gl?.getExtension('WEBGL_lose_context');
+    window.originalWidth=$('market').width;
    });
    assert.equal(await page.evaluate(()=>market.active),mode!=='flat',mode+' startup');
    if(mode==='3d'){
+    assert.deepEqual(await page.evaluate(()=>{
+     // Count simulated display refreshes without changing the active run.
+     const saved=[requestAnimationFrame,draw,tick,last,bank,state];
+     let ticks=0,renders=0;
+     try{
+      requestAnimationFrame=()=>{};
+      tick=()=>ticks++;draw=()=>renders++;last=bank=0;state='play';
+      for(let i=1;i<=144;i++)loop(1000*i/144);
+     }finally{[requestAnimationFrame,draw,tick,last,bank,state]=saved}
+     return [ticks,renders];
+    }),[60,60]);
     await page.evaluate(()=>lose.loseContext());
     await page.waitForFunction(()=>!market.active&&$('market').hidden);
    }
@@ -70,8 +82,33 @@ const url=process.argv[2]||pathToFileURL('night-shift.html').href;
    if(mode==='3d'){
     await page.evaluate(()=>lose.restoreContext());
     await page.waitForFunction(()=>!gl.isContextLost()&&market.active&&!$('market').hidden,null,{timeout:8000});
+    assert.ok(await page.evaluate(()=>$('market').width<originalWidth&&$('market').width===W));
+    // Lose the same street again, this time with no browser restore event.
+    await page.evaluate(()=>{window.oldSurface=$('market');gl.getExtension('WEBGL_lose_context').loseContext()});
+    await page.waitForFunction(()=>!market.active);
+    await page.waitForFunction(()=>market.active&&$('market')!==oldSurface,null,{timeout:12000});
+   }
+   if(mode==='compat'){
+    // A blocked manual attempt must leave a working 2D game and allow retry.
+    await page.evaluate(()=>{state='play';pause();window.oldSurface=$('market');window.block3D=true;lose.loseContext()});
+    await page.waitForFunction(()=>!market.active);
+    await page.click('#settings');
+    await page.click('#retry3D');
+    assert.ok(await page.evaluate(()=>!market.active&&$('market')===oldSurface&&state==='pause'));
+    await page.evaluate(()=>window.block3D=false);
+    await page.click('#retry3D');
+    assert.ok(await page.evaluate(()=>market.active&&$('market')!==oldSurface&&state==='pause'&&$('settingsPanel').open));
+    await page.click('#settingsPanel .primary');
+    await page.evaluate(()=>{resume();state='capture'});
    }
    if(mode!=='flat'){
+    assert.ok(await page.evaluate(()=>{
+     oldSurface.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));
+     oldSurface.dispatchEvent(new Event('webglcontextrestored'));
+     window.gl=$('market').getContext('webgl2');
+     return market.active&&!$('market').hidden&&document.querySelectorAll('#market').length===1&&
+       $('market').width===W&&!gl.getContextAttributes().antialias;
+    }),'one lightweight 3D street, unaffected by late events');
     assert.ok(await page.evaluate(()=>$('graphicsNotice').hidden),'no fallback notice in 3D');
     assert.ok(await page.evaluate(()=>{
      draw();
@@ -89,6 +126,6 @@ const url=process.argv[2]||pathToFileURL('night-shift.html').href;
    assert.deepEqual(errors,[]);
    await page.close();
   }
-  console.log('Desktop WebGL loss/restore, erased 2D caches, no-WebGL and compatibility startup OK');
+  console.log('144 Hz, native restore, auto/manual reconnect, late events, lightweight 3D, 2D recovery and unsupported WebGL OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

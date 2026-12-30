@@ -850,8 +850,12 @@ function drawBasicEffects(g){
 function loop(now){
  if(state==='play'){
    bank+=Math.min(.15,Math.max(0,(now-last)/1000));
-   while(bank>=1/60&&state==='play'){bank-=1/60;tick(1/60)}
-   draw();
+   // Fast monitors may request several frames for the very same simulation tick.
+   const step=1/60;
+   if(bank+1e-9>=step){
+     while(bank+1e-9>=step&&state==='play'){bank=Math.max(0,bank-step);tick(step)}
+     draw();
+   }
  }
  last=now;requestAnimationFrame(loop);
 }
