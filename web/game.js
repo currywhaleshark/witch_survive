@@ -118,6 +118,17 @@ function start(){
  drawSlots($('slots'));showTeam();refresh();draw();sfx('route'+game.route);
 }
 $('start').onclick=()=>briefing();
+const statusIcons=[...$('statusBar').children];
+function updateStatus(g){
+ let empty=true;
+ for(const icon of statusIcons){
+   const key=icon.dataset.status,left=key==='immune'?g.immune:g[key+'Until']-g.t;
+   updateRing(icon,left,g.statusPeriods[key]);
+   if(!icon.hidden)empty=false;
+ }
+ const bar=$('statusBar');
+ if(bar.hidden!==empty)bar.hidden=empty;
+}
 function refresh(){
  const g=game;
  const write=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value};
@@ -151,8 +162,10 @@ function refresh(){
    $('bossHP').style.width=Math.max(0,100*g.boss.hp/g.boss.max)+'%';
  }
  $('wave').hidden=g.t>=g.banner;
+ updateStatus(g);
+ updateWeaponTimers(g);
  const message=g.victory?(g.victory.collected?'':'보스 상자에 다가가세요 · ')+'정산까지 '+Math.ceil(g.victory.end-g.t)+'초':
-   g.toast>g.t?g.message:g.bleedUntil>g.t?'출혈':g.slowUntil>g.t?'냉기':g.magnetUntil>g.t?'자석  '+Math.ceil(g.magnetUntil-g.t)+'초':'';
+   g.toast>g.t?g.message:'';
  write('tip',message);
  $('tip').hidden=state!=='play'||!message;
  if(g.moveHint){
@@ -467,8 +480,8 @@ function machinery(dt){
    }
    if(gun.fire>0)continue;
    const mod=g.mods.turret,m=nearest(gun,231*mod.area);
-   if(!m){gun.fire=.1;continue}
-   gun.fire=(gun.drone?.29:.46)*mod.haste*g.tempo;gun.aim=angle(gun,m);
+   if(!m){gun.fire=.1;gun.interval=0;continue}
+   gun.fire=gun.interval=(gun.drone?.29:.46)*mod.haste*g.tempo;gun.aim=angle(gun,m);
    const bonus=fortGrowth(gun);
    if(gun.fort){
      const r=fortRadius(gun);

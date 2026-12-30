@@ -113,7 +113,25 @@ p b{color:var(--cyan)}
  border-block:1px solid;border-image:linear-gradient(90deg,transparent,#cfa962 24% 76%,transparent) 1;
  color:#ffebc3;font:700 clamp(14px,4cqw,20px)/1.3 var(--serif);text-shadow:0 1px 2px #071412;
 }
-#wave{top:calc(100% + var(--xpHeight) + var(--kitHeight));padding:5px 9%}
+#signals{position:absolute;top:calc(100% + var(--xpHeight) + var(--kitHeight));left:0;right:0}
+#wave{position:relative;padding:5px 9%}
+#statusBar{display:flex;width:max-content;gap:1.3cqw;margin:1px 0 0 3.2cqw}
+#wave:not([hidden])+#statusBar{margin-top:7px}
+#statusBar span{
+ display:grid;place-items:center;width:clamp(26px,7.9cqw,38px);aspect-ratio:1;border-radius:50%;
+ background:conic-gradient(#202531 var(--elapsed,0%),currentColor 0);
+ box-shadow:0 0 0 1.5px #090e18,0 2px 5px #030710bc;
+}
+#statusBar svg{
+ width:78%;height:78%;padding:2%;border-radius:50%;
+ background:radial-gradient(ellipse at 45% 0,var(--tone),#0a101e 87%);
+ box-shadow:0 0 0 1px #0f101c;
+}
+[data-status=bleed]{color:#ff6270;--tone:#782039}
+[data-status=slow]{color:#79efff;--tone:#1b608d}
+[data-status=magnet]{color:#7699ff;--tone:#363582}
+[data-status=immune]{color:#ffd16b;--tone:#784621}
+@media(max-height:510px){#statusBar span{width:24px}}
 #moveHint{
  bottom:17%;display:flex;align-items:center;justify-content:center;gap:.5em;
  padding:.58em 7cqw;font-size:clamp(13px,3.9cqw,18px);white-space:nowrap;
@@ -183,6 +201,18 @@ p b{color:var(--cyan)}
 #slots .slot b:not(:empty),#team b{font:700 clamp(11px,3.1cqw,14px)/1.15 Arial;height:auto;min-width:1.23em;text-align:center}
 #slots .weapon b:not(:empty){background:#301c12;color:#fff1c4}
 #slots .passive b{background:#082e2a}
+#slots .cooldown{
+ position:absolute;inset:0;border-radius:4px;overflow:hidden;
+ background:conic-gradient(transparent var(--elapsed),#020b1bbe 0);
+}
+#slots .cooldown:before{
+ content:"";position:absolute;inset:0;border-radius:50%;
+ background:conic-gradient(transparent var(--elapsed),#ffe29a 0);
+ mask:radial-gradient(closest-side,transparent calc(100% - 2.3px),#000 calc(100% - 1.5px));
+}
+#slots .cooldown.rapid{background:none}
+#slots .slot.ready:before{z-index:1}
+@media(prefers-reduced-motion:reduce){#slots .cooldown{background:none}}
 #overlay,#guide,.settingsDialog,#title .intro,#office.bookOffice{
  --ink:#302219;--red:#922e1e;--green:#1c5346;--rule:#82583566;
  --page:linear-gradient(#fff4dba8,#f2e0c0a1),var(--sheet) center/110% 133%,#f0dfbd;
@@ -2155,7 +2185,40 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div id="team" aria-label="짝꿍"></div>
     </div>
     <div id="bossBar" hidden><b id="bossName"></b><span id="bossTime"></span><div class="track"><div id="bossHP"></div></div></div>
-    <div id="wave" hidden></div>
+    <div id="signals">
+      <div id="wave" hidden></div>
+      <div id="statusBar" role="group" aria-label="현재 상태" hidden>
+        <span data-status="bleed" role="img" aria-label="출혈" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#ff4358" stroke="#ffa694" d="M12 2C10 7 5 10 5 15a7 7 0 0 0 14 0c0-5-5-8-7-13Z"/>
+            <path fill="#bf143e" d="M17 13q-1 6-9 5c4 6 12 1 9-5"/>
+            <path fill="none" stroke="#fff2d7" stroke-width="2" stroke-linecap="round" d="M8.5 15q0-2 2-4"/>
+          </svg>
+        </span>
+        <span data-status="slow" role="img" aria-label="냉기" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#a6f2ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3.34 7l17.32 10M3.57 10.6L7.67 9.5 6.57 5.4M20.43 13.4l-4.1 1.1 1.1 4.1M3.34 17L20.66 7M3.57 13.4l4.1 1.1-1.1 4.1M20.43 10.6l-4.1-1.1 1.1-4.1"/>
+            <circle cx="12" cy="12" r="2.1" fill="white"/>
+          </svg>
+        </span>
+        <span data-status="magnet" role="img" aria-label="자석" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <g transform="rotate(26 12 12)" fill="none" stroke-width="5">
+              <path d="M6 5v8a6 6 0 0 0 12 0V5" stroke="#58baff"/>
+              <path d="M6 4v4m12-4v4" stroke="#ffefcc"/>
+            </g>
+            <path d="M13 3l-3 2 2 1-2 4 5-5-2-1 2-2" fill="#ffdc78"/>
+          </svg>
+        </span>
+        <span data-status="immune" role="img" aria-label="피격 무적" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#ffcf6a" stroke="#fff3bc" stroke-width="1.4" d="M12 2Q8 5 4 5v6q0 7 8 11 8-4 8-11V5q-4 0-8-3Z"/>
+            <path fill="#b66b1d" d="M12 5v14q6-3 6-9V7l-6-2Z"/>
+            <path fill="#fffbe2" d="M12 6l1.4 4.5L17 12l-3.6 1L12 17l-1.4-4L7 12l3.6-1.5Z"/>
+          </svg>
+        </span>
+      </div>
+    </div>
   </section>
   <div id="tip" hidden></div>
   <div id="moveHint" role="status" hidden>
@@ -6645,11 +6708,16 @@ function waves(dt){
    if(!g.encirclement&&g.mobs.length<CROWD_LIMIT)edgeSpawn('mob');
  }
 }
+function applyStatus(g,key,duration){
+ g.statusPeriods[key]=duration;
+ if(key==='immune')g.immune=duration;
+ else g[key+'Until']=g.t+duration;
+}
 function hurt(amount,source=game){
  const g=game;if(g.immune>0)return;
  g.hurtAt=g.t;market?.cue(g,'hurt',source);
  const previous=g.hp;
- g.hp=Math.max(0,g.hp-amount*g.district.damage*(1-g.guard));g.immune=1.15;g.shake=4;sfx('hurt');
+ g.hp=Math.max(0,g.hp-amount*g.district.damage*(1-g.guard));applyStatus(g,'immune',1.15);g.shake=4;sfx('hurt');
  if(g.hp>0&&previous>g.maxHP*.3&&g.hp<=g.maxHP*.3)soundtrack.partner('hp');
  for(const o of g.mobs){
    if(o.kind==='boss'||o.wind>0||o.dash>0||o.formation||distance(g,o)>64)continue;
@@ -6728,9 +6796,9 @@ function enemyStep(m,dt){
  if(distance(g,m)<m.r+8&&g.immune<=0){
    const damage=enemyAttack(m);
    hurt(m.dash>0?damage.rush:m.big?ENEMY_DAMAGE.heavy:damage.contact,m);
-   if(m.variant?.sheet==='iron.webp'){g.bleedUntil=g.t+3;g.bleedTick=g.t+.6}
-   if(m.variant?.sheet==='hatch.webp')g.slowUntil=g.t+1.2;
-   if(m.variant?.sheet==='grate.webp')g.slowUntil=g.t+1.6;
+   if(m.variant?.sheet==='iron.webp'){applyStatus(g,'bleed',3);g.bleedTick=g.t+.6}
+   if(m.variant?.sheet==='hatch.webp')applyStatus(g,'slow',1.2);
+   if(m.variant?.sheet==='grate.webp')applyStatus(g,'slow',1.6);
  }
 }
 function hazards(dt){
@@ -6740,7 +6808,7 @@ function hazards(dt){
  if(g.vent&&distance(g,g.vent)<STEAM.radius)hurt(ENEMY_DAMAGE.steam,g.vent);
  for(const p of g.cans){
    p.life-=dt;p.x+=Math.cos(p.a)*p.speed*dt;p.y+=Math.sin(p.a)*p.speed*dt;
-   if(distance(g,p)<15){if(p.chill&&g.immune<=0)g.slowUntil=g.t+.65;hurt(p.damage,p);p.life=0}
+   if(distance(g,p)<15){if(p.chill&&g.immune<=0)applyStatus(g,'slow',.65);hurt(p.damage,p);p.life=0}
  }
  for(const p of g.bombs){
    const airborne=p.life>=ENEMY_MINE.burn;
@@ -6786,7 +6854,7 @@ function pickups(dt=1/60){
      const gain=Math.min(g.maxHP-g.hp,30);
      g.hp+=gain;g.message='♥ +'+Math.ceil(gain);g.toast=g.t+1.6;
    }else{
-     g.magnetUntil=g.t+6;
+     applyStatus(g,'magnet',6);
      for(const s of g.stars)s.pull=true;
    }
    market?.cue(g,p.type);
@@ -7297,8 +7365,12 @@ function readyPaths(id){
 function evolutionOptions(){
  return game.weapons.flatMap(id=>readyPaths(id).map(passive=>({id,passive})));
 }
+// Only the live HUD has timers. Menus reuse the same icons without the sweep.
+const weaponTimers=new Map();
 function drawSlots(row){
  const g=game;
+ const live=row.id==='slots';
+ if(live)weaponTimers.clear();
  row.replaceChildren();
  for(const [list,cap,type] of [[g.weapons,WEAPON_SLOTS,'weapon'],[g.passives,PASSIVE_SLOTS,'passive']]){
    const group=document.createElement('div');group.className=type;
@@ -7314,6 +7386,11 @@ function drawSlots(row){
        else if(ready)slot.classList.add('ready');
        const rank=document.createElement('b');rank.textContent=evolved?'':g.upgrade[id];
        slot.append(skillIcon(id),rank);
+       if(live&&type==='weapon'){
+         const timer=document.createElement('i');
+         timer.className='cooldown';timer.hidden=true;timer.setAttribute('aria-hidden','true');
+         rank.before(timer);weaponTimers.set(id,timer);
+       }
        label=skillName(id)+(evolved?' 진화 완료':' '+g.upgrade[id]+'레벨')+(ready?' · 상자에서 진화 가능':'');
        const piece=profile.campaign.sockets[id];
        if(piece){
@@ -7324,6 +7401,37 @@ function drawSlots(row){
      slot.title=label;slot.setAttribute('role','img');slot.setAttribute('aria-label',label);
    }
    row.append(group);
+ }
+ if(live)updateWeaponTimers(g);
+}
+function updateRing(el,left,period){
+ const hide=!(left>0&&period>0);
+ if(el.hidden!==hide)el.hidden=hide;
+ if(hide)return;
+ const elapsed=Math.min(99,Math.max(0,Math.floor(100*(1-left/period))));
+ if(elapsed!==el.elapsed){
+   el.style.setProperty('--elapsed',elapsed+'%');
+   el.elapsed=elapsed;
+ }
+}
+function updateWeaponTimers(g){
+ for(const [id,timer] of weaponTimers){
+   let left=id===g.hero?g.fire:g.clocks[id],period=g.intervals[id];
+   // The lens is continuous. Follow the rotating beam, not its hit-test loop.
+   if(id==='lens'&&g.beamLength){
+     period=g.evolved.lens==='area'?PI:TAU;
+     left=period-g.sweep%period;
+   }else if(id==='turret'&&g.evolved.turret==='haste'){
+     // Permanent drones have no redeployment timer.
+     const gun=g.guns.find(o=>o.drone&&o.interval&&o.fire>0);
+     left=gun?.fire;period=gun?.interval;
+   }
+   const rapid=id==='lens'||period<.35;
+   if(timer.rapid!==rapid){
+     timer.classList.toggle('rapid',rapid);
+     timer.rapid=rapid;
+   }
+   updateRing(timer,g.victory?0:left,period);
  }
 }
 function kitSummary(){
@@ -7674,7 +7782,7 @@ function selectWitch(id){
  $('assignment').textContent='0'+(route+1)+'　'+districts[route].name;
 }
 function witchState(){
- return {hero:selected,kit:witches[selected],...loadout(selected),clocks:{},zones:[],mines:[],arcs:[],flasks:[],
+ return {hero:selected,kit:witches[selected],...loadout(selected),clocks:{},intervals:{},zones:[],mines:[],arcs:[],flasks:[],
    firearm:selected==='gear'?{bearing:0,range:160,spin:0,speed:0}:null,
    sewing:selected==='thread'?{swing:null,side:1,stacks:0,lastHit:-Infinity}:null,
    specialShots:[],sweep:0,streak:0,volley:0,needleWait:0,stormRadius:0,slashRadius:0};
@@ -7740,7 +7848,7 @@ function scissorsReach(g){
 function startCut(g,damage,tempo){
  const s=g.sewing,dual=g.evolved.thread==='haste',heavy=g.evolved.thread==='power';
  const interval=dual?.32*(1-.05*s.stacks):.55;
- g.fire=Math.max(.12,interval*tempo);
+ g.fire=g.intervals.thread=Math.max(.12,interval*tempo);
  const duration=Math.min(dual?.29:.39,g.fire);
  s.side=dual?-s.side:1;
  s.swing={start:g.t,aim:g.aim,dual,heavy,side:s.side,duration,reach:scissorsReach(g),source:weaponSource('thread'),
@@ -7777,7 +7885,7 @@ function witchFire(target){
  if(!g.walk)g.face=g.aim;
  const tempo=weaponIntervalScale()*g.cooldown*mod.haste;
  if(g.sewing)return startCut(g,damage,tempo);
- g.fire=({gear:.63,glass:.66,spore:.61})[hero]*tempo*(rapid?.32:1);
+ g.fire=g.intervals[hero]=({gear:.63,glass:.66,spore:.61})[hero]*tempo*(rapid?.32:1);
  g.shot=.12;
  if(hero==='gear'){
    trackFirearm(g,target,0,true);
@@ -7918,6 +8026,8 @@ function moveFlasks(dt){
  }
  g.flasks=g.flasks.filter(p=>p.age<p.flight+.62);
 }
+// Waiting for a target is not a cooldown. Keep the existing polling cadence.
+const targetRetry={artillery:.15,boomerang:.08,shear:.08,coil:.14,flask:.12,snare:.12};
 function castSkill(id,lv){
  const g=game,path=g.evolved[id],[size,base]=weaponStats(id,lv),mod=g.mods[id];
  const r=size*g.area*mod.area,damage=base*mod.power,source=weaponSource(id);
@@ -7928,7 +8038,7 @@ function castSkill(id,lv){
      }else deployGun(size+mod.count,damage,path);
      return 6;
    }
-   case 'artillery':return artillery(size,damage,path,mod.area,mod.count)?5.2:.15;
+   case 'artillery':return artillery(size,damage,path,mod.area,mod.count)?5.2:targetRetry[id];
    case 'storm':
      if(!g.stormRadius)sfx('scatter');
      g.stormRadius=r*(path==='pull'?1.52:1);
@@ -7950,7 +8060,7 @@ function castSkill(id,lv){
      return .06;
    }
    case 'boomerang':{
-     const mark=nearest(g,215*mod.area);if(!mark)return .08;
+     const mark=nearest(g,215*mod.area);if(!mark)return targetRetry[id];
      const n=size+mod.count+(path==='area'?3:0);
      const spread=path==='area'?.49:path==='speed'?.058:.24;
      const aim=angle(g,mark);
@@ -7963,7 +8073,7 @@ function castSkill(id,lv){
    }
    case 'shear':{
      const target=nearest(g,r+15);
-     if(!target)return .08;
+     if(!target)return targetRetry[id];
      sfx('shear');
      g.streak=.27;g.cut=angle(g,target);g.slashRadius=r;
      for(const m of g.mobs)if(distance(m,g)<r+m.r&&(path==='area'||Math.cos(angle(g,m)-g.cut)>-.3)){
@@ -7974,13 +8084,13 @@ function castSkill(id,lv){
      return 1.16;
    }
    case 'needle':g.volley=size+mod.count;g.needleDamage=damage;return 2.75;
-   case 'coil':return castCoil(size,damage,path)?2.1:.14;
+   case 'coil':return castCoil(size,damage,path)?2.1:targetRetry[id];
    case 'mine':
      sfx('barrel');
      g.mines.push({x:g.x,y:g.y,r,damage,path,life:6*g.duration,source,aim:Math.cos(g.face)<0?-3*PI/4:-PI/4});
      return path==='speed'?.62:1.82;
    case 'flask':{
-     const mark=cluster(240);if(!mark)return .12;
+     const mark=cluster(240);if(!mark)return targetRetry[id];
      const bearing=angle(g,mark);
      g.flasks.push({x:mark.x,y:mark.y,sx:g.x+10*Math.cos(bearing),sy:g.y+7*Math.sin(bearing),
        age:0,flight:.4+.0011*distance(g,mark),r,damage,path,source});
@@ -7988,7 +8098,7 @@ function castSkill(id,lv){
      return 3.2;
    }
    case 'snare':{
-     const mark=cluster(240);if(!mark)return .12;
+     const mark=cluster(240);if(!mark)return targetRetry[id];
      const p={x:mark.x,y:mark.y,source};
      sfx('vine');
      ring(p,'#a6ef71',r);
@@ -8011,11 +8121,17 @@ function witchSkills(dt){
  for(const id of g.weapons){
    if(id===g.hero)continue;
    g.clocks[id]=(g.clocks[id]||0)-dt;
-   if(g.clocks[id]<=0)g.clocks[id]=castSkill(id,g.upgrade[id])*weaponIntervalScale()*g.mods[id].haste;
+   if(g.clocks[id]<=0){
+     const wait=castSkill(id,g.upgrade[id]);
+     g.clocks[id]=wait*weaponIntervalScale()*g.mods[id].haste;
+     g.intervals[id]=id==='needle'||wait===targetRetry[id]?0:g.clocks[id];
+   }
  }
  if(g.volley&&g.needleWait<=0){
    const mod=g.mods.needle,focus=g.evolved.needle==='crit',m=focus?strongest(295*mod.area):nearest(g,270*mod.area);
    if(m){
+     // A loaded volley can wait indefinitely for its first target.
+     if(!g.intervals.needle)g.intervals.needle=g.clocks.needle;
      g.volley--;g.needleWait=.085;
      sfx('needle');
      spray(g,angle(g,m),g.evolved.needle==='pierce'?3:1,.34,{needle:g.needleDamage*(focus?2.6:1),life:.59*mod.area,pierce:mod.pierce,source:weaponSource('needle')});
@@ -9149,7 +9265,7 @@ function runBonuses(){
    hp:maxHP,maxHP,coins:0,boxes:0,cleared:0,power:1+profile.power*.10+gear.medium/100,
    guard:(kit.guard||0)+profile.guard*.05+gear.brooch/100,tempo:1/(1+gear.gloves/100),
    cooldown:1-profile.speed*.04,pull:profile.pull*12+gear.head,nextCoin:4,
-   slowUntil:0,bleedUntil:0,treasureUntil:0,magnetUntil:0,boss:null,victory:null};
+   statusPeriods:{},slowUntil:0,bleedUntil:0,treasureUntil:0,magnetUntil:0,boss:null,victory:null};
 }
 function showChestReward(row,{type,ranks,coins}){
  row.replaceChildren();
@@ -9233,7 +9349,7 @@ function drawPrize(p,t){
  ctx.restore();
 }
 // Project onto the visible field from the witch's feet, below the HUD.
-function chestArrows(g,top,bottom){
+function chestArrows(g,top,bottom,status=null){
  const inset=28,cx=W/2,cy=H*HERO_Y,w=W-2*inset,h=bottom-top-2*inset;
  const arrows=[];
  // Walk along the perimeter when several chests lie in the same direction.
@@ -9248,7 +9364,8 @@ function chestArrows(g,top,bottom){
  }
  function crowded(pos){
    // A wave banner on a short screen can bring the top edge down to the witch.
-   return Math.abs(pos.x-cx)<40&&Math.abs(pos.y-cy)<58||arrows.some(a=>distance(a,pos)<39);
+   return status&&pos.x<status.right+26&&pos.y<status.bottom+26||
+     Math.abs(pos.x-cx)<40&&Math.abs(pos.y-cy)<58||arrows.some(a=>distance(a,pos)<39);
  }
  for(const p of g.drops){
    if(p.type!=='elite'&&p.type!=='royal')continue;
@@ -9259,7 +9376,7 @@ function chestArrows(g,top,bottom){
    const t=Math.min(tx,ty),x=cx+dx*t-inset,y=cy+dy*t-top-inset;
    const s=tx<ty?(dx>0?w+y:2*(w+h)-y):(dy>0?2*w+h-x:x);
    let pos=edge(s);
-   for(let i=1;i<=2*arrows.length+4&&crowded(pos);i++){
+   for(let i=1;i<=2*arrows.length+(status?12:4)&&crowded(pos);i++){
      pos=edge(s+42*Math.ceil(i/2)*(i%2?1:-1)*(dx<0?-1:1));
    }
    arrows.push({...pos,type:p.type,a:angle(g,p)});
@@ -9271,7 +9388,10 @@ function drawChestArrows(g){
  const unit=W/field.clientWidth;
  const top=($('wave').hidden?$('kitBar'):$('wave')).getBoundingClientRect().bottom*unit;
  const bottom=$('bossBar').hidden?H:$('bossBar').getBoundingClientRect().top*unit;
- for(const p of chestArrows(g,top,bottom)){
+ const bar=$('statusBar'),status=bar.hidden?null:{
+   right:(bar.offsetLeft+bar.offsetWidth)*unit,bottom:bar.getBoundingClientRect().bottom*unit
+ };
+ for(const p of chestArrows(g,top,bottom,status)){
    const royal=p.type==='royal',color=royal?'#ffbe60':'#e5a4ff';
    ctx.save();ctx.translate(p.x,p.y);
    circle(0,0,16,'#100b1dec','#100b1d',3);
@@ -9303,7 +9423,7 @@ function startBoss(spec){
 const VICTORY_SECONDS=5;
 function beatBoss(){
  const g=game,b=g.boss;
- g.boss=null;g.deadline=null;g.cleared++;g.cans=[];g.bombs=[];g.immune=Math.max(2,g.immune);
+ g.boss=null;g.deadline=null;g.cleared++;g.cans=[];g.bombs=[];applyStatus(g,'immune',Math.max(2,g.immune));
  g.bleedUntil=g.slowUntil=0;
  const box={x:b.x,y:b.y,type:'royal',final:g.cleared===bosses.length};
  g.drops.push(box);
@@ -9867,6 +9987,17 @@ function start(){
  drawSlots($('slots'));showTeam();refresh();draw();sfx('route'+game.route);
 }
 $('start').onclick=()=>briefing();
+const statusIcons=[...$('statusBar').children];
+function updateStatus(g){
+ let empty=true;
+ for(const icon of statusIcons){
+   const key=icon.dataset.status,left=key==='immune'?g.immune:g[key+'Until']-g.t;
+   updateRing(icon,left,g.statusPeriods[key]);
+   if(!icon.hidden)empty=false;
+ }
+ const bar=$('statusBar');
+ if(bar.hidden!==empty)bar.hidden=empty;
+}
 function refresh(){
  const g=game;
  const write=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value};
@@ -9900,8 +10031,10 @@ function refresh(){
    $('bossHP').style.width=Math.max(0,100*g.boss.hp/g.boss.max)+'%';
  }
  $('wave').hidden=g.t>=g.banner;
+ updateStatus(g);
+ updateWeaponTimers(g);
  const message=g.victory?(g.victory.collected?'':'보스 상자에 다가가세요 · ')+'정산까지 '+Math.ceil(g.victory.end-g.t)+'초':
-   g.toast>g.t?g.message:g.bleedUntil>g.t?'출혈':g.slowUntil>g.t?'냉기':g.magnetUntil>g.t?'자석  '+Math.ceil(g.magnetUntil-g.t)+'초':'';
+   g.toast>g.t?g.message:'';
  write('tip',message);
  $('tip').hidden=state!=='play'||!message;
  if(g.moveHint){
@@ -10216,8 +10349,8 @@ function machinery(dt){
    }
    if(gun.fire>0)continue;
    const mod=g.mods.turret,m=nearest(gun,231*mod.area);
-   if(!m){gun.fire=.1;continue}
-   gun.fire=(gun.drone?.29:.46)*mod.haste*g.tempo;gun.aim=angle(gun,m);
+   if(!m){gun.fire=.1;gun.interval=0;continue}
+   gun.fire=gun.interval=(gun.drone?.29:.46)*mod.haste*g.tempo;gun.aim=angle(gun,m);
    const bonus=fortGrowth(gun);
    if(gun.fort){
      const r=fortRadius(gun);

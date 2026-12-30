@@ -100,8 +100,12 @@ function readyPaths(id){
 function evolutionOptions(){
  return game.weapons.flatMap(id=>readyPaths(id).map(passive=>({id,passive})));
 }
+// Only the live HUD has timers. Menus reuse the same icons without the sweep.
+const weaponTimers=new Map();
 function drawSlots(row){
  const g=game;
+ const live=row.id==='slots';
+ if(live)weaponTimers.clear();
  row.replaceChildren();
  for(const [list,cap,type] of [[g.weapons,WEAPON_SLOTS,'weapon'],[g.passives,PASSIVE_SLOTS,'passive']]){
    const group=document.createElement('div');group.className=type;
@@ -117,6 +121,11 @@ function drawSlots(row){
        else if(ready)slot.classList.add('ready');
        const rank=document.createElement('b');rank.textContent=evolved?'':g.upgrade[id];
        slot.append(skillIcon(id),rank);
+       if(live&&type==='weapon'){
+         const timer=document.createElement('i');
+         timer.className='cooldown';timer.hidden=true;timer.setAttribute('aria-hidden','true');
+         rank.before(timer);weaponTimers.set(id,timer);
+       }
        label=skillName(id)+(evolved?' 진화 완료':' '+g.upgrade[id]+'레벨')+(ready?' · 상자에서 진화 가능':'');
        const piece=profile.campaign.sockets[id];
        if(piece){
@@ -127,6 +136,37 @@ function drawSlots(row){
      slot.title=label;slot.setAttribute('role','img');slot.setAttribute('aria-label',label);
    }
    row.append(group);
+ }
+ if(live)updateWeaponTimers(g);
+}
+function updateRing(el,left,period){
+ const hide=!(left>0&&period>0);
+ if(el.hidden!==hide)el.hidden=hide;
+ if(hide)return;
+ const elapsed=Math.min(99,Math.max(0,Math.floor(100*(1-left/period))));
+ if(elapsed!==el.elapsed){
+   el.style.setProperty('--elapsed',elapsed+'%');
+   el.elapsed=elapsed;
+ }
+}
+function updateWeaponTimers(g){
+ for(const [id,timer] of weaponTimers){
+   let left=id===g.hero?g.fire:g.clocks[id],period=g.intervals[id];
+   // The lens is continuous. Follow the rotating beam, not its hit-test loop.
+   if(id==='lens'&&g.beamLength){
+     period=g.evolved.lens==='area'?PI:TAU;
+     left=period-g.sweep%period;
+   }else if(id==='turret'&&g.evolved.turret==='haste'){
+     // Permanent drones have no redeployment timer.
+     const gun=g.guns.find(o=>o.drone&&o.interval&&o.fire>0);
+     left=gun?.fire;period=gun?.interval;
+   }
+   const rapid=id==='lens'||period<.35;
+   if(timer.rapid!==rapid){
+     timer.classList.toggle('rapid',rapid);
+     timer.rapid=rapid;
+   }
+   updateRing(timer,g.victory?0:left,period);
  }
 }
 function kitSummary(){

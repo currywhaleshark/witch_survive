@@ -302,11 +302,16 @@ function waves(dt){
    if(!g.encirclement&&g.mobs.length<CROWD_LIMIT)edgeSpawn('mob');
  }
 }
+function applyStatus(g,key,duration){
+ g.statusPeriods[key]=duration;
+ if(key==='immune')g.immune=duration;
+ else g[key+'Until']=g.t+duration;
+}
 function hurt(amount,source=game){
  const g=game;if(g.immune>0)return;
  g.hurtAt=g.t;market?.cue(g,'hurt',source);
  const previous=g.hp;
- g.hp=Math.max(0,g.hp-amount*g.district.damage*(1-g.guard));g.immune=1.15;g.shake=4;sfx('hurt');
+ g.hp=Math.max(0,g.hp-amount*g.district.damage*(1-g.guard));applyStatus(g,'immune',1.15);g.shake=4;sfx('hurt');
  if(g.hp>0&&previous>g.maxHP*.3&&g.hp<=g.maxHP*.3)soundtrack.partner('hp');
  for(const o of g.mobs){
    if(o.kind==='boss'||o.wind>0||o.dash>0||o.formation||distance(g,o)>64)continue;
@@ -385,9 +390,9 @@ function enemyStep(m,dt){
  if(distance(g,m)<m.r+8&&g.immune<=0){
    const damage=enemyAttack(m);
    hurt(m.dash>0?damage.rush:m.big?ENEMY_DAMAGE.heavy:damage.contact,m);
-   if(m.variant?.sheet==='iron.webp'){g.bleedUntil=g.t+3;g.bleedTick=g.t+.6}
-   if(m.variant?.sheet==='hatch.webp')g.slowUntil=g.t+1.2;
-   if(m.variant?.sheet==='grate.webp')g.slowUntil=g.t+1.6;
+   if(m.variant?.sheet==='iron.webp'){applyStatus(g,'bleed',3);g.bleedTick=g.t+.6}
+   if(m.variant?.sheet==='hatch.webp')applyStatus(g,'slow',1.2);
+   if(m.variant?.sheet==='grate.webp')applyStatus(g,'slow',1.6);
  }
 }
 function hazards(dt){
@@ -397,7 +402,7 @@ function hazards(dt){
  if(g.vent&&distance(g,g.vent)<STEAM.radius)hurt(ENEMY_DAMAGE.steam,g.vent);
  for(const p of g.cans){
    p.life-=dt;p.x+=Math.cos(p.a)*p.speed*dt;p.y+=Math.sin(p.a)*p.speed*dt;
-   if(distance(g,p)<15){if(p.chill&&g.immune<=0)g.slowUntil=g.t+.65;hurt(p.damage,p);p.life=0}
+   if(distance(g,p)<15){if(p.chill&&g.immune<=0)applyStatus(g,'slow',.65);hurt(p.damage,p);p.life=0}
  }
  for(const p of g.bombs){
    const airborne=p.life>=ENEMY_MINE.burn;
@@ -443,7 +448,7 @@ function pickups(dt=1/60){
      const gain=Math.min(g.maxHP-g.hp,30);
      g.hp+=gain;g.message='♥ +'+Math.ceil(gain);g.toast=g.t+1.6;
    }else{
-     g.magnetUntil=g.t+6;
+     applyStatus(g,'magnet',6);
      for(const s of g.stars)s.pull=true;
    }
    market?.cue(g,p.type);

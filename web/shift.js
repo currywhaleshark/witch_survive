@@ -121,7 +121,7 @@ function runBonuses(){
    hp:maxHP,maxHP,coins:0,boxes:0,cleared:0,power:1+profile.power*.10+gear.medium/100,
    guard:(kit.guard||0)+profile.guard*.05+gear.brooch/100,tempo:1/(1+gear.gloves/100),
    cooldown:1-profile.speed*.04,pull:profile.pull*12+gear.head,nextCoin:4,
-   slowUntil:0,bleedUntil:0,treasureUntil:0,magnetUntil:0,boss:null,victory:null};
+   statusPeriods:{},slowUntil:0,bleedUntil:0,treasureUntil:0,magnetUntil:0,boss:null,victory:null};
 }
 function showChestReward(row,{type,ranks,coins}){
  row.replaceChildren();
@@ -205,7 +205,7 @@ function drawPrize(p,t){
  ctx.restore();
 }
 // Project onto the visible field from the witch's feet, below the HUD.
-function chestArrows(g,top,bottom){
+function chestArrows(g,top,bottom,status=null){
  const inset=28,cx=W/2,cy=H*HERO_Y,w=W-2*inset,h=bottom-top-2*inset;
  const arrows=[];
  // Walk along the perimeter when several chests lie in the same direction.
@@ -220,7 +220,8 @@ function chestArrows(g,top,bottom){
  }
  function crowded(pos){
    // A wave banner on a short screen can bring the top edge down to the witch.
-   return Math.abs(pos.x-cx)<40&&Math.abs(pos.y-cy)<58||arrows.some(a=>distance(a,pos)<39);
+   return status&&pos.x<status.right+26&&pos.y<status.bottom+26||
+     Math.abs(pos.x-cx)<40&&Math.abs(pos.y-cy)<58||arrows.some(a=>distance(a,pos)<39);
  }
  for(const p of g.drops){
    if(p.type!=='elite'&&p.type!=='royal')continue;
@@ -231,7 +232,7 @@ function chestArrows(g,top,bottom){
    const t=Math.min(tx,ty),x=cx+dx*t-inset,y=cy+dy*t-top-inset;
    const s=tx<ty?(dx>0?w+y:2*(w+h)-y):(dy>0?2*w+h-x:x);
    let pos=edge(s);
-   for(let i=1;i<=2*arrows.length+4&&crowded(pos);i++){
+   for(let i=1;i<=2*arrows.length+(status?12:4)&&crowded(pos);i++){
      pos=edge(s+42*Math.ceil(i/2)*(i%2?1:-1)*(dx<0?-1:1));
    }
    arrows.push({...pos,type:p.type,a:angle(g,p)});
@@ -243,7 +244,10 @@ function drawChestArrows(g){
  const unit=W/field.clientWidth;
  const top=($('wave').hidden?$('kitBar'):$('wave')).getBoundingClientRect().bottom*unit;
  const bottom=$('bossBar').hidden?H:$('bossBar').getBoundingClientRect().top*unit;
- for(const p of chestArrows(g,top,bottom)){
+ const bar=$('statusBar'),status=bar.hidden?null:{
+   right:(bar.offsetLeft+bar.offsetWidth)*unit,bottom:bar.getBoundingClientRect().bottom*unit
+ };
+ for(const p of chestArrows(g,top,bottom,status)){
    const royal=p.type==='royal',color=royal?'#ffbe60':'#e5a4ff';
    ctx.save();ctx.translate(p.x,p.y);
    circle(0,0,16,'#100b1dec','#100b1d',3);
@@ -275,7 +279,7 @@ function startBoss(spec){
 const VICTORY_SECONDS=5;
 function beatBoss(){
  const g=game,b=g.boss;
- g.boss=null;g.deadline=null;g.cleared++;g.cans=[];g.bombs=[];g.immune=Math.max(2,g.immune);
+ g.boss=null;g.deadline=null;g.cleared++;g.cans=[];g.bombs=[];applyStatus(g,'immune',Math.max(2,g.immune));
  g.bleedUntil=g.slowUntil=0;
  const box={x:b.x,y:b.y,type:'royal',final:g.cleared===bosses.length};
  g.drops.push(box);

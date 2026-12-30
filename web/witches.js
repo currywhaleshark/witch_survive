@@ -51,7 +51,7 @@ function selectWitch(id){
  $('assignment').textContent='0'+(route+1)+'　'+districts[route].name;
 }
 function witchState(){
- return {hero:selected,kit:witches[selected],...loadout(selected),clocks:{},zones:[],mines:[],arcs:[],flasks:[],
+ return {hero:selected,kit:witches[selected],...loadout(selected),clocks:{},intervals:{},zones:[],mines:[],arcs:[],flasks:[],
    firearm:selected==='gear'?{bearing:0,range:160,spin:0,speed:0}:null,
    sewing:selected==='thread'?{swing:null,side:1,stacks:0,lastHit:-Infinity}:null,
    specialShots:[],sweep:0,streak:0,volley:0,needleWait:0,stormRadius:0,slashRadius:0};
@@ -117,7 +117,7 @@ function scissorsReach(g){
 function startCut(g,damage,tempo){
  const s=g.sewing,dual=g.evolved.thread==='haste',heavy=g.evolved.thread==='power';
  const interval=dual?.32*(1-.05*s.stacks):.55;
- g.fire=Math.max(.12,interval*tempo);
+ g.fire=g.intervals.thread=Math.max(.12,interval*tempo);
  const duration=Math.min(dual?.29:.39,g.fire);
  s.side=dual?-s.side:1;
  s.swing={start:g.t,aim:g.aim,dual,heavy,side:s.side,duration,reach:scissorsReach(g),source:weaponSource('thread'),
@@ -154,7 +154,7 @@ function witchFire(target){
  if(!g.walk)g.face=g.aim;
  const tempo=weaponIntervalScale()*g.cooldown*mod.haste;
  if(g.sewing)return startCut(g,damage,tempo);
- g.fire=({gear:.63,glass:.66,spore:.61})[hero]*tempo*(rapid?.32:1);
+ g.fire=g.intervals[hero]=({gear:.63,glass:.66,spore:.61})[hero]*tempo*(rapid?.32:1);
  g.shot=.12;
  if(hero==='gear'){
    trackFirearm(g,target,0,true);
@@ -295,6 +295,8 @@ function moveFlasks(dt){
  }
  g.flasks=g.flasks.filter(p=>p.age<p.flight+.62);
 }
+// Waiting for a target is not a cooldown. Keep the existing polling cadence.
+const targetRetry={artillery:.15,boomerang:.08,shear:.08,coil:.14,flask:.12,snare:.12};
 function castSkill(id,lv){
  const g=game,path=g.evolved[id],[size,base]=weaponStats(id,lv),mod=g.mods[id];
  const r=size*g.area*mod.area,damage=base*mod.power,source=weaponSource(id);
@@ -305,7 +307,7 @@ function castSkill(id,lv){
      }else deployGun(size+mod.count,damage,path);
      return 6;
    }
-   case 'artillery':return artillery(size,damage,path,mod.area,mod.count)?5.2:.15;
+   case 'artillery':return artillery(size,damage,path,mod.area,mod.count)?5.2:targetRetry[id];
    case 'storm':
      if(!g.stormRadius)sfx('scatter');
      g.stormRadius=r*(path==='pull'?1.52:1);
@@ -327,7 +329,7 @@ function castSkill(id,lv){
      return .06;
    }
    case 'boomerang':{
-     const mark=nearest(g,215*mod.area);if(!mark)return .08;
+     const mark=nearest(g,215*mod.area);if(!mark)return targetRetry[id];
      const n=size+mod.count+(path==='area'?3:0);
      const spread=path==='area'?.49:path==='speed'?.058:.24;
      const aim=angle(g,mark);
@@ -340,7 +342,7 @@ function castSkill(id,lv){
    }
    case 'shear':{
      const target=nearest(g,r+15);
-     if(!target)return .08;
+     if(!target)return targetRetry[id];
      sfx('shear');
      g.streak=.27;g.cut=angle(g,target);g.slashRadius=r;
      for(const m of g.mobs)if(distance(m,g)<r+m.r&&(path==='area'||Math.cos(angle(g,m)-g.cut)>-.3)){
@@ -351,13 +353,13 @@ function castSkill(id,lv){
      return 1.16;
    }
    case 'needle':g.volley=size+mod.count;g.needleDamage=damage;return 2.75;
-   case 'coil':return castCoil(size,damage,path)?2.1:.14;
+   case 'coil':return castCoil(size,damage,path)?2.1:targetRetry[id];
    case 'mine':
      sfx('barrel');
      g.mines.push({x:g.x,y:g.y,r,damage,path,life:6*g.duration,source,aim:Math.cos(g.face)<0?-3*PI/4:-PI/4});
      return path==='speed'?.62:1.82;
    case 'flask':{
-     const mark=cluster(240);if(!mark)return .12;
+     const mark=cluster(240);if(!mark)return targetRetry[id];
      const bearing=angle(g,mark);
      g.flasks.push({x:mark.x,y:mark.y,sx:g.x+10*Math.cos(bearing),sy:g.y+7*Math.sin(bearing),
        age:0,flight:.4+.0011*distance(g,mark),r,damage,path,source});
@@ -365,7 +367,7 @@ function castSkill(id,lv){
      return 3.2;
    }
    case 'snare':{
-     const mark=cluster(240);if(!mark)return .12;
+     const mark=cluster(240);if(!mark)return targetRetry[id];
      const p={x:mark.x,y:mark.y,source};
      sfx('vine');
      ring(p,'#a6ef71',r);
@@ -388,11 +390,17 @@ function witchSkills(dt){
  for(const id of g.weapons){
    if(id===g.hero)continue;
    g.clocks[id]=(g.clocks[id]||0)-dt;
-   if(g.clocks[id]<=0)g.clocks[id]=castSkill(id,g.upgrade[id])*weaponIntervalScale()*g.mods[id].haste;
+   if(g.clocks[id]<=0){
+     const wait=castSkill(id,g.upgrade[id]);
+     g.clocks[id]=wait*weaponIntervalScale()*g.mods[id].haste;
+     g.intervals[id]=id==='needle'||wait===targetRetry[id]?0:g.clocks[id];
+   }
  }
  if(g.volley&&g.needleWait<=0){
    const mod=g.mods.needle,focus=g.evolved.needle==='crit',m=focus?strongest(295*mod.area):nearest(g,270*mod.area);
    if(m){
+     // A loaded volley can wait indefinitely for its first target.
+     if(!g.intervals.needle)g.intervals.needle=g.clocks.needle;
      g.volley--;g.needleWait=.085;
      sfx('needle');
      spray(g,angle(g,m),g.evolved.needle==='pierce'?3:1,.34,{needle:g.needleDamage*(focus?2.6:1),life:.59*mod.area,pierce:mod.pierce,source:weaponSource('needle')});
