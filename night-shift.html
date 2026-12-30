@@ -81,7 +81,6 @@ p b{color:var(--cyan)}
 #count{display:flex;align-items:center;justify-content:flex-end;gap:4px}
 #count:before{content:"";width:15px;height:15px;background:#f3daba;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill-rule='evenodd' d='M5 14C-2 12 0 1 10 1S22 12 15 14V18H13V15H11V18H9V15H7V18H5ZM4 9a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0-4.8 0m7.2 0a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0-4.8 0'/%3E%3C/svg%3E") center/contain}
 #count:before,#earned:before{width:clamp(14px,4cqw,20px);height:clamp(14px,4cqw,20px)}
-#earned:before{filter:brightness(1.32)}
 #pause{
  flex:none;position:relative;gap:5px;isolation:isolate;margin-left:1cqw;
  width:max(44px,11.4cqw);height:100%;pointer-events:auto;border:0;
@@ -121,8 +120,12 @@ p b{color:var(--cyan)}
 }
 #tip{bottom:20%;padding:4px 10px;border-radius:5px;color:#fff7da;font-weight:bold}
 @media(max-height:510px){#frame{width:min(100%,380px)}.orn{display:none}}
+:root{--coin-tone:brightness(1.85) saturate(.9)}
 .money{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--gold);font-variant-numeric:tabular-nums;font-weight:bold}
-.money:before{content:"";height:19px;width:19px;background:var(--coin) center/contain no-repeat}
+.money:before{
+ content:"";height:19px;width:19px;background:var(--coin) center/contain no-repeat;
+ filter:var(--coin-tone) drop-shadow(0 1px 1px #481307);
+}
 </style>
 <style>#market{pointer-events:none}
 #hp,#xp,#bossHP{position:relative}
@@ -1062,7 +1065,6 @@ p b{color:var(--cyan)}
 }
 #desk .engraving .money{font-size:clamp(14px,5cqw,22px);gap:1cqw}
 .engraving .money:before{width:1.17em;height:1.17em}
-.engraving:enabled .money:before{filter:brightness(1.85) saturate(.9) drop-shadow(0 1px 1px #481307)}
 .engraving:disabled:not(.complete) .price{
  flex-direction:column;gap:1px;background:#c4a16c29;color:#62472d;
  box-shadow:inset 0 0 0 1px #a576436b;
@@ -1254,7 +1256,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  border:1px solid #e6bd79;border-radius:2em;color:var(--paper);
  background:linear-gradient(#193a37ee,#091a1bee);box-shadow:0 2px 5px #0006,inset 0 0 0 2px #0a171b;
 }
-#wallet:before{width:1.25em;height:1.25em;filter:brightness(1.2)}
+#wallet:before{width:1.25em;height:1.25em}
 #record{
  font-size:clamp(11px,3cqw,15px);margin:1.35cqh calc(1cqw - var(--titleMenu)) 0 0;
  color:#fff1cf;text-shadow:0 1px 3px #000,0 0 6px #000;
@@ -9150,7 +9152,7 @@ function drawPrize(p,t){
  if(coin){
    circle(0,0,13,'#ffc14d31');
    circle(0,0,9,'#5c350e','#ffe17c',1.5);
-   ctx.drawImage(img.coin,-11,-11,22,22);
+   ctx.drawImage(img.coinDrop,-11,-11,22,22);
  }else if(market){
    const size=p.type==='elite' ? .92 : 1;
    ctx.scale(size,size);
@@ -9724,6 +9726,12 @@ Promise.all(['stock.webp','porta.webp','kalla.webp','ella.webp','kang.webp','her
  for(const v of variants)v.image=img[v.sheet.split('.')[0]];
  for(const b of bosses)b.image=img[b.sheet.split('.')[0]];
  document.documentElement.style.setProperty('--coin','url("'+img.coin.src+'")');
+ // Match the HUD without applying a filter to every dropped coin each frame.
+ img.coinDrop=document.createElement('canvas');
+ img.coinDrop.width=img.coin.naturalWidth;img.coinDrop.height=img.coin.naturalHeight;
+ const coinArt=img.coinDrop.getContext('2d');
+ coinArt.filter=getComputedStyle(document.documentElement).getPropertyValue('--coin-tone').trim();
+ coinArt.drawImage(img.coin,0,0);
  $('wallet').textContent=profile.coins;
  makeStreet();initRoster();initOffice();
  $('settings').disabled=false;

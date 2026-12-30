@@ -41,6 +41,12 @@ Promise.all(['stock.webp','porta.webp','kalla.webp','ella.webp','kang.webp','her
  for(const v of variants)v.image=img[v.sheet.split('.')[0]];
  for(const b of bosses)b.image=img[b.sheet.split('.')[0]];
  document.documentElement.style.setProperty('--coin','url("'+img.coin.src+'")');
+ // Match the HUD without applying a filter to every dropped coin each frame.
+ img.coinDrop=document.createElement('canvas');
+ img.coinDrop.width=img.coin.naturalWidth;img.coinDrop.height=img.coin.naturalHeight;
+ const coinArt=img.coinDrop.getContext('2d');
+ coinArt.filter=getComputedStyle(document.documentElement).getPropertyValue('--coin-tone').trim();
+ coinArt.drawImage(img.coin,0,0);
  $('wallet').textContent=profile.coins;
  makeStreet();initRoster();initOffice();
  $('settings').disabled=false;

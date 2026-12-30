@@ -73,7 +73,6 @@ p b{color:var(--cyan)}
 #count{display:flex;align-items:center;justify-content:flex-end;gap:4px}
 #count:before{content:"";width:15px;height:15px;background:#f3daba;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill-rule='evenodd' d='M5 14C-2 12 0 1 10 1S22 12 15 14V18H13V15H11V18H9V15H7V18H5ZM4 9a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0-4.8 0m7.2 0a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0-4.8 0'/%3E%3C/svg%3E") center/contain}
 #count:before,#earned:before{width:clamp(14px,4cqw,20px);height:clamp(14px,4cqw,20px)}
-#earned:before{filter:brightness(1.32)}
 #pause{
  flex:none;position:relative;gap:5px;isolation:isolate;margin-left:1cqw;
  width:max(44px,11.4cqw);height:100%;pointer-events:auto;border:0;
@@ -113,5 +112,9 @@ p b{color:var(--cyan)}
 }
 #tip{bottom:20%;padding:4px 10px;border-radius:5px;color:#fff7da;font-weight:bold}
 @media(max-height:510px){#frame{width:min(100%,380px)}.orn{display:none}}
+:root{--coin-tone:brightness(1.85) saturate(.9)}
 .money{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--gold);font-variant-numeric:tabular-nums;font-weight:bold}
-.money:before{content:"";height:19px;width:19px;background:var(--coin) center/contain no-repeat}
+.money:before{
+ content:"";height:19px;width:19px;background:var(--coin) center/contain no-repeat;
+ filter:var(--coin-tone) drop-shadow(0 1px 1px #481307);
+}

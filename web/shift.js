@@ -185,7 +185,7 @@ function drawPrize(p,t){
  if(coin){
    circle(0,0,13,'#ffc14d31');
    circle(0,0,9,'#5c350e','#ffe17c',1.5);
-   ctx.drawImage(img.coin,-11,-11,22,22);
+   ctx.drawImage(img.coinDrop,-11,-11,22,22);
  }else if(market){
    const size=p.type==='elite' ? .92 : 1;
    ctx.scale(size,size);

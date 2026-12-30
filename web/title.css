@@ -54,7 +54,7 @@
  border:1px solid #e6bd79;border-radius:2em;color:var(--paper);
  background:linear-gradient(#193a37ee,#091a1bee);box-shadow:0 2px 5px #0006,inset 0 0 0 2px #0a171b;
 }
-#wallet:before{width:1.25em;height:1.25em;filter:brightness(1.2)}
+#wallet:before{width:1.25em;height:1.25em}
 #record{
  font-size:clamp(11px,3cqw,15px);margin:1.35cqh calc(1cqw - var(--titleMenu)) 0 0;
  color:#fff1cf;text-shadow:0 1px 3px #000,0 0 6px #000;
