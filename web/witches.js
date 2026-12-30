@@ -264,6 +264,7 @@ function castCoil(n,damage,path){
  let from=g,to=sky?strongest(270*mod.area):nearest(g,245*mod.area);
  if(!to)return false;
  sfx('coil');
+ if(sky)heavyImpact(to);
  const steps=(sky?3:path==='speed'?n*2:n)+mod.count;
  for(let i=0;to&&i<steps;i++){
    const x=sky?to.x-53+53*i:from.x,y=sky?to.y-240:from.y;

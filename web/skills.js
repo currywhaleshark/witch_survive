@@ -274,7 +274,7 @@ function showGuide(){
 }
 function upgradeSkill(id){
  const g=game;
- if(id==='heal'){g.hp=Math.min(g.maxHP,g.hp+35);sfx('heal');return}
+ if(id==='heal'){healPlayer(35);sfx('heal');return}
  if(id==='coins'){bankCoins(8);sfx('coin');return}
  if(id.startsWith('ally-')){
    const p=g.team.find(p=>p.id===id.slice(5));

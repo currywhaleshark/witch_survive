@@ -66,6 +66,29 @@ Promise.all(['stock.webp','porta.webp','kalla.webp','ella.webp','kang.webp','her
  market?.ready();
 }).catch(err=>{$('dispatchLabel').textContent='로드 실패 · 새로고침';console.error(err)});
 soundtrack.init();
+const battleFX={healing:true,shake:true};
+try{
+ const prefs=JSON.parse(localStorage.getItem('nightMarketBattleFX'));
+ for(const key of Object.keys(battleFX))if(typeof prefs?.[key]==='boolean')battleFX[key]=prefs[key];
+}catch{}
+function syncBattleOptions(){
+ $('healingNumbers').setAttribute('aria-checked',battleFX.healing);
+ $('heavyShake').disabled=!!market?.reduceMotion;
+ $('heavyShake').setAttribute('aria-checked',battleFX.shake&&!market?.reduceMotion);
+}
+for(const [id,key] of [['healingNumbers','healing'],['heavyShake','shake']]){
+ $(id).onclick=()=>{
+   battleFX[key]=!battleFX[key];
+   if(game&&!battleFX[key]){
+     if(key==='healing')game.healing=null;
+     else game.shakeAt=-1;
+     draw();
+   }
+   syncBattleOptions();
+   try{localStorage.setItem('nightMarketBattleFX',JSON.stringify(battleFX))}catch{}
+ };
+}
+syncBattleOptions();
 $('resetSave').onclick=()=>{
  $('resetBattle').hidden=state!=='pause';
  $('resetError').hidden=true;
@@ -118,7 +141,7 @@ function switchTo(next){
 function xpNeeded(level){return Math.round(8+Math.min(1.8*level*level,6*level+.2*level*level))}
 function start(){
  wakeAudio();
- game={...initialEncounter(),...witchState(),...runBonuses(),t:0,x:0,y:0,immune:0,face:PI/2,aim:0,walk:0,fire:0,shot:0,shake:0,
+ game={...initialEncounter(),...witchState(),...runBonuses(),t:0,x:0,y:0,immune:0,face:PI/2,aim:0,walk:0,fire:0,shot:0,shakeAt:-1,healing:null,
    level:1,nextLevel:0,xp:0,need:xpNeeded(1),kills:0,spawn:.4,damageBySkill:new Map(),moveHint:!profile.dispatched,
    get evolutionBoxes(){return this.evolutionGains.length},
    doll:null,barrage:0,mobs:[],shots:[],stars:[],parts:[],guns:[],marks:[],effects:[]};
@@ -177,8 +200,7 @@ function refresh(){
  updateStatus(g);
  updateWeaponTimers(g);
  updateTeamTimers(g);
- const message=g.victory?(g.victory.collected?'':'보스 상자에 다가가세요 · ')+'정산까지 '+Math.ceil(g.victory.end-g.t)+'초':
-   g.toast>g.t?g.message:'';
+ const message=g.victory?(g.victory.collected?'':'보스 상자에 다가가세요 · ')+'정산까지 '+Math.ceil(g.victory.end-g.t)+'초':'';
  write('tip',message);
  $('tip').hidden=state!=='play'||!message;
  if(g.moveHint){
@@ -437,6 +459,14 @@ function hit(m,power,style=game.hero,source=weaponSource(game.hero)){
    game.stars.push({x:m.x,y:m.y,value:m.big?3:m.kind==="mob"?1:2,age:0});
  }else burst(m,'#ffe9b3',2);
 }
+// Only the main impact of a heavy cast can move the camera.
+function heavyImpact(point){
+ const g=game;
+ if(!battleFX.shake||market?.reduceMotion||g.t-g.shakeAt<1)return;
+ const y=point.y-g.y+H*HERO_Y;
+ if(Math.abs(point.x-g.x)>W/2||y<0||y>H)return;
+ g.shakeAt=g.t;
+}
 function artillery(count,damage,path,area=1,extra=0,source=weaponSource('artillery')){
  const g=game,focus=path==='crit',line=path==='area';
  const mark=focus?strongest(350):cluster(235);
@@ -447,6 +477,7 @@ function artillery(count,damage,path,area=1,extra=0,source=weaponSource('artille
    const a=i*2.4,r=i&&!focus?42:0;
    const x=line?g.x-W*.52+W*1.04*i/(n-1):mark.x+r*Math.cos(a);
    g.marks.push({x,y:mark.y+(line?0:r*Math.sin(a)),life:.38+i*.14,r:61*g.area*area,source,
+     heavy:focus&&i===0||line&&i===Math.floor(n/2),
      damage:damage*(focus?2.2:1),track:focus?mark:null});
  }
  return true;
@@ -462,7 +493,8 @@ function explode(p,r,damage,cue='boom'){
  const g=game;
  sfx(cue);
  for(const m of g.mobs)if(distance(p,m)<r+m.r)hit(m,damage,'gear',p.source);
- g.effects.push({x:p.x,y:p.y,r,life:.35});burst(p,'#ffab5c',23);g.shake=2.8;
+ g.effects.push({x:p.x,y:p.y,r,life:.35});burst(p,'#ffab5c',23);
+ if(p.heavy)heavyImpact(p);
 }
 function runDoll(g,dt){
  const p=g.doll;
@@ -549,7 +581,7 @@ function tick(dt){
    g.walk=g.velocity>1?g.walk+dt*12:0;g.face=heading;
    if(g.moveHint&&g.walk){g.moveHint=false;$('moveHint').hidden=true}
  }else g.walk=g.velocity=g.turn=0;
- g.spawn-=dt;g.fire-=dt;g.shot-=dt;g.immune-=dt;g.shake=Math.max(0,g.shake-dt*32);
+ g.spawn-=dt;g.fire-=dt;g.shot-=dt;g.immune-=dt;
  if(!g.victory)combatStep(g,dt);
  else if(g.firearm)trackFirearm(g,null,dt);
  if(state!=='play')return;
@@ -679,13 +711,28 @@ function star(s,t){
  }
  ctx.closePath();ctx.fill();circle(0,0,2,'#fff');ctx.restore();
 }
+const HEAL_TIME=.85;
+function drawHealing(g,x,y){
+ const age=g.t-g.healing.start;
+ const rise=market?.reduceMotion?0:18*(1-(1-age/HEAL_TIME)**2);
+ const label='+'+Math.max(.1,Math.round(g.healing.amount*10)/10);
+ ctx.save();
+ ctx.translate(x,y-78-rise);
+ ctx.globalAlpha=Math.min(1,(HEAL_TIME-age)/.26);
+ ctx.font='900 22px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+ ctx.lineWidth=5;ctx.strokeStyle='#06251a';ctx.fillStyle='#80ff94';
+ ctx.strokeText(label,0,0);ctx.fillText(label,0,0);
+ ctx.restore();
+}
 function draw(){
  const g=game;if(!g||ctx.isContextLost?.())return;
  market?.updateLayout(g,W,H);
  const cx=W/2,cy=H*HERO_Y;
- const shake=market?.reduceMotion?0:g.shake*.5;
- const ox=cx-g.x+Math.sin(g.t*131)*shake;
- const oy=cy-g.y+Math.cos(g.t*177)*shake;
+ if(g.healing&&g.t-g.healing.start>=HEAL_TIME)g.healing=null;
+ const age=g.t-g.shakeAt;
+ const shake=age>=0&&age<.15?2.2*(1-age/.15)**2:0;
+ const ox=cx-g.x+Math.sin(age*67)*shake*.65;
+ const oy=cy-g.y+Math.cos(age*83)*shake;
  // The fallback tile may itself be blank during a GPU reset. Never rely on
  // drawImage to clear last frame's projectiles, even at fractional desktop DPI.
  ctx.resetTransform();
@@ -777,6 +824,7 @@ function draw(){
  vignette.addColorStop(0,'#07122200');
  vignette.addColorStop(1,pain>0?'rgba(205,42,57,'+(.25+.55*pain)+')':market?.active?'#03091666':'#03091699');
  ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
+ if(g.healing)drawHealing(g,g.x+ox,g.y+oy);
  drawChestArrows(g);
  if(stick){
    const box=field.getBoundingClientRect(),unit=W/box.width,x=(stick.x-box.left)*unit,y=(stick.y-box.top)*unit;

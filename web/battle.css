@@ -274,6 +274,27 @@
 .muted .soundRow input{--fill:#887156}
 .muted .soundGlyph{filter:grayscale(.85)}
 .muted .soundRow output{color:#73583b}
+.battleOptions{
+ display:flex;margin-top:clamp(6px,1.1cqh,12px);padding:4px 1.8cqw;
+}
+.battleOptions button{
+ display:flex;align-items:center;justify-content:center;gap:1.6cqw;flex:1;
+ background:none;border:none;padding:0;min-height:44px;color:var(--ink);
+ font:700 clamp(13px,3.9cqw,19px)/1.2 var(--serif);
+}
+.battleOptions button+button{border-left:1px solid var(--rule)}
+.battleOptions button:after{
+ content:"";box-sizing:border-box;width:2.35em;height:1.34em;border-radius:2em;
+ background:radial-gradient(circle at .65em 50%,#fff8da .33em,#dfb567 .46em,transparent .5em),#826950;
+ box-shadow:inset 0 0 0 1px #492e1e80,inset 0 2px 3px #2a120e50;
+}
+.battleOptions button[aria-checked=true]:after{
+ background:radial-gradient(circle at calc(100% - .65em) 50%,#fff8da .33em,#dfb567 .46em,transparent .5em),#156255;
+}
+.battleOptions button:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+.battleOptions button:disabled{opacity:.72}
+#heavyShake small{display:none}
+#heavyShake:disabled small{display:block;font:600 .77em/1.3 sans-serif;margin-top:2px}
 .settingsActions button{flex:1;max-width:none;margin:0;min-height:46px}
 .settingsActions .primary,#confirmReset{
  height:clamp(46px,6.4cqh,62px);border-radius:3px;
@@ -343,6 +364,17 @@
  .paused #summary:not(:empty)+#options{margin:5px 0 0}
  .paused #options .primary{font-size:16px;letter-spacing:0}
  .paused #options .primary:before,.paused #options .primary:after{display:none}
+}
+@media(max-height:510px) and (min-width:460px){
+ #settingsPanel{width:min(95vw,600px)}
+ #settingsPanel form{
+  display:grid;grid-template-columns:minmax(0,2fr) minmax(140px,1fr);gap:6px;
+ }
+ #settingsTitle,#graphicsNotice,#audioNotice{grid-column:1/-1;margin:0}
+ #settingsPanel .battleOptions{flex-direction:column;margin:0;padding:3px 2cqw}
+ .battleOptions button{justify-content:space-between;font-size:13px}
+ .battleOptions button+button{border-left:none;border-top:1px solid var(--rule)}
+ #settingsPanel .settingsActions,#settingsPanel #resetSave{margin:0}
 }
 
 /* Evolution guide. */

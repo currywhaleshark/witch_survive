@@ -324,11 +324,22 @@ function applyStatus(g,key,duration){
  if(key==='immune')g.immune=duration;
  else g[key+'Until']=g.t+duration;
 }
+function healPlayer(amount){
+ const g=game,gain=Math.min(amount,g.maxHP-g.hp);
+ if(gain<=0)return false;
+ g.hp+=gain;
+ if(battleFX.healing){
+   const last=g.healing;
+   if(last&&g.t-last.start<.24)last.amount+=gain;
+   else g.healing={amount:gain,start:g.t};
+ }
+ return true;
+}
 function hurt(amount,source=game){
  const g=game;if(g.immune>0)return;
  g.hurtAt=g.t;market?.cue(g,'hurt',source);
  const previous=g.hp;
- g.hp=Math.max(0,g.hp-amount*g.district.damage*(1-g.guard));applyStatus(g,'immune',1.15);g.shake=4;sfx('hurt');
+ g.hp=Math.max(0,g.hp-amount*g.district.damage*(1-g.guard));applyStatus(g,'immune',1.15);sfx('hurt');
  if(g.hp>0&&previous>g.maxHP*.3&&g.hp<=g.maxHP*.3)soundtrack.partner('hp');
  for(const o of g.mobs){
    if(o.kind==='boss'||o.wind>0||o.dash>0||o.formation||distance(g,o)>64)continue;
@@ -461,9 +472,7 @@ function pickups(dt=1/60){
    if(p.type==='elite'||p.type==='royal'){openBox(p);return false}
    const heal=p.type==='heart';
    if(heal){
-     if(g.hp>=g.maxHP)return true;
-     const gain=Math.min(g.maxHP-g.hp,30);
-     g.hp+=gain;g.message='♥ +'+Math.ceil(gain);g.toast=g.t+1.6;
+     if(!healPlayer(30))return true;
    }else{
      applyStatus(g,'magnet',6);
      for(const s of g.stars)s.pull=true;
@@ -538,7 +547,7 @@ function support(dt){
      for(const m of g.mobs)if(m.stitches>0){
        g.threads.push({x:m.x,y:m.y,life:.24});hit(m,m.stitches*3,g.hero,'link:thread');m.stitches=0;count++;
      }
-     if(count){sfx('stitch');g.hp=Math.min(g.maxHP,g.hp+Math.min(2,count))}
+     if(count){sfx('stitch');healPlayer(Math.min(2,count))}
    }
  }
  for(const f of g.fields){

@@ -90,6 +90,7 @@ function comboImpact(c,i){
  const from=points[mirrorPath[i]],to=points[mirrorPath[i+1]];
  const cue={lens:'sun',dust:'powder',panes:'shatter',mirrors:'needle',seam:'vine',kegs:'detonate'};
  sfx(cue[key]);
+ if(i===0&&(key==='lens'||key==='dust'||key==='kegs'))heavyImpact(p);
  if(!market?.reduceMotion)burst(key==='mirrors'?to:p,key==='panes'?'#aff7ff':'#ffda91',12);
  for(const m of game.mobs){
    if(m.hp<=0)continue;

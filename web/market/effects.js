@@ -31,6 +31,7 @@ export function showDamage(g,target,amount,crit){
 // Pick an open position just once. All numbers then rise at the same speed.
 const positions=[[0,0],[-1,0],[1,0],[0,-1],[-1,-1],[1,-1],[0,1],[-1,1],[1,1]];
 function obscuresAction(g,x,y,half,avoid){
+  if(g.healing&&Math.abs(x-g.x)<34+half&&y>g.y-122&&y<g.y-55)return true;
   if(Math.abs(x-g.x)<28+half&&y>g.y-74&&y<g.y+54)return true;
   return avoid?.some(p=>Math.abs(p.x-x)<half+54&&Math.abs(p.y-y)<62);
 }
