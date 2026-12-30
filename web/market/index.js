@@ -4,12 +4,14 @@ import * as layout from './layout.mjs';
 import * as effects from './effects.js';
 import * as alchemy from './alchemy.js';
 import * as hostile from './hostile.js';
+import {setVFX,fx,fxBurst} from './vfx.js';
 import {spellFloor} from './ground.js';
 import { paintRoad,flatStreet } from './flat.js';
 import { chestArt } from './treasure.js';
 import { drawFirearm,drawDoll,drawBarrels,releaseModelTile } from './models.js';
 
 const view=window.nightMarket={
+  setVFX,fx,fxBurst,
   ...magic,...layout,...effects,...alchemy,...hostile,spellFloor,paintRoad,flatStreet,chestArt,drawFirearm,drawDoll,drawBarrels,active:false,ready,set3D,
   reduceMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,
   render(...args){

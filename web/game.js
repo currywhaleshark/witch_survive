@@ -4,7 +4,7 @@ const market=window.nightMarket;
 const field=$('field'), ctx=field.getContext('2d',{alpha:!!market});
 const PI=Math.PI, TAU=PI*2, rand=Math.random, hypot=Math.hypot;
 const HERO_SCALE=.82,HERO_Y=.46;
-const XP_PERCENT=92;
+const XP_PERCENT=85;
 const angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
 const distance=(a,b)=>hypot(a.x-b.x,a.y-b.y);
 // Capsule collision for combo lines and fast projectiles between simulation steps.
@@ -47,7 +47,7 @@ function load(src){
  return new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(Error(src));im.src=src});
 }
 const variants=Object.values(VARIANTS).flat();
-const districtSheets=['scenery.webp',...Object.values(localFoes).map(v=>v.sheet)];
+const districtSheets=['scenery.webp','ordnance.webp','arcana.webp',...Object.values(localFoes).map(v=>v.sheet)];
 const meleeSheets=['toolwalk.webp','toolhit.webp','toolmove.webp','strides.webp','snipmove.webp'];
 readProfile();
 // Preload the pause and result illustrations without blocking play.
@@ -57,6 +57,7 @@ for(const src of ['districts.webp','seal.webp','overtime.webp']){
  $('frame').style.setProperty('--'+name,'url("'+img[name].src+'")');
 }
 Promise.all([...meleeSheets,...districtSheets,'stock.webp','porta.webp','kalla.webp','ella.webp','kang.webp','hero.webp','jieun.webp','minji.webp','minjicut.webp','cutting.png','sujin.webp','abilities.webp','survival.png','starters.png','evolutions.webp','passives.webp','repair.webp','engravings.webp',...Object.values(witches).map(w=>w.art),...pairSkills.map(s=>s.icon),...variants.map(v=>v.sheet),'mob.webp','hound.webp','chalk.webp','vendor.webp','fuse.webp',...bosses.map(b=>b.sheet),'coin.png','mare.webp','stamp.webp','portraits.webp','mechanics.webp','turret.webp','firearm.png','automation.png','street.jpg'].map(load)).then(()=>{
+ market?.setVFX(img.ordnance,img.arcana);
  for(const v of [...variants,...Object.values(localFoes)])v.image=img[v.sheet.split('.')[0]];
  for(const b of bosses)b.image=img[b.sheet.split('.')[0]];
  document.documentElement.style.setProperty('--coin','url("'+img.coin.src+'")');
@@ -196,17 +197,24 @@ function updateStatus(g){
  if(bar.hidden!==empty)bar.hidden=empty;
 }
 function updateBossBar(g,write){
- const b=g.boss,next=g.bossWarning,bar=$('bossBar');
+ const b=g.boss,next=g.bossWarning||g.horde,bar=$('bossBar');
  if(!b&&!next){if(!bar.hidden)bar.hidden=true;return}
  bar.hidden=false;
  $('bossWarning').hidden=!next;
  const vitals=$('bossVitals');
  vitals.hidden=!b;
  if(next){
-   const left=next.at-g.t;
-   write('bossAlert',next===g.bosses[g.bosses.length-1]?'최종 보스 출현 임박':'보스 출현 임박');
+   const left=next.at-g.t,horde=next===g.horde;
+   const warning=$('bossWarning'),timer=$('bossCountdown');
+   const side=horde?(next.side<0?'left':'right'):'';
+   if(warning.dataset.side!==side){
+     warning.dataset.side=side;
+     write('hordeSide',horde?(next.side<0?'왼쪽':'오른쪽'):'');
+     timer.setAttribute('aria-label',horde?'무리 출현까지 남은 초':'보스 출현까지 남은 초');
+   }
+   write('bossAlert',horde?'적이 몰려옵니다':next===g.bosses[g.bosses.length-1]?'최종 보스 출현 임박':'보스 출현 임박');
    write('bossCountdown',String(Math.max(1,Math.ceil(left))));
-   $('bossCountdown').style.setProperty('--left',Math.round(360*left/BOSS_WARNING)+'deg');
+   timer.style.setProperty('--left',Math.round(360*left/(horde?HORDE_WARNING:BOSS_WARNING))+'deg');
    return;
  }
  const {spec}=b,art=bossArt(g,b),portrait=$('bossPortrait');
@@ -885,7 +893,7 @@ function drawAllyFloor(g,alpha){
  for(const cast of g.comboCasts)drawCombo(cast);
  if(!g.victory)market?.magic(ctx,g,market.reduceMotion);
  if(!g.victory&&g.casts.length)drawStarters(g);
- if(g.flasks.length)market?.flaskGround(ctx,g);
+ if(g.flasks.length)market?.flaskGround(ctx,g,market.reduceMotion);
  ctx.restore();
 }
 function draw(){
@@ -943,9 +951,9 @@ function draw(){
    ctx.save();
    const strength=dangerNear?.72:1;
    ctx.globalAlpha=strength*ally;
-   market.projectiles(ctx,g);
+   market.projectiles(ctx,g,market.reduceMotion);
    ctx.globalAlpha=strength;
-   market.foreground(ctx,g,ally);
+   market.foreground(ctx,g,ally,market.reduceMotion);
    ctx.restore();
    if(battleFX.damage)market.drawDamage(ctx,g,market.reduceMotion,ox,oy,W,dangerNear);
    market.drawWindups(ctx,g,market.reduceMotion);

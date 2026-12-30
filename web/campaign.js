@@ -3,13 +3,13 @@
 const districts=[
  {name:'분소 앞 야시장',hp:1,damage:1,rate:1,min:0,coins:0,tint:'#ffce88',
   brief:'{이름} 학생, 빨간 원부터 피하세요. 정예가 떨어뜨린 상자는 어디 안 갑니다.'},
- {name:'굴다리 시장',hp:1.18,damage:1.10,rate:1.08,min:1,coins:35,tint:'#88e7b8',local:'cart',squad:['caller','chalk'],
+ {name:'굴다리 시장',hp:1.22,damage:1.12,rate:1.10,min:1,coins:35,tint:'#88e7b8',local:'cart',squad:['caller','chalk'],
   brief:'손수레가 혼자 달린다고요? …네, 또 그 녀석이네요. 옆으로 피하고 보안등도 조심하세요.'},
- {name:'방파제 어시장',hp:1.42,damage:1.22,rate:1.16,min:1,coins:65,tint:'#7ec9ff',local:'gull',squad:['buoy','caller','vendor'],
+ {name:'방파제 어시장',hp:1.50,damage:1.26,rate:1.20,min:1,coins:65,tint:'#7ec9ff',local:'gull',squad:['buoy','caller','vendor'],
   brief:'갈매기가 내려꽂히면 옆으로 빠지세요. 아, 저 빨간 부표요? 거북이에요. 사방으로 쏩니다.'},
- {name:'공단 밤거리',hp:1.72,damage:1.36,rate:1.24,min:2,coins:100,tint:'#ff9558',local:'slag',squad:['welder','fuse','buoy','chalk'],
+ {name:'공단 밤거리',hp:1.86,damage:1.42,rate:1.30,min:2,coins:100,tint:'#ff9558',local:'slag',squad:['welder','fuse','buoy','chalk'],
   brief:'쇳물 슬라임이 지나간 자리는 밟지 마세요. 용접공이 불을 켜면 바로 움직이시고요.'},
- {name:'시계탑 광장',hp:2.1,damage:1.52,rate:1.32,min:2,coins:150,tint:'#c69aff',local:'winder',squad:['warper','welder','caller','buoy','fuse'],
+ {name:'시계탑 광장',hp:2.32,damage:1.62,rate:1.40,min:2,coins:150,tint:'#c69aff',local:'winder',squad:['warper','welder','caller','buoy','fuse'],
   brief:'감개 벌레가 붙으면 발이 느려져요. 시간 왜곡사도 조심하시고요. …{이름} 학생, 꼭 돌아오세요.'}
 ];
 const gearLimit=5,gearCost=60,pieceCost=40;

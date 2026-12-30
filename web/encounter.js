@@ -6,10 +6,10 @@ const STEAM={delay:1.6,blast:55,duration:7.7,radius:48};
 const ENEMY_MINE={radius:48,air:.9,burn:2.7};
 // Base damage before district and guard modifiers. Shots and mines share ranged damage.
 const ENEMY_DAMAGE={
- regular:{contact:9,rush:19,ranged:13},
- elite:{contact:18,rush:22,ranged:16},
- boss:{contact:30,rush:30,ranged:17},
- heavy:16,breach:20,steam:14,bleed:1.75
+ regular:{contact:10,rush:21,ranged:14},
+ elite:{contact:20,rush:25,ranged:18},
+ boss:{contact:33,rush:34,ranged:19},
+ heavy:18,breach:22,steam:16,bleed:2
 };
 function enemyAttack(m){return ENEMY_DAMAGE[m.kind]??ENEMY_DAMAGE.regular}
 const HOUND_TIMES=[38,76,110,136,149,170,191,206,222,235];
@@ -21,11 +21,14 @@ for(let act=1;act<4;act++){
 const HOUND_SPEED=480, RING_RADIUS=183;
 // Leave room for scheduled formations even when the street is crowded.
 const CROWD_LIMIT=156;
+// Place the warning and arrival between hunts, intercepts and closing rings.
+const HORDE_WARNING=3;
+const HORDE_TIMES=[126,397,500,690,795,996,1100];
 // First appearance, initial and final intervals. The first enemy gets time on its own.
 const SPECIALS={
- chalk:{start:60,initial:14,final:3},
- vendor:{start:120,initial:16,final:4},
- fuse:{start:180,initial:17,final:5}
+ chalk:{start:60,initial:13,final:2.7},
+ vendor:{start:120,initial:14,final:3.6},
+ fuse:{start:180,initial:15,final:4.5}
 };
 // Local creatures replace ordinary bodies. Specialists occupy patrol slots.
 // Both use the existing contact, telegraph, projectile and drop rules.
@@ -60,19 +63,20 @@ const ELITES=[
  {name:'금고 파수꾼',art:VARIANTS.vendor[1],attacks:['counter','fuse']}
 ];
 // Each five-minute act has two hunts before its boss. HP is independent of street armor.
-const ELITE_WAVES=[125,255,430,680,1000,1300,1660,2100].map((hp,i)=>({
+const ELITE_WAVES=[145,295,500,800,1180,1540,1980,2520].map((hp,i)=>({
  at:Math.floor(i/2)*300+(i%2?188:80),hp,spec:ELITES[i%2]
 }));
 function ramp(t,start,end){return Math.max(0,Math.min(1,(t-start)/(end-start)))}
 function enemyHealth(base,variant,t){
  // Scale the extra armor only. A ring, breach or large body keeps its own base.
  const armor=variant?variant.hp*(1+(variant.tier===2?5:3)*ramp(t,240,1080)):0;
- return Math.round((base+armor)*1.1*(1+.72*ramp(t,300,1140)));
+ // A fresh witch can still one-shot an opening shell in the market.
+ return Math.max(2,Math.round((base+armor)*1.25*(1+.8*ramp(t,300,1140))));
 }
 function streetRate(t,stage){
  const rate=[2.1,3.2,4.2,5.2][stage]??(5.1+.8*(stage%5)+.55*Math.floor(stage/5));
  const surge=t%60>47?1.4:0;
- return (rate+surge)*(1+.12*ramp(t,45,240)+.62*ramp(t,300,1080));
+ return (rate+surge)*(1.10+.15*ramp(t,45,240)+.78*ramp(t,300,1080));
 }
 const stages=['야시장 입구','분필 망령','고장 난 자판기','과부하 배전함'];
 const friends={
@@ -171,6 +175,7 @@ function initialEncounter(){
  return {stage:0,team:[],speaker:0,nextHpLine:0,nextComment:0,drops:[],fields:[],cans:[],bombs:[],threads:[],rings:[],nextBreach:15,
   comboSkill:null,comboNext:0,comboPeriod:0,comboCasts:[],
   velocity:0,turn:0,houndIndex:0,ringIndex:0,eliteIndex:0,elite:null,encirclement:null,
+  hordeIndex:0,horde:null,
   special:Object.fromEntries(Object.entries(SPECIALS).map(([kind,s])=>[kind,s.start])),
   shares:{},localCount:0,patrolSeen:false,nextMagnet:23,nextHeart:42+rand()*15,banner:0,toast:0,restUntil:0,shellReady:0};
 }
@@ -268,6 +273,30 @@ function spawnElite(wave){
  Object.assign(m,{spec:wave.spec,hp,max:hp,cool:1.6});
  announce('정예 · '+m.spec.name);sfx('elite');soundtrack.partner('strong');
 }
+function hordeWave(g){
+ while(g.hordeIndex<HORDE_TIMES.length&&g.t>=HORDE_TIMES[g.hordeIndex]-HORDE_WARNING){
+   const at=HORDE_TIMES[g.hordeIndex++];
+   if(g.t>=at||g.encirclement||g.bossWarning)continue;
+   g.horde={at,side:rand()<.5?-1:1,count:24+8*Math.floor(at/300)};
+   sfx('warn');
+ }
+ const wave=g.horde;
+ if(!wave)return;
+ if(g.encirclement||g.bossWarning){g.horde=null;return}
+ if(g.t<wave.at)return;
+ g.horde=null;
+ // Stagger eight enemies per column outside the announced edge. Once in
+ // the world, the pack follows normal pursuit, stall collisions and loot.
+ const count=Math.min(wave.count,CROWD_LIMIT-g.mobs.length);
+ for(let i=0;i<count;i++){
+   const column=Math.floor(i/8);
+   const dx=wave.side*(W/2+65+column*33+rand()*9);
+   const dy=(i%8-3.5)*42+(column%2?10:-10)+rand()*10-5;
+   const m=spawn(Math.atan2(dy,dx),hypot(dx,dy));
+   m.speed+=42;
+ }
+ if(count>0)sfx('wave');
+}
 function scheduledWaves(){
  const g=game;
  if(g.encirclement&&g.t>=g.encirclement.end)g.encirclement=null;
@@ -285,6 +314,7 @@ function scheduledWaves(){
    const wave=ELITE_WAVES[g.eliteIndex++];
    if(g.t-wave.at<.5&&!g.elite&&!g.encirclement)spawnElite(wave);
  }
+ hordeWave(g);
 }
 function waves(dt){
  const g=game,stage=Math.floor(g.t/60);
@@ -334,10 +364,11 @@ function waves(dt){
  }
  if(g.spawn<=0){
    // Retain fractional frames at high rates. Never bank spawns during a ring.
-   if(g.boss)g.spawn=1/((1.8+g.cleared*.35)*g.district.rate);
+   if(g.boss)g.spawn+=1/((2.1+g.cleared*.4)*g.district.rate);
    else if(g.t<g.restUntil)g.spawn=1;
    else g.spawn+=1/(streetRate(g.t,stage)*g.district.rate);
-   if(!g.encirclement&&g.mobs.length<CROWD_LIMIT)edgeSpawn('mob');
+   // Leave slots for the announced pack without raising the crowd limit.
+   if(!g.encirclement&&g.mobs.length<CROWD_LIMIT-(g.horde?.count||0))edgeSpawn('mob');
  }
 }
 function applyStatus(g,key,duration){
@@ -470,7 +501,11 @@ function hazards(dt){
    if(p.mode)advanceBossShot(g,p,dt);
    else{p.x+=Math.cos(p.a)*p.speed*dt;p.y+=Math.sin(p.a)*p.speed*dt}
    if(p.life<=0)continue;
-   if(distance(g,p)<15){if(hurt(p.damage,p)&&p.chill)applyStatus(g,'slow',.65);p.life=0}
+   if(distance(g,p)<15){
+     if(hurt(p.damage,p)&&p.chill)applyStatus(g,'slow',.65);
+     market?.cue(g,'clash',p,p.chill||p.mode==='bounce'?'shatter':p.mode==='seek'?'cut':'blast');
+     p.life=0;
+   }
  }
  for(const p of g.bombs){
    const airborne=p.life>=ENEMY_MINE.burn;

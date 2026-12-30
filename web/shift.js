@@ -261,10 +261,10 @@ function drawChestArrows(g){
 }
 const BOSS_WARNING=5,BOSS_ENTRANCE=1.5;
 const bosses=[
- {at:240,name:'환불 불가',sheet:'boss.webp',glow:'#ff4156',hp:1500,size:157,attacks:['can','rush']},
- {at:540,name:'수문지기',sheet:'sluice.webp',glow:'#47d8ff',hp:3600,size:151,attacks:['flood','rush','tide']},
- {at:840,name:'과열 보일러',sheet:'boiler.webp',glow:'#ff6824',hp:6100,size:165,attacks:['fire','rush','steam'],trail:true},
- {at:1140,name:'중앙 환전금고',sheet:'vault.webp',glow:'#ffbc32',hp:10600,size:175,attacks:['gold','vault','rush','goldRing']}
+ {at:240,name:'환불 불가',sheet:'boss.webp',glow:'#ff4156',hp:1650,size:157,attacks:['can','rush']},
+ {at:540,name:'수문지기',sheet:'sluice.webp',glow:'#47d8ff',hp:4050,size:151,attacks:['flood','rush','tide']},
+ {at:840,name:'과열 보일러',sheet:'boiler.webp',glow:'#ff6824',hp:6950,size:165,attacks:['fire','rush','steam'],trail:true},
+ {at:1140,name:'중앙 환전금고',sheet:'vault.webp',glow:'#ffbc32',hp:12200,size:175,attacks:['gold','vault','rush','goldRing']}
 ];
 // Keep the four hunt times and base HP independent of the local boss mechanics.
 const districtBosses=[bosses,...[
@@ -320,7 +320,7 @@ function bossEntryAngle(g,spec,r){
 }
 function startBoss(spec){
  const g=game;
- g.bossWarning=null;
+ g.bossWarning=g.horde=null;
  g.elite=g.breach=g.vent=g.encirclement=null;g.bombs=[];g.cans=[];
  g.mobs=g.mobs.filter(m=>m.kind==='mob'&&!m.formation).slice(0,12);
  const radius=Math.min(215,H*.25);

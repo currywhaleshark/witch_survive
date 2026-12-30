@@ -161,6 +161,8 @@ function comboSeal(p,r,color){
 function comboPulse(p,r,age,color){
  if(age<0||age>.5)return;
  const t=age*2;
+ const effect=color==='#a7ff74'?'bloom':color==='#81eaff'?'shatter':'blast';
+ market?.fxBurst(ctx,effect,p.x,p.y,r,t,market.reduceMotion);
  ctx.save();ctx.globalAlpha*=1-t;
  const size=r*(market?.reduceMotion?1:.4+.6*(1-(1-t)**3));
  const light=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,size);
@@ -184,6 +186,8 @@ function comboPane(p,mirror){
 }
 function comboVines(p,r,t){
  ctx.save();ctx.translate(p.x,p.y);
+ const d=r*2*Math.min(1,t*4);
+ market?.fx(ctx,'vines',0,0,d,d,.21,.95);
  for(let i=0;i<7;i++){
    ctx.rotate(TAU/7);
    ctx.beginPath();ctx.moveTo(0,0);
@@ -209,10 +213,10 @@ function drawCombo(c){
      ctx.beginPath();ctx.ellipse(c.x,y,42,13,0,0,TAU);ctx.fillStyle='#91e6ffee';ctx.fill();
      ctx.strokeStyle='#ffe0a6';ctx.lineWidth=3;ctx.stroke();
    }else{
-     for(let i=0;i<36;i++){
-       const d=Math.sqrt((i+1)/36)*r*.92,a=2.4*i+(still?0:t*.15);
+     for(let i=0;i<17;i++){
+       const d=Math.sqrt((i+1)/17)*r*.84,a=2.4*i+(still?0:t*.15);
        const x=c.x+d*Math.cos(a),y=c.y+d*Math.sin(a);
-       circle(x,y,14+i%13,'#b8e77324');circle(x,y,1+i%3,'#f7ff96cc');
+       market?.fx(ctx,'smoke',x,y,63,50,a,.26);circle(x,y,1+i%3,'#f7ff96cc');
      }
      if(age>-.12&&age<.08)segment(game.x,game.y-14,c.x,c.y,'#ffcb76',4);
    }
@@ -225,6 +229,7 @@ function drawCombo(c){
      if(elapsed>.4)continue;
      ctx.save();ctx.globalAlpha*=Math.max(0,1-elapsed/.4);
      segment(from.x,from.y-17,to.x,to.y-17,'#fe85d454',r*2);
+     market?.fx(ctx,'needle',to.x,to.y-17,distance(from,to)*1.23,57,a,.82);
      for(let j=-2;j<=2;j++){
        const x=-Math.sin(a)*j*9,y=Math.cos(a)*j*9-17;
        segment(from.x+x,from.y+y,to.x+x,to.y+y,j?'#ffb3db':'#fff9e4',j?1.6:4);

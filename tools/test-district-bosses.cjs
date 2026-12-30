@@ -65,7 +65,7 @@ const {pathToFileURL}=require('node:url');
        g.x=first.end?(first.x+first.end.x)/2:first.x+(first.r+first.inner)/2;
        g.y=first.end?(first.y+first.end.y)/2:first.y;
        hazards(1/60);
-       check(Math.abs(g.maxHP-g.hp-17*g.district.damage)<.001,'impact '+s.name+' damage '+(g.maxHP-g.hp));
+       check(Math.abs(g.maxHP-g.hp-ENEMY_DAMAGE.boss.ranged*g.district.damage)<.001,'impact '+s.name+' damage '+(g.maxHP-g.hp));
        const hp=g.hp;g.immune=0;hazards(1/60);
        check(hp===g.hp,'repeated impact');
        if(b.attack==='crosswalk'){

@@ -168,6 +168,7 @@ function starterLine(x,y,tx,ty,color,width){
  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx,ty);ctx.stroke();
 }
 function drawTool(p,t){
+ market?.fxBurst(ctx,'blast',p.r*.84,0,p.r*.32,t,market.reduceMotion);
  const grind=p.path==='haste',saw=p.path==='power';
  const r=p.r;
  ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r,-p.half,p.half);ctx.closePath();
@@ -176,6 +177,7 @@ function drawTool(p,t){
  ctx.strokeStyle='#ffbf5cad';ctx.lineWidth=2;ctx.stroke();
  if(grind){
    ctx.save();ctx.rotate(t*1.7);
+   market?.fx(ctx,'fire',0,0,r*1.88,r*1.88,t*2.8,.63);
    for(let i=0;i<4;i++){
      ctx.rotate(PI/2);
      ctx.beginPath();ctx.arc(0,0,r*.88,0,1.02);
@@ -183,6 +185,7 @@ function drawTool(p,t){
    }
    ctx.restore();
  }else if(saw){
+   market?.fx(ctx,'slash',r*.7,0,r*.76,r*.73,0,.93);
    for(const side of [-1,1]){
      const y=side*(6+5*t);
      starterLine(r*.48,y,r*.96,y*.6,'#ff6c3999',3);
@@ -205,8 +208,8 @@ function drawTool(p,t){
 function drawFocus(p){
  if(!p.path){
    const tail=18+Math.min(22,p.age*150);
-   for(const [w,c] of [[15,'#388aff55'],[8,'#45cbff'],[3,'#ecffff']])starterLine(-tail,0,0,0,c,w);
-   circle(0,0,10,'#1b9aff77','#9ffffe',1.5);circle(0,0,5,'#fff');
+   if(market)market.fx(ctx,'ice',0,0,tail+19,42);
+   else circle(0,0,10,'#1b9aff77','#9ffffe',1.5);
    return;
  }
  const spectrum=['#fd6395','#ffc35f','#80ffac','#62e9ff','#ac8eff'];
@@ -217,6 +220,7 @@ function drawFocus(p){
    starterLine(0,0,p.r,0,color+'37',w*2.4);
    starterLine(0,0,p.r,0,color+'ad',w);
    starterLine(0,0,p.r,0,'#fff8de',w*.32);
+   market?.fx(ctx,'bolt',p.r,0,p.r*1.21,w*3.4,0,.85);
    circle(p.r,0,w/2,'#fffde0');ctx.restore();
  });
 }
@@ -227,6 +231,7 @@ function drawRend(p){
  circle(0,0,r,'#ff70941c','#ffadbe9e',1.3);
  if(p.last!==undefined){
    const w=(1-phase)*5+1;
+   market?.fxBurst(ctx,'cut',0,0,r,phase,market.reduceMotion);
    starterLine(-r,0,r,0,'#ff38698f',w*2.5);
    starterLine(-r,0,r,0,'#fff1d5',w);
  }
@@ -248,10 +253,11 @@ function drawTea(p,t){
  if(p.path==='pull'){
    if(p.exploded){
      const f=(p.age-p.boom)/.38;
+     market?.fxBurst(ctx,'blast',0,0,p.r,f,market.reduceMotion);
      circle(0,0,p.r*(.35+f*.65),'#ffa92e50','#ffe6a8',3);
-     for(let i=0;i<12;i++){
-       const a=i*TAU/12;
-       circle(Math.cos(a)*p.r*f,Math.sin(a)*p.r*f,13+f*8,'#fff6d560');
+     for(let i=0;i<6;i++){
+       const a=i*TAU/6;
+       market?.fx(ctx,'smoke',Math.cos(a)*p.r*f,Math.sin(a)*p.r*f,32+30*f,32+30*f,a,.62);
      }
    }else{
      const f=Math.min(1,p.age/p.flight);
@@ -271,7 +277,7 @@ function drawTea(p,t){
  for(let i=0;i<17;i++){
    const a=p.half*(i/8-1),r=d*(.68+.25*Math.sin(i*3.6)+t*.12);
    const x=Math.cos(a)*r,y=Math.sin(a)*r;
-   if(pressure||i%3===0)circle(x,y,9+t*10,'#fff8db42');
+   if(i%2===0)market?.fx(ctx,'smoke',x,y,29+t*23,25+t*27,a,pressure?.72:.46);
    starterLine(x*.52,y*.52,x,y,pressure?'#fffbd6b3':'#ffb53db0',i%2?1.6:3.5);
    circle(x,y,2+i%3,'#fff3b3');
  }

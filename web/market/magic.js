@@ -1,3 +1,4 @@
+import {fx,fxBurst} from './vfx.js';
 // The transparent upper canvas keeps the existing hit markers, enemy tells and
 // sprite animation in the same coordinate system as the Three.js street.
 const TAU=Math.PI*2;
@@ -100,15 +101,8 @@ export function glint(c,x,y,r,a){
   c.lineTo(-.74*r,0);c.lineTo(-.13*r,-.14*r);c.closePath();c.fill();c.restore();
 }
 function crystal(c,x,y,a,r){
-  c.save();c.translate(x,y);c.rotate(a);
-  glow(c,0,0,28,'#23affe',.77,.72);
-  for(const [color,u,v] of [['#5589ff',-r*.38,5],['#b8ffff',-r*.42,-5]]){
-    c.beginPath();c.moveTo(-r,0);c.lineTo(u,v);c.lineTo(r,0);
-    c.fillStyle=color;c.fill();
-    c.lineWidth=.8;c.strokeStyle='#cdffff';c.stroke();
-  }
-  c.beginPath();c.moveTo(-r,-.6);c.lineTo(r,0);c.lineTo(-.41*r,2.7);c.closePath();
-  c.fillStyle='white';c.fill();c.restore();
+  glow(c,x,y,r*1.7,'#46dfff',.6);
+  fx(c,'ice',x,y,r*3.4,r*2.56,a);
 }
 
 export function stroke(c,x,y,u,v,color,width){
@@ -126,6 +120,7 @@ export function leaf(c,x,y,a,size,color){
 
 function scissors(c,b){
   c.save();c.translate(b.x,b.y);c.rotate(b.time*18);
+  fx(c,'cut',0,0,49,45,b.time*2,.7);
   glow(c,0,0,23,'#ff4aaf',.56);
   for(const sign of [-1,1]){
     c.save();c.rotate(sign*(.28+.15*Math.cos(b.time*29)));
@@ -155,6 +150,8 @@ function melee(c,g,p,reduced){
   c.globalAlpha*=fade*(reduced?.58:.95);
   for(let side=0;side<(p.dual?2:1);side++){
     if(side)c.rotate(Math.PI);
+    fx(c,p.heavy?'slash':'crescent',r*.47*Math.cos(end),r*.47*Math.sin(end),
+      r*1.16,r*1.52,end,p.heavy?.96:.74);
     const color=side?'#ffba62':p.heavy?'#ff497a':'#ff67bb';
     const shine=side?'#fff2bb':'#ffe6fb';
     const edge=r*(.94+.06*u),width=p.heavy?28:18;
@@ -187,6 +184,8 @@ function cut(c,g){
   const end=-1.88+3.76*Math.min(1,.42+f*1.95);
   c.save();c.rotate(g.cut);
   c.globalAlpha*=Math.min(1,g.streak*7);
+  fx(c,'cut',r*.35,0,r*1.38,r*1.62,f*.36,.78);
+  fx(c,'crescent',r*.34,0,r*1.37,r*1.96,end*.2,.84);
   // An outer line of stitches follows the advancing blade.
   c.setLineDash([5,5]);c.lineWidth=1.4;c.strokeStyle='#ffabc9';
   c.beginPath();c.arc(0,0,r+6,-1.88,end);c.stroke();c.setLineDash([]);
@@ -229,7 +228,7 @@ function ribbon(c,b,opacity=1){
   c.restore();
 }
 
-export function projectiles(c,g){
+export function projectiles(c,g,reduced){
   if(!c.globalAlpha){
     if(g.traces)g.traces.length=0;
     return;
@@ -249,35 +248,32 @@ export function projectiles(c,g){
     if(b.type==='glass')crystal(c,b.x,b.y,a,10);
     else if(b.type==='boomerang')scissors(c,b);
     else{
-      glow(c,b.x,b.y,18,'#86fe57',.48);
-      for(const sign of [-1,1])leaf(c,b.x,b.y,a+Math.PI+sign*(.44+.2*Math.sin(b.time*33)),12,'#57c465');
-      c.fillStyle='#dcff72';c.beginPath();c.arc(b.x,b.y,4.7,0,TAU);c.fill();
-      glint(c,b.x+1,b.y-1,5,1);
+      glow(c,b.x,b.y,19,'#86fe57',.58);
+      fx(c,'seed',b.x,b.y,39,32,a);
     }
   }
   c.save();c.lineCap='round';
   for(const b of g.shots){
     const hue=b.needle?palette.thread:b.turret?palette.glass:palette.gear;
-    const len=b.needle?34:b.turret?18:26;
-    const dx=b.dx*len,dy=b.dy*len;
-    const y=b.y-(b.lift||0);
-    glow(c,b.x,y,14,hue.light,.61);
-    stroke(c,b.x,y,b.x-dx,y-dy,hue.light+'5e',b.needle?4:6);
-    stroke(c,b.x,y,b.x-.77*dx,y-.77*dy,hue.light,b.needle?2:3.4);
-    stroke(c,b.x,y,b.x-.55*dx,y-.55*dy,'#fffcea',1.75);
-    glint(c,b.x,y,b.needle?3.4:4.3,1);
+    const key=b.needle?'needle':b.turret?'bolt':'brass';
+    const len=b.needle?53:b.turret?34:38;
+    const y=b.y-(b.lift||0),a=Math.atan2(b.dy,b.dx);
+    glow(c,b.x,y,15,hue.light,.55);
+    fx(c,key,b.x,y,len,b.needle?26:21,a);
+    if(!reduced){
+      const age=(g.t*6+(b.life||0)*2.5)%1;
+      const drift=Math.sin(b.x*.017+b.y*.027+age*6)*5*age;
+      glint(c,b.x-b.dx*len*age-b.dy*drift,y-b.dy*len*age+b.dx*drift,3,.74*(1-age));
+    }
   }
   c.restore();
 }
 export function muzzle(c,life){
   c.save();c.globalAlpha*=Math.min(1,life/.08);
   glow(c,0,0,43,'#ff9832',.83,.85);
-  for(let i=-2;i<=2;i++){
-    c.save();c.rotate(i*.24);
-    const length=(i===0?27:16-Math.abs(i)*2)*Math.min(1,life*14);
-    c.beginPath();c.moveTo(-6,0);c.lineTo(1,-3);c.lineTo(length,0);c.lineTo(1,3);
-    c.fillStyle=i?'#ffb246':'#fffad9';c.fill();c.restore();
-  }
+  const size=32+Math.min(1,life*13)*25;
+  fx(c,'blast',7,0,size,size*.7,life*2);
+  fx(c,'slash',19,0,60,38,0,.93);
   glint(c,0,0,14,1);c.restore();
 }
 
@@ -285,6 +281,7 @@ export function vines(c,p){
   const f=Math.min(1,(.33-p.life)*7),r=p.r*(.37+f*.63);
   c.save();c.translate(p.x,p.y);c.globalAlpha*=Math.min(1,p.life*6);
   glow(c,0,0,r*1.15,'#60e673',.27);
+  fx(c,'vines',0,0,r*2,r*2,f*.25);
   const petals=p.r>60?9:6;
   for(let i=0;i<petals;i++){
     c.rotate(TAU/petals);
@@ -313,6 +310,8 @@ export function finishTrace(g,b){
 function lightning(c,g){
   for(const p of g.arcs){
     c.save();c.globalAlpha*=p.life/.24;c.lineJoin='round';
+    const d=Math.hypot(p.tx-p.x,p.ty-p.y);
+    fx(c,'bolt',p.tx,p.ty,d*1.28,38,Math.atan2(p.ty-p.y,p.tx-p.x));
     c.beginPath();c.moveTo(p.x,p.y);
     for(let j=1;j<8;j++){
       const x=p.x+(p.tx-p.x)*j/8,y=p.y+(p.ty-p.y)*j/8;
@@ -322,6 +321,7 @@ function lightning(c,g){
     for(const [width,hue] of [[9,'#7664ff55'],[4,'#70d5ff'],[1.7,'#ffffff']]){
       c.strokeStyle=hue;c.lineWidth=width;c.stroke();
     }
+    fxBurst(c,'shatter',p.tx,p.ty,14,1-p.life/.24);
     glint(c,p.tx,p.ty,13,1);c.restore();
   }
 }
@@ -370,6 +370,7 @@ export function magic(c,g,reduced){
       c.beginPath();c.moveTo(0,0);c.lineTo(229,0);c.stroke();
     }
     c.globalAlpha=strength;c.fillStyle='#c8ffff';c.fillRect(4,-.85,221,1.7);
+    fx(c,'bolt',204,0,251,33,0,.58);
     c.fillStyle='#ff70b887';c.fillRect(11,2.4,211,.84);
     for(let i=0;i<11;i++){
       const d=(t*175+i*45)%223;
@@ -381,6 +382,7 @@ export function magic(c,g,reduced){
   if(rank.storm&&g.evolved.storm!=='haste'){
     const n=Math.ceil(rank.storm/2)+2,r=g.stormRadius;
     c.save();c.rotate(t*3.6);
+    fx(c,'glass',0,0,r*2.06,r*2.06,reduced?-t*3.6:-t*2.7,.61);
     c.beginPath();c.arc(0,0,r,0,TAU);
     c.fillStyle='#2a61f211';c.fill();c.strokeStyle='#8cfff8aa';c.lineWidth=.72;c.stroke();
     for(let i=0;i<n;i++){
@@ -404,6 +406,7 @@ export function magic(c,g,reduced){
       const flash=1-(t-b.bounce)/.13;
       if(flash>0){
         glow(c,b.bx,b.by,26,'#5bdfff',flash*.75);
+        fxBurst(c,'shatter',b.bx,b.by,19,1-flash);
         glint(c,b.bx,b.by,4+flash*9,flash);
       }
     }

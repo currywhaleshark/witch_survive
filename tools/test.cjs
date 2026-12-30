@@ -132,7 +132,7 @@ fs.mkdirSync('check',{recursive:true});
        g.t+=1/60;if(f<15||!dodge)g.x+=154/60;else g.y+=154/60;
        enemyStep(h,1/60);
      }
-     ok(h.lock===lock&&g.hp===(dodge?100:81),'fixed charge hit and dodge');
+     ok(h.lock===lock&&g.hp===(dodge?100:79),'fixed charge hit and dodge');
    }
    start();game.t=211;game.stage=3;waves(1/60);
    ok(game.mobs.filter(m=>m.formation).length===26,'late ring');
@@ -141,6 +141,32 @@ fs.mkdirSync('check',{recursive:true});
    return 'intercept, dodge, escape route, reset OK';
  });
  console.log(encounterChecks);
+ await page.evaluate(()=>{
+   const ok=(v,msg)=>{if(!v)throw Error(msg)};
+   start();const g=game;
+   ok(HORDE_TIMES.length===7,'horde count');
+   for(const [i,at] of HORDE_TIMES.entries()){
+     g.mobs=[];g.t=at-3.1;scheduledWaves();ok(!g.horde,'early alarm');
+     g.t=at-3;scheduledWaves();const wave=g.horde;
+     const count=[24,32,32,40,40,48,48][i];
+     ok(wave?.at===at&&wave.count===count,'horde schedule '+at);
+     for(const n of [3,2,1]){
+       g.t=at-n;scheduledWaves();refresh();
+       ok(wave===g.horde&&!g.mobs.length&&!$('bossBar').hidden&&$('bossVitals').hidden,'no early enemies');
+       ok($('bossAlert').textContent==='적이 몰려옵니다'&&$('bossCountdown').textContent===String(n),'horde countdown');
+       ok($('hordeSide').textContent===(wave.side<0?'왼쪽':'오른쪽'),'approach direction');
+     }
+     g.t=at;scheduledWaves();scheduledWaves();refresh();
+     ok(!g.horde&&$('bossBar').hidden&&g.mobs.length===count,'one pack per warning');
+     ok(g.mobs.every(m=>m.kind==='mob'&&(m.x-g.x)*wave.side>W/2),'entry from announced edge');
+   }
+   start();game.t=123;scheduledWaves();ok(game.horde&&game.hordeIndex===1,'reset horde');
+   game.mobs=Array(CROWD_LIMIT-3).fill({kind:'mob'});
+   game.t=126;scheduledWaves();ok(game.mobs.length===CROWD_LIMIT,'bounded pack');
+   start();game.t=123;scheduledWaves();startBoss(bosses[0]);
+   ok(!game.horde,'boss cancels wave');
+ });
+ console.log('Horde warnings, directions, density, cap and reset OK');
  const incoming=await page.evaluate(()=>{
    start();const g=game;g.mobs=[];g.guard=0;
    const measure=attack=>{
@@ -169,8 +195,8 @@ fs.mkdirSync('check',{recursive:true});
    hits.bleed=measure(()=>{g.bleedUntil=3;g.bleedTick=0;hazards(1/60)});
    return hits;
  });
- assert.deepEqual(incoming,{regular:9,heavy:16,elite:18,eliteRush:22,boss:30,guarded:22.5,
-   shots:[13,16,17],mines:[13,16,17],breach:20,bleed:1.75});
+ assert.deepEqual(incoming,{regular:10,heavy:18,elite:20,eliteRush:25,boss:33,guarded:24.75,
+   shots:[14,18,19],mines:[14,18,19],breach:22,bleed:2});
  const progression=await page.evaluate(()=>{
    const ok=(v,msg)=>{if(!v)throw Error(msg)};
    start();const g=game;
@@ -200,24 +226,27 @@ fs.mkdirSync('check',{recursive:true});
      ok(Math.max(...active)>active[0],k+' spawn ramp');
    }
    ok(counts[12].tough>counts[2].tough&&counts[2].tough>counts[0].tough,'rising variant count');
-   // Former 60 Hz schedule, with rings and the same 35-second bosses.
-   const previous=[417,466,457,526];
+   // Five-minute totals at 60 Hz including formations and 35 seconds per boss.
+   // Keep the opening gentler and increase pressure with each act.
+   const previous=[1361,2467,3119,3795];
    previous.forEach((n,i)=>{
-     const current=counts[15+i].mob;
-     ok(current>=1.5*n&&current<=2*n,'late wave size at minute '+(15+i));
+     const current=counts.slice(i*5,i*5+5).reduce((sum,row)=>sum+row.mob,0);
+     const target=1.12+i*.02;
+     ok(Math.abs(current/n-target)<.015,'wave size in act '+(i+1)+' = '+current);
    });
    const [mid,high]=VARIANTS.mob;
-   ok(enemyHealth(5,null,1080)===9,'late unarmored HP');
-   ok(enemyHealth(5,mid,1080)===31&&enemyHealth(5,high,1080)===86,'late armored HP');
+   ok(enemyHealth(1,null,0)===2,'opening shell HP');
+   ok(enemyHealth(5,null,1080)===11,'late unarmored HP');
+   ok(enemyHealth(5,mid,1080)===37&&enemyHealth(5,high,1080)===102,'late armored HP');
    for(const v of Object.values(VARIANTS).flat()){
-     ok(enemyHealth(5,v,240)===Math.round((5+v.hp)*1.1),'base armor in first act');
+     ok(enemyHealth(5,v,240)===Math.round((5+v.hp)*1.25),'base armor in first act');
      const early=enemyHealth(5,v,300),middle=enemyHealth(5,v,660),late=enemyHealth(5,v,1080);
      ok(early<middle&&middle<late,'armor progression '+v.sheet);
    }
    start();game.t=1080;game.cleared=3;game.spawn=0;game.restUntil=1085;
    waves(1/60);ok(game.spawn===1,'preserve rest cadence');
    game.t=1140;game.spawn=0;waves(1/60);
-   ok(game.boss.max===10600&&game.spawn===1/(1.8+3*.35),'final boss HP and reinforcements');
+   ok(game.boss.max===12200&&game.spawn===1/(2.1+3*.4),'final boss HP and reinforcements');
    start();ok(!Object.keys(game.shares).length,'variant reset');
    return counts;
  });
@@ -246,9 +275,9 @@ fs.mkdirSync('check',{recursive:true});
    ok(game.vent?.end===65.7&&$('tip').hidden,'steam without hint');
    hazards(.016);ok(game.hp===100,'outside steam');
    game.x=94;game.y=70;hazards(.016);hazards(.016);
-   ok(game.hp===86,'steam damage and immunity');
+   ok(game.hp===84,'steam damage and immunity');
    game.t=game.vent.end;game.immune=0;hazards(.016);
-   ok(!game.vent&&game.hp===86,'steam expiry');
+   ok(!game.vent&&game.hp===84,'steam expiry');
    start();game.t=44;game.nextBreach=57;
    game.breach={x:80,y:70,life:.001};waves(.016);ok(!game.vent,'early manhole');
    game.t=239;game.nextBreach=310;
@@ -272,7 +301,7 @@ fs.mkdirSync('check',{recursive:true});
    ok(g.stars[0].pull,'magnet');
    g.stars.push({x:-300,y:0,value:1,age:0});
    for(let f=0;f<100;f++)tick(1/60);
-   ok(g.xp===1.84,'magnet collection at 92%');
+   ok(g.xp===1.70,'magnet collection at 85%');
    g.t=90;g.team=[{id:'spore',link:false}];waves(.01);ok(g.team[0].link,'link');
    g.t=180;waves(.01);ok(state==='level'&&$('options').children.length===2,'second picker');
    $('options').firstChild.click();ok(g.team.length===2&&g.team[1].link,'second');
@@ -286,7 +315,7 @@ fs.mkdirSync('check',{recursive:true});
    game.need=1e8;game.team=[{id:'glass',lv:1},{id:'thread',lv:1}];
    for(let i=0;i<4;i++){
      game.t=bosses[i].at;waves(.01);ok(game.boss.spec===bosses[i],'boss order');
-     ok(game.boss.hp===[1500,3600,6100,10600][i]&&game.boss.max===game.boss.hp,'boss starting HP');
+     ok(game.boss.hp===[1650,4050,6950,12200][i]&&game.boss.max===game.boss.hp,'boss starting HP');
      hit(game.boss,game.boss.max);tick(1/60);
      const box=game.drops.find(p=>p.type==='royal');
      ok(state==='play'&&box,'boss chest');
@@ -360,7 +389,7 @@ fs.mkdirSync('check',{recursive:true});
      scheduledWaves();scheduledWaves();
      const m=g.elite;
      ok(m&&g.mobs.filter(o=>o.kind==='elite').length===1&&m.max===wave.hp,'one elite per wave');
-     ok(m.hp===[125,255,430,680,1000,1300,1660,2100][i],'elite starting HP');
+     ok(m.hp===[145,295,500,800,1180,1540,1980,2520][i],'elite starting HP');
      ok(m.spec.art.image.complete&&distance(g,m)>120,'loaded elite and safe entry');
      for(const attack of m.spec.attacks){
        g.cans=[];g.bombs=[];
@@ -386,8 +415,8 @@ fs.mkdirSync('check',{recursive:true});
    game.mobs=[];game.spawn=game.fire=game.need=1e6;
    const collect=value=>{game.stars.push({x:game.x,y:game.y,value,age:0});tick(1/60)};
    for(let i=0;i<100;i++)collect(1);
-   ok(game.xp===92,'exact XP with individual pickups');
-   collect(2);collect(3);ok(game.xp===96.6,'all tiers reduced equally');
+   ok(game.xp===85,'exact XP with individual pickups');
+   collect(2);collect(3);ok(game.xp===89.25,'all tiers reduced equally');
  });
  console.log('Elite waves, attacks, independent drops, evolution and XP rates OK');
  await page.evaluate(()=>{home();sound=false});

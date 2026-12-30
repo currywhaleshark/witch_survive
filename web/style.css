@@ -134,6 +134,20 @@ p b{color:var(--cyan)}
 }
 #bossWarning:after{top:auto;bottom:-1px;translate:-50% 50%}
 #bossWarning svg,#bossCountdown{width:9.7cqw;aspect-ratio:1}
+#hordeSide:empty{display:none}
+#bossWarning[data-side="left"] svg,#bossWarning[data-side="right"] svg{display:none}
+#hordeSide{
+ display:flex;align-items:center;gap:1.5cqw;padding:.3em .55em;
+ background:linear-gradient(#ffedb6,#edb35f);color:#571921;text-shadow:none;
+ font:800 .78em/1.25 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:0;
+ border:1px solid #ffedb6;border-radius:3px;box-shadow:0 1px 3px #310610;
+}
+#hordeSide:before{
+ content:"";width:.44em;height:.44em;border:solid currentColor;border-width:0 0 .17em .17em;
+ transform:rotate(45deg);
+}
+#bossWarning[data-side="right"] #hordeSide{flex-direction:row-reverse}
+#bossWarning[data-side="right"] #hordeSide:before{transform:rotate(225deg)}
 #bossCountdown{
  display:grid;place-items:center;border-radius:50%;color:#ffefc6;
  background:radial-gradient(closest-side,#40111b 80%,transparent 84%),conic-gradient(#ffdb80 var(--left),#9e433a 0);

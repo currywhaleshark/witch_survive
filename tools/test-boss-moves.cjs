@@ -62,7 +62,7 @@ const {pathToFileURL}=require('node:url');
    await trial('split');steps(36);
    check(game.cans.length===3,'early split');
    steps(2);
-   check(game.cans.length===6&&game.cans.every(p=>p.mode==='shard'&&p.damage===17),'split children');
+   check(game.cans.length===6&&game.cans.every(p=>p.mode==='shard'&&p.damage===ENEMY_DAMAGE.boss.ranged),'split children');
    steps(65);check(game.cans.every(p=>p.mode==='shard')&&game.cans.length<=6,'recursive split');
    f=await trial('barrage',true);
    game.x=400;steps(1);

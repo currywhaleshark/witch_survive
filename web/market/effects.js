@@ -1,10 +1,12 @@
 import {glow,glint,stroke,palette,leaf} from './magic.js';
+import {fx,fxBurst} from './vfx.js';
 const TAU=Math.PI*2;
 const items={
   heart:'#ff6888',magnet:'#44baff',coin:'#ffc163',elite:'#de94ff',royal:'#ffe978',
   xp:'#4df9e3',level:'#ffd878',hurt:'#ff4e62',boss:'#ff9d42'
 };
-const lifetimes={hit:.16,break:.32,boss:.81,level:.7,hurt:.36,xp:.25,coin:.32};
+const lifetimes={hit:.16,break:.32,boss:.81,level:.7,hurt:.36,xp:.25,coin:.32,clash:.21};
+const hits={gear:'blast',glass:'shatter',thread:'cut',spore:'bloom'};
 const clamp=n=>Math.min(1,Math.max(0,n));
 
 // Sum pellets from the same volley without folding a crit into a normal hit.
@@ -135,24 +137,25 @@ export function aim(c,p,reduced){
     grad.addColorStop(0,'#ff991000');grad.addColorStop(1,'#ffbb5a');
     stroke(c,p.x,y-88,p.x,y,grad,6);glow(c,p.x,y,27,'#ff811c',.78);
     stroke(c,p.x,y-12,p.x,y,'#fff8d7',3);
+    fx(c,'ember',p.x,y,82,39,Math.PI/2);
   }
 }
-function blast(c,p){
+function blast(c,p,reduced){
   const f=clamp(1-p.life/.35),r=12+(p.r-12)*(1-(1-f)**3);
   c.save();c.translate(p.x,p.y);
   glow(c,0,0,108,'#ff6e19',1-f);
+  fxBurst(c,'blast',0,0,p.r,f,reduced);
   c.globalAlpha*=1-f;
   for(let i=0;i<14;i++){
     const a=i*2.4,d=r*(.74+.15*Math.sin(i*37));
     const x=Math.cos(a),y=Math.sin(a);
     stroke(c,x*d,y*d,x*(d+12),y*(d+12),'#ffd685',1.55);
   }
-  for(let j=0;j<12;j++){
+  for(let j=0;j<5&&!reduced;j++){
     const a=j*2.4,d=r*(.45+.26*Math.sin(j*79));
     const x=Math.cos(a)*d,y=Math.sin(a)*d-25*f;
     glow(c,x,y,22+14*f,'#ff9326',.74);
-    c.beginPath();c.arc(x,y,(1-f)*(5+j%5),0,TAU);
-    c.fillStyle=j%3?'#ffbc58':'#fff3a8';c.fill();
+    fx(c,'flame',x,y,19,34,a*.18,1-f);
   }
   for(const [w,color] of [[6,'#fd663760'],[1.8,'#ffdfa5']]){
     c.beginPath();c.arc(0,0,r,0,TAU);c.lineWidth=w;c.strokeStyle=color;c.stroke();
@@ -196,11 +199,12 @@ function pickup(c,p,f,color){
   }
 }
 
-function impact(c,p,f){
+function impact(c,p,f,reduced){
   const big=p.kind==='boss',kill=big||p.kind==='break',hue=palette[p.style];
   const color=big?items.boss:hue.light,spread=big?84:kill?32:17;
   const r=spread*(1-(1-f)**3);
   c.translate(0,big?-20:-5);
+  fxBurst(c,big?'blast':hits[p.style],0,0,spread*1.11,f,reduced);
   c.globalAlpha*=1-f;
   glow(c,0,0,spread*1.33,color,.71);
   c.rotate(p.angle);
@@ -220,11 +224,11 @@ function impact(c,p,f){
   }
   glint(c,0,0,(big?55:kill?21:12)*(1-f),1);
 }
-export function foreground(c,g,ally=1){
+export function foreground(c,g,ally=1,reduced=false){
   const strength=c.globalAlpha;
   c.save();c.lineCap='round';
   c.globalAlpha=strength*ally;
-  if(ally)for(const p of g.effects)blast(c,p);
+  if(ally)for(const p of g.effects)blast(c,p,reduced);
   for(const p of g.parts){
     c.globalAlpha=strength*(p.keepVisible?1:ally)*clamp(p.life*5);
     stroke(c,p.x,p.y,p.x-p.vx*.048,p.y-p.vy*.048,p.color,1.75);
@@ -237,8 +241,11 @@ export function foreground(c,g,ally=1){
     if(f>=1)continue;
     g.cues[keep++]=p;
     c.save();c.translate(p.x,p.y);
-    if(p.kind==='hurt'){
+    if(p.kind==='clash'){
+      fxBurst(c,p.style,0,0,19,f,reduced);
+    }else if(p.kind==='hurt'){
       c.rotate(p.angle);
+      fxBurst(c,'cut',19,0,26,f,reduced);
       glow(c,19,0,38,items.hurt,.6*(1-f));
       c.globalAlpha=1-f;c.strokeStyle='#ffb9be';c.lineWidth=4-3*f;
       c.beginPath();c.arc(0,0,27+20*f,-.98,.98);c.stroke();
@@ -247,7 +254,7 @@ export function foreground(c,g,ally=1){
       }
     }else if(p.kind==='hit'||p.kind==='break'||p.kind==='boss'){
       c.globalAlpha*=ally;
-      if(ally)impact(c,p,f);
+      if(ally)impact(c,p,f,reduced);
     }
     else pickup(c,p,f,items[p.kind]||items.xp);
     c.restore();

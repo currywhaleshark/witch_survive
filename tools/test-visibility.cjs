@@ -83,6 +83,34 @@ const fs=require('node:fs');
    const canvas=document.createElement('canvas');
    canvas.width=canvas.height=160;
    const c=canvas.getContext('2d',{willReadFrequently:true}),center={x:80,y:80};
+   // Every atlas frame must keep a visible contact point, including shots
+   // whose painted tails have a different length from their neighbours.
+   const bolts=['brass','ice','needle','seed','ember','frost','seeker','soul',
+    'fork','coin','thorn','volt','can','chalk','bomb','bolt'];
+   const fields=['fire','glass','vines','poison','summon','crater','surf','time',
+    'blast','shatter','cut','bloom','flame','smoke','slash','crescent'];
+   for(const key of [...bolts,...fields]){
+    c.clearRect(0,0,160,160);market.fx(c,key,80,80,72);
+    const side=bolts.includes(key)?18:104;
+    const pixels=c.getImageData(80-side/2,80-side/2,side,side).data;
+    if(!pixels.some((a,i)=>i%4===3&&a>150))throw Error('Empty VFX frame or misplaced anchor '+key);
+   }
+   const battle={t:.5,mobs:[],bombs:[],cans:[{...center,attack:'can',a:0,life:2}],
+     specialShots:[],shots:[{...center,dx:1,dy:0,life:.2}]};
+   const visible=()=>c.getImageData(70,70,20,20).data.some((a,i)=>i%4===3&&a>128);
+   c.clearRect(0,0,160,160);c.globalAlpha=0;
+   market.projectiles(c,battle,true);
+   if(visible())throw Error('Allied shot ignored opacity');
+   c.globalAlpha=1;market.projectiles(c,battle,true);
+   if(!visible())throw Error('Allied shot missing');
+   c.clearRect(0,0,160,160);
+   market.drawThreats(c,battle,ENEMY_MINE,STEAM,true);
+   if(!visible())throw Error('Ordinary enemy shot missing');
+   const field=(t,reduced)=>{
+    c.clearRect(0,0,160,160);market.spellFloor(c,center,'fire',65,t,reduced);
+    return canvas.toDataURL();
+   };
+   if(field(0,false)===field(.25,false)||field(0,true)!==field(.25,true))throw Error('Field clock or reduced motion');
    function rim(radius){
     const data=c.getImageData(0,0,160,160).data;
     let colored=0;

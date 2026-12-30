@@ -1,5 +1,6 @@
 import {glint,glow,stroke} from './magic.js';
 import {drawFlask} from './models.js';
+import {fx,fxBurst} from './vfx.js';
 
 const TAU=Math.PI*2;
 
@@ -12,7 +13,7 @@ export function flaskPose(p,age){
   return {x,floor,y:floor-height,height};
 }
 
-export function flaskGround(c,g){
+export function flaskGround(c,g,reduced){
   for(const p of g.flasks){
     c.save();
     if(p.age<p.flight){
@@ -31,6 +32,7 @@ export function flaskGround(c,g){
       const f=1-(1-Math.min(1,age/.23))**3;
       c.translate(p.x,p.y);c.globalAlpha*=Math.min(1,(.62-age)*2.7);
       glow(c,0,0,p.r*1.26,'#9fee2a',.8-.6*f);
+      fx(c,'poison',0,0,p.r*2*f,p.r*2*f,reduced?0:age*.6);
       c.fillStyle='#b4ee382c';c.strokeStyle='#d4ff6fbb';c.lineWidth=1.4;
       c.beginPath();c.arc(0,0,p.r,0,TAU);c.fill();c.stroke();
       // Irregular lobes of the spreading liquid and a narrow foam edge.
@@ -57,6 +59,7 @@ function shatter(c,p,reduced){
   const age=p.age-p.flight;
   c.save();c.translate(p.x,p.y);
   const flash=Math.max(0,1-age/.2);
+  fxBurst(c,'bloom',0,0,p.r*.8,age/.43,reduced);
   glow(c,0,-5,p.r*.77,'#c8ff37',flash);
   glint(c,0,-4,34*flash,flash);
   const count=reduced?8:28;

@@ -97,7 +97,7 @@ function advanceBossFollowup(g,b){
      // Walking through a portal during its warning must not cause instant damage.
      if(distance(g,p)<55)continue;
      const m=spawn(angle(g,p),distance(g,p),'mob');
-     const hp=Math.round((10+g.cleared*5)*g.district.hp);
+     const hp=Math.round((12+g.cleared*6)*g.district.hp);
      Object.assign(m,{summoned:true,foe:localFoes[g.district.local],big:false,fast:false,
        variant:null,hp,max:hp,r:16,speed:f.rage?93:78});
      market?.resolve(g.shops,m);
