@@ -4,12 +4,13 @@ import * as layout from './layout.mjs';
 import * as effects from './effects.js';
 import * as alchemy from './alchemy.js';
 import * as hostile from './hostile.js';
+import {spellFloor} from './ground.js';
 import { flatStalls } from './stalls.js';
 import { chestArt } from './treasure.js';
 import { drawFirearm,drawDoll,drawBarrels } from './models.js';
 
 const view=window.nightMarket={
-  ...magic,...layout,...effects,...alchemy,...hostile,flatStalls,chestArt,drawFirearm,drawDoll,drawBarrels,active:false,ready,
+  ...magic,...layout,...effects,...alchemy,...hostile,spellFloor,flatStalls,chestArt,drawFirearm,drawDoll,drawBarrels,active:false,ready,
   reduceMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,
   render(...args){street.render(...args)}
 };

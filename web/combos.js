@@ -137,6 +137,7 @@ function advanceCombo(g,c){
 
 // Draw friendly patterns below hostile warnings, using the same locations as the hits.
 function comboSeal(p,r,color){
+ if(market)return market.spellFloor(ctx,p,p.skill.key==='lens'?'root':'spore',r,game.t,market.reduceMotion);
  ctx.save();
  circle(p.x,p.y,r,color+'20',color+'70',1.5);
  ctx.setLineDash([9,6]);circle(p.x,p.y,r-4,null,'#abffea',1.5);
@@ -145,7 +146,7 @@ function comboSeal(p,r,color){
 function comboPulse(p,r,age,color){
  if(age<0||age>.5)return;
  const t=age*2;
- ctx.save();ctx.globalAlpha=1-t;
+ ctx.save();ctx.globalAlpha*=1-t;
  const size=r*(market?.reduceMotion?1:.4+.6*(1-(1-t)**3));
  const light=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,size);
  light.addColorStop(0,'#fffacf');light.addColorStop(.45,color+'99');light.addColorStop(1,color+'15');
@@ -184,7 +185,7 @@ function drawCombo(c){
  ctx.save();ctx.lineCap='round';
  if(key==='lens'||key==='dust'){
    const lens=key==='lens';
-   ctx.globalAlpha=age<0?1:Math.max(0,1-age/(lens?.5:4));
+   ctx.save();ctx.globalAlpha*=age<0?1:Math.max(0,1-age/(lens?.5:4));
    comboSeal(c,r,'#84f8b3');
    if(lens){
      comboVines(c,r,t);
@@ -200,20 +201,20 @@ function drawCombo(c){
      }
      if(age>-.12&&age<.08)segment(game.x,game.y-14,c.x,c.y,'#ffcb76',4);
    }
-   ctx.globalAlpha=1;
+   ctx.restore();
    comboPulse(c,r,age,'#ffba55');
  }else if(key==='mirrors'){
    for(const p of c.points)comboPane(p,true);
    for(let i=0;i<c.beat;i++){
      const from=c.points[mirrorPath[i]],to=c.points[mirrorPath[i+1]],a=angle(from,to),elapsed=age-i*step;
      if(elapsed>.4)continue;
-     ctx.globalAlpha=Math.max(0,1-elapsed/.4);
+     ctx.save();ctx.globalAlpha*=Math.max(0,1-elapsed/.4);
      segment(from.x,from.y-17,to.x,to.y-17,'#fe85d454',r*2);
      for(let j=-2;j<=2;j++){
        const x=-Math.sin(a)*j*9,y=Math.cos(a)*j*9-17;
        segment(from.x+x,from.y+y,to.x+x,to.y+y,j?'#ffb3db':'#fff9e4',j?1.6:4);
      }
-     ctx.globalAlpha=1;
+     ctx.restore();
    }
  }else{
    const barrels=[];

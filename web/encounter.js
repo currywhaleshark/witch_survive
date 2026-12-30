@@ -1,6 +1,6 @@
 'use strict';
 const LIMIT=1200;
-const VENT_DURATION=7.7,VENT_RADIUS=48;
+const STEAM={delay:1.6,blast:55,duration:7.7,radius:48};
 const ENEMY_MINE={radius:48,air:.9,burn:2.7};
 // Base damage before district and guard modifiers. Shots and mines share ranged damage.
 const ENEMY_DAMAGE={
@@ -282,14 +282,14 @@ function waves(dt){
    }
    if(g.t>=g.nextBreach){
      g.nextBreach=g.t+(stage<4?14:stage<10?12:10);
-     g.breach={x:g.x,y:g.y,life:1.6};
+     g.breach={x:g.x,y:g.y,life:STEAM.delay};
      sfx('hiss');
    }
  }
  if(g.breach&&(g.breach.life-=dt)<=0){
    const p=g.breach;g.breach=null;
-   if(distance(g,p)<55)hurt(ENEMY_DAMAGE.breach,p);
-   if(g.t>45)g.vent={x:p.x,y:p.y,end:g.t+VENT_DURATION};
+   if(distance(g,p)<STEAM.blast)hurt(ENEMY_DAMAGE.breach,p);
+   if(g.t>45)g.vent={x:p.x,y:p.y,end:g.t+STEAM.duration};
    burst(p,'#ff714d',28);sfx('vent');
    const shell=Object.assign(spawn(0,0,'mob','breach'),{x:p.x,y:p.y});
    market?.resolve(g.shops,shell);
@@ -394,7 +394,7 @@ function hazards(dt){
  const g=game;
  if(g.t<g.bleedUntil&&g.t>=g.bleedTick){g.hp=Math.max(0,g.hp-ENEMY_DAMAGE.bleed*g.district.damage*(1-g.guard));g.bleedTick=g.t+.6}
  if(g.vent&&g.t>=g.vent.end)g.vent=null;
- if(g.vent&&distance(g,g.vent)<VENT_RADIUS)hurt(ENEMY_DAMAGE.steam,g.vent);
+ if(g.vent&&distance(g,g.vent)<STEAM.radius)hurt(ENEMY_DAMAGE.steam,g.vent);
  for(const p of g.cans){
    p.life-=dt;p.x+=Math.cos(p.a)*p.speed*dt;p.y+=Math.sin(p.a)*p.speed*dt;
    if(distance(g,p)<15){if(p.chill&&g.immune<=0)g.slowUntil=g.t+.65;hurt(p.damage,p);p.life=0}
@@ -557,40 +557,25 @@ function drawLoot(p,t){
  ctx.restore();
 }
 function terrainFX(g){
- for(const p of g.fields){
-   const color=friends[p.type].color;
-   circle(p.x,p.y,p.r,color+'18',color+'a0',1.4);
-   for(let i=0;i<15;i++){
-     const a=i*2.4,x=p.x+Math.sin(a)*p.r*Math.sqrt(i/15),y=p.y+Math.cos(a)*p.r*Math.sqrt(i/15);
-     if(p.type==='glass'){
-       ctx.fillStyle='#b2edff99';ctx.beginPath();ctx.moveTo(x,y-8);ctx.lineTo(x+3,y+4);ctx.lineTo(x-4,y+2);ctx.fill();
-     }else circle(x,y+Math.cos(g.t*3+i)*4,3,'#bbff87a0');
-   }
+ for(const fields of [g.zones,g.fields])for(const p of fields){
+   if(Math.abs(p.x-g.x)>W*.5+p.r||Math.abs(p.y-g.y)>H*.55+p.r)continue;
+   ctx.save();ctx.globalAlpha*=Math.min(1,p.life*3);
+   if(market)market.spellFloor(ctx,p,p.type,p.r,g.t,market.reduceMotion);
+   else circle(p.x,p.y,p.r,'#99efa819','#99efa8aa');
+   ctx.restore();
  }
  for(const p of g.rings){
    if(market&&p.color!=='#93efff'){market.vines(ctx,p);continue}
-   ctx.globalAlpha=p.life*3;circle(p.x,p.y,p.r*(1-p.life*2),null,p.color,3);ctx.globalAlpha=1;
+   ctx.save();ctx.globalAlpha*=Math.min(1,p.life*3);circle(p.x,p.y,p.r*(1-p.life*2),null,p.color,3);ctx.restore();
  }
  for(const p of g.threads)segment(p.x,p.y,g.x,g.y,'#ff9dc7',2);
 }
 function danger(g){
- if(g.vent){
-   const {x,y,end}=g.vent;
-   const left=Math.max(0,end-g.t);
-   ctx.save();ctx.translate(x,y);
-   circle(0,0,VENT_RADIUS,'#ee441c65','#ff6638',2);
-   ctx.lineWidth=3;ctx.strokeStyle='#ffda8a';
-   ctx.beginPath();ctx.arc(0,0,VENT_RADIUS-3,-PI/2,TAU*left/VENT_DURATION-PI/2);ctx.stroke();
-   circle(0,0,22,'#361922cf','#ff9752',2);
-   for(let i=-1;i<=1;i++){
-     const x=i*10,t=g.t*6+i*1.8;
-     ctx.beginPath();ctx.moveTo(x,10);
-     for(let j=0;j<=25;j++)ctx.lineTo(x+3*Math.sin(t+j*.26),10-j);
-     ctx.lineWidth=2.4;ctx.strokeStyle='#ffe3ac';ctx.stroke();
-   }
-   ctx.restore();
+ if(market)market.drawThreats(ctx,g,ENEMY_MINE,STEAM,market.reduceMotion);
+ else{
+   if(g.vent)circle(g.vent.x,g.vent.y,STEAM.radius,'#ee441c65','#ff6638',2);
+   if(g.breach)circle(g.breach.x,g.breach.y,STEAM.blast,'#ff3c3438','#ff7269',2);
  }
- market?.drawThreats(ctx,g,ENEMY_MINE,market.reduceMotion);
  const b=g.boss||g.elite;
  if(b&&b.hp>0){
    const x=Math.max(-W/2+20,Math.min(W/2-20,b.x-g.x)),y=Math.max(-H*.46+140,Math.min(H*.54-40,b.y-g.y));

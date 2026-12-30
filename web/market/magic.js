@@ -10,15 +10,19 @@ export const palette={
 const glows=new Map();
 const litSheets=new WeakMap();
 // Cache the rim and contrast once for a whole animation sheet. Keep the
-// original images untouched for the 2D view and cap the extra atlas memory.
+// original images untouched and share the same player rim in the 2D view.
 function litSheet(image,player){
   if(litSheets.has(image))return litSheets.get(image);
   const atlas=document.createElement('canvas');
   atlas.width=image.naturalWidth;atlas.height=image.naturalHeight;
   const c=atlas.getContext('2d');
-  c.drawImage(image,0,player?-1.4:-2.5);
+  if(player){
+    // A fine continuous rim survives both bright spells and dark pavement.
+    const d=image.naturalHeight/8/108;
+    for(const [x,y] of [[0,-d],[0,d],[-d,0],[d,0]])c.drawImage(image,x,y);
+  }else c.drawImage(image,0,-2.5);
   c.globalCompositeOperation='source-in';
-  c.fillStyle=player?'#acfbff':'#ffab6f';c.fillRect(0,0,atlas.width,atlas.height);
+  c.fillStyle=player?'#fff1bd':'#ffab6f';c.fillRect(0,0,atlas.width,atlas.height);
   c.globalCompositeOperation='source-over';
   c.filter=player?'contrast(121%) saturate(135%) brightness(98%)':'contrast(112%) saturate(138%) brightness(123%)';
   c.drawImage(image,0,0);
@@ -74,7 +78,7 @@ export function sprite(c,sheet,f,cell,d,o,size,offset){
     c.save();c.translate(0,foot);c.scale(1,-.58);c.globalAlpha*=.21;
     c.drawImage(sheet,f*cell,d*cell,cell,cell,-s/2,top-foot,s,s);
     c.restore();
-    glow(c,0,-21,58,palette[o.hero].light,.32);
+    glow(c,0,-21,52,palette[o.hero].light,.15);
   }
   c.drawImage(sheet,f*cell,d*cell,cell,cell,-s/2,top,s,s);
   if(o.flash>0)glow(c,0,-5,28,'#ffb96a',.85);
@@ -140,7 +144,7 @@ function melee(c,g,p,reduced){
   const start=reduced?-half:-half+half*Math.max(0,t-.42)*2.5;
   const fade=Math.min(1,(1-t)*2.8);
   c.save();c.translate(0,-8);c.rotate(p.aim+(p.dual?.44*p.side:0));c.scale(1,p.side);
-  c.globalAlpha=fade*(reduced?.58:.95);
+  c.globalAlpha*=fade*(reduced?.58:.95);
   for(let side=0;side<(p.dual?2:1);side++){
     if(side)c.rotate(Math.PI);
     const color=side?'#ffba62':p.heavy?'#ff497a':'#ff67bb';
@@ -174,7 +178,7 @@ function cut(c,g){
   const f=1-g.streak/.27,r=g.slashRadius;
   const end=-1.88+3.76*Math.min(1,.42+f*1.95);
   c.save();c.rotate(g.cut);
-  c.globalAlpha=Math.min(1,g.streak*7);
+  c.globalAlpha*=Math.min(1,g.streak*7);
   // An outer line of stitches follows the advancing blade.
   c.setLineDash([5,5]);c.lineWidth=1.4;c.strokeStyle='#ffabc9';
   c.beginPath();c.arc(0,0,r+6,-1.88,end);c.stroke();c.setLineDash([]);
@@ -200,6 +204,7 @@ export function trace(b){
 function ribbon(c,b,opacity=1){
   const path=b.path;
   if(!path?.length)return;
+  opacity*=c.globalAlpha;
   const {core,light}=b.type==='boomerang'?palette.thread:palette[b.type];
   c.save();c.lineCap='round';
   for(let i=0;i<path.length;i++){
@@ -266,7 +271,7 @@ export function muzzle(c,life){
 
 export function vines(c,p){
   const f=Math.min(1,(.33-p.life)*7),r=p.r*(.37+f*.63);
-  c.save();c.translate(p.x,p.y);c.globalAlpha=Math.min(1,p.life*6);
+  c.save();c.translate(p.x,p.y);c.globalAlpha*=Math.min(1,p.life*6);
   glow(c,0,0,r*1.15,'#60e673',.27);
   const petals=p.r>60?9:6;
   for(let i=0;i<petals;i++){
@@ -293,31 +298,9 @@ export function finishTrace(g,b){
   if(list.length>=12)list.shift();
   list.push({x:b.x,y:b.y,dx:b.dx,dy:b.dy,path:b.path,ended:g.t,type:b.type,time:b.time});
 }
-function fieldMagic(c,g){
-  for(const p of g.zones){
-    const hue=p.type==='fire'?'#ff994a':p.type==='poison'?'#edfa69':'#69ea9c';
-    c.save();c.translate(p.x,p.y);c.globalAlpha=Math.min(1,p.life*3);
-    c.fillStyle=hue+'24';c.strokeStyle=hue+'ad';c.lineWidth=1.3;
-    c.beginPath();c.arc(0,0,p.r,0,TAU);c.fill();c.stroke();
-    for(let i=0;i<18;i++){
-      const a=i*2.4+g.t*.25,r=p.r*Math.sqrt(i/18);
-      const x=Math.cos(a)*r,y=Math.sin(a)*r;
-      if(p.type==='root')leaf(c,x,y,a+.5,11,hue);
-      else if(p.type==='poison'){
-        const age=(g.t*.83+i*.47)%1;
-        glow(c,x,y-12*age,36,'#98e928',.34,.78);
-        c.beginPath();c.arc(x,y-18*age,(2+i%4)*Math.sin(age*Math.PI),0,TAU);
-        c.fillStyle='#bdea445e';c.fill();c.strokeStyle='#ecffab';c.lineWidth=1;c.stroke();
-      }
-      else{
-        glow(c,x,y,25,hue,.3);
-        glint(c,x,y-16*((g.t+i*.27)%1),3.5,.85);
-      }
-    }
-    c.restore();
-  }
+function lightning(c,g){
   for(const p of g.arcs){
-    c.save();c.globalAlpha=p.life/.24;c.lineJoin='round';
+    c.save();c.globalAlpha*=p.life/.24;c.lineJoin='round';
     c.beginPath();c.moveTo(p.x,p.y);
     for(let j=1;j<8;j++){
       const x=p.x+(p.tx-p.x)*j/8,y=p.y+(p.ty-p.y)*j/8;
@@ -330,13 +313,17 @@ function fieldMagic(c,g){
     glint(c,p.tx,p.ty,13,1);c.restore();
   }
 }
-export function magic(c,g,heroScale,reduced){
-  const t=g.t,rank=g.upgrade;
-  fieldMagic(c,g);
+// This contact seal belongs to the player, above spells and below her sprite.
+export function playerSeal(c,g,reduced){
   c.save();c.translate(g.x,g.y);
-  // Double brass-and-glass seal with orbiting ticks, placed under the feet.
-  c.save();c.translate(0,9*heroScale);c.scale(heroScale,.68*heroScale);c.rotate(-t*.65);
+  const shade=c.createRadialGradient(0,-21,9,0,-21,55);
+  shade.addColorStop(0,'#050f21c9');shade.addColorStop(1,'#050f2100');
+  c.fillStyle=shade;c.fillRect(-55,-76,110,110);
+  c.translate(0,9);c.scale(1,.62);
+  if(!reduced)c.rotate(-g.t*.65);
   const tint=palette[g.hero];
+  c.beginPath();c.arc(0,0,30,0,TAU);
+  c.fillStyle='#0412269c';c.fill();c.strokeStyle='#091525df';c.lineWidth=5;c.stroke();
   c.strokeStyle=tint.core+'bc';c.lineWidth=1.15;
   for(const r of [26,30]){
     c.beginPath();c.arc(0,0,r,0,TAU);c.stroke();
@@ -346,6 +333,11 @@ export function magic(c,g,heroScale,reduced){
     c.fillRect(-.85,25,1.7,i%4?3:9);
   }
   c.restore();
+}
+export function magic(c,g,reduced){
+  const t=g.t,rank=g.upgrade;
+  lightning(c,g);
+  c.save();c.translate(g.x,g.y);
   if(g.sewing?.swing)melee(c,g,g.sewing.swing,reduced);
   if(g.streak>0){
     cut(c,g);
@@ -360,11 +352,12 @@ export function magic(c,g,heroScale,reduced){
     const beam=c.createLinearGradient(0,0,229,0);
     beam.addColorStop(0,'#0090ff00');beam.addColorStop(.21,'#1585ffbb');beam.addColorStop(.94,'#5aabffac');beam.addColorStop(1,'#7bdfff00');
     c.strokeStyle=beam;
+    const strength=c.globalAlpha;
     for(const w of [28,14,7,3]){
-      c.globalAlpha=2.7/w;c.lineWidth=w;
+      c.globalAlpha=strength*2.7/w;c.lineWidth=w;
       c.beginPath();c.moveTo(0,0);c.lineTo(229,0);c.stroke();
     }
-    c.globalAlpha=1;c.fillStyle='#c8ffff';c.fillRect(4,-.85,221,1.7);
+    c.globalAlpha=strength;c.fillStyle='#c8ffff';c.fillRect(4,-.85,221,1.7);
     c.fillStyle='#ff70b887';c.fillRect(11,2.4,211,.84);
     for(let i=0;i<11;i++){
       const d=(t*175+i*45)%223;

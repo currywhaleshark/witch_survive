@@ -1,8 +1,15 @@
 import {glow,glint,stroke} from './magic.js';
+import {hotGround} from './ground.js';
 const TAU=Math.PI*2;
 const clamp=n=>Math.max(0,Math.min(1,n));
-const rushColor=m=>m.kind==='hound'?'#ff498c':m.kind==='boss'?'#ff6343':'#ffe0ab';
+const rushColor=m=>m.kind==='hound'?'#ff498c':'#ff5039';
 const mineColor=attack=>attack==='vault'?'#ffbe39':attack==='tide'?'#56deff':attack==='steam'?'#ff8f55':'#ff6037';
+
+export function nearThreat(g){
+  const near=p=>Math.abs(p.x-g.x)<190&&Math.abs(p.y-g.y)<220;
+  return !!(g.breach||g.vent&&near(g.vent)||g.bombs.some(near)||g.cans.some(near)||
+    g.mobs.some(m=>m.wind>0||m.dash>0));
+}
 
 function disc(c,r,fill,edge,width=1){
   c.beginPath();c.arc(0,0,r,0,TAU);
@@ -12,15 +19,41 @@ function disc(c,r,fill,edge,width=1){
 
 // Translucent fills and the slipstream stay behind all units. The more
 // important edges and projectiles use the foreground even in a dense crowd.
-export function threatFloor(c,g,mine,reduced){
+export function threatFloor(c,g,mine,steam,reduced){
+  if(g.breach){
+    c.save();c.globalAlpha=.52+.48*clamp(1-g.breach.life/steam.delay);
+    hotGround(c,g.breach,steam.blast,true,g.t,reduced);
+    c.restore();
+  }
+  if(g.vent)hotGround(c,g.vent,steam.radius,true,g.t,reduced);
+  for(const p of g.bombs){
+    const age=mine.burn-p.life,color=mineColor(p.attack);
+    if(age>0)hotGround(c,p,mine.radius,false,g.t,reduced);
+    c.save();c.translate(p.x,p.y);
+    if(age<=0)disc(c,mine.radius,'#ec232735');
+    else if(age<.29&&!reduced){
+      const f=clamp(age/.29);
+      c.globalAlpha=1-f;
+      disc(c,mine.radius*(1-(1-f)**3),color+'85','#ffffcc',5-3*f);
+    }
+    c.restore();
+  }
   for(const m of g.mobs){
+    if(m.wind>0&&m.targets)for(const p of m.targets){
+      c.save();c.translate(p.x,p.y);disc(c,mine.radius,'#b40f313d');c.restore();
+    }
     if(m.attack!=='rush'||!(m.wind>0||m.dash>0||m.recover>.24))continue;
     const color=rushColor(m),w=m.r+8;
     c.save();c.translate(m.x,m.y);c.rotate(m.lock);
     if(m.wind>0){
       const f=clamp(1-m.wind/m.total);
-      c.fillStyle=color+'37';c.fillRect(0,-w,m.length,2*w);
-      c.fillStyle=color+'49';c.fillRect(0,-w,m.length*f,2*w);
+      const lane=c.createLinearGradient(0,-w,0,w);
+      lane.addColorStop(0,color+'c0');lane.addColorStop(.25,'#8d132146');
+      lane.addColorStop(.75,'#8d132146');lane.addColorStop(1,color+'c0');
+      c.fillStyle=lane;c.fillRect(0,-w,m.length,2*w);
+      c.fillStyle=color+'41';c.fillRect(0,-w,m.length*f,2*w);
+      for(let x=0;x<m.length-10;x+=17)for(const side of [-1,1])
+        stroke(c,x,side*(w-3),x+6,side*(w-9),'#ffe3ad99',3.5);
       const size=Math.min(10,w*.35);
       for(let x=15+(reduced?0:(f*77)%38);x<m.length-2;x+=38){
         c.beginPath();c.moveTo(x-size,-size);c.lineTo(x,0);c.lineTo(x-size,size);
@@ -41,28 +74,6 @@ export function threatFloor(c,g,mine,reduced){
     }
     c.restore();
   }
-  for(const p of g.bombs){
-    const age=mine.burn-p.life,color=mineColor(p.attack);
-    c.save();c.translate(p.x,p.y);
-    if(age<=0)disc(c,mine.radius,color+'25');
-    else{
-      disc(c,mine.radius,'#d22c3266');
-      glow(c,0,0,mine.radius*1.3,color,.73);
-      const f=clamp(age/.29);
-      if(f<1&&!reduced){
-        c.save();c.globalAlpha=1-f;
-        disc(c,mine.radius*(1-(1-f)**3),color+'ad','#ffffcc',5-3*f);c.restore();
-      }
-      for(let j=0;j<9;j++){
-        const a=j*2.4,d=mine.radius*(.43+.4*Math.sin(j*13));
-        const x=d*Math.cos(a),y=d*Math.sin(a);
-        const u=reduced?.45:(age*1.7+j*.37)%1;
-        glow(c,x,y-13*u,19*(1-u),color,.83);
-        stroke(c,x,y-13*u,x+2,y-5-15*u,'#fff1b2ae',2*(1-u));
-      }
-    }
-    c.restore();
-  }
 }
 
 function charge(c,m,f){
@@ -71,8 +82,8 @@ function charge(c,m,f){
   c.save();c.translate(m.x,m.y);c.rotate(m.lock);c.lineCap='butt';
   for(const side of [-1,1]){
     const y=w*side;
-    stroke(c,0,y,len,y,'#170b24a6',4);
-    stroke(c,0,y,len,y,color,1.8);
+    stroke(c,0,y,len,y,'#290d21dc',6);
+    stroke(c,0,y,len,y,color,3.4);
     stroke(c,0,y,len*f,y,'#fffbe8',1.6);
   }
   stroke(c,len,-w,len,w,color,2);
@@ -89,12 +100,14 @@ function aim(c,m,f,reduced){
   c.save();c.translate(m.x,m.y);
   for(const a of m.rays){
     c.save();c.rotate(a);
-    stroke(c,r,0,225,0,color+'96',1.35);
+    stroke(c,r,0,225,0,'#23071ccc',3.6);
+    stroke(c,r,0,225,0,'#ff604bd6',1.7);
     const head=r+f*(225-r);
-    stroke(c,Math.max(r,head-22),0,head,0,'#fffee0d4',2);
+    stroke(c,Math.max(r,head-22),0,head,0,'#fffee0',2);
+    for(const side of [-1,1])stroke(c,head-6,side*4,head,0,'#fff3c2',1.6);
     if(!reduced){
       c.setLineDash([4,12]);c.lineDashOffset=-f*48;
-      stroke(c,r,0,225,0,color+'96',3);
+      stroke(c,r,0,225,0,'#ffc89bbb',2);
     }
     c.restore();
   }
@@ -105,31 +118,31 @@ function aim(c,m,f,reduced){
   c.restore();
 }
 
-// Dotted locks become a solid perimeter on impact. The inner arc then
-// empties over precisely the time this patch can still hurt the player.
-function reticle(c,p,r,color,f,active){
+// The fixed outer rim is the hit radius. The inner fuse fills up to impact,
+// then drains over exactly the lifetime of the damaging ground.
+function reticle(c,p,r,f,active){
   c.save();c.translate(p.x,p.y);
-  if(!active)c.setLineDash([7,5]);
-  disc(c,r,null,'#31102796',4);
-  disc(c,r,null,active?'#ff7248':color,2);
+  if(!active)c.setLineDash([TAU*r/24*.71,TAU*r/24*.29]);
+  disc(c,r,null,'#280819eb',6);
+  disc(c,r,null,active?'#ff4529':'#ff6149',3.4);
   c.setLineDash([]);
-  if(active){
-    c.strokeStyle='#fff5b9';c.lineWidth=2.6;
-    c.beginPath();c.arc(0,0,r-3.5,-TAU/4,TAU*(f-.25));c.stroke();
-  }else{
-    const d=8+(r-10)*(1-f);
-    for(let j=0;j<4;j++){
-      c.rotate(TAU/4);
-      c.beginPath();c.moveTo(d+4,-4);c.lineTo(d-2,0);c.lineTo(d+4,4);
-      c.strokeStyle='#fff2c7';c.lineWidth=2.3;c.stroke();
-    }
+  c.beginPath();c.arc(0,0,r-3.4,-TAU/4,TAU*(clamp(f)-.25));
+  c.lineWidth=4;c.strokeStyle='#481121bf';c.stroke();
+  c.lineWidth=2.2;c.strokeStyle='#fff3b6';c.stroke();
+  c.rotate(Math.PI/4);
+  for(let j=0;j<4;j++){
+    c.rotate(TAU/4);
+    const d=r-(active?5:6+6*f);
+    c.beginPath();c.moveTo(d,-5);c.lineTo(d-6,0);c.lineTo(d,5);
+    c.lineJoin='round';c.lineWidth=4.5;c.strokeStyle='#571629';c.stroke();
+    c.lineWidth=2.3;c.strokeStyle=active?'#ff9364':'#ffebae';c.stroke();
   }
   c.restore();
 }
 
 function bomb(c,p,mine,reduced){
   const age=mine.burn-p.life,t=clamp(1+age/mine.air),color=mineColor(p.attack);
-  reticle(c,p,mine.radius,color,age>0?p.life/mine.burn:.32+.68*t,age>0);
+  reticle(c,p,mine.radius,age>0?p.life/mine.burn:.32+.68*t,age>0);
   if(age<=0){
     const x=p.fromX+(p.x-p.fromX)*t,y=p.fromY+(p.y-p.fromY)*t-280*t*(1-t);
     c.save();c.translate(x,y);
@@ -157,9 +170,11 @@ function missile(c,p,reduced){
   const d=reduced?9:Math.min(28,(3-p.life)*(p.speed||133));
   const coin=['brass','counter','gold','goldRing','vault'].includes(p.attack);
   c.save();c.translate(p.x,p.y);c.rotate(p.a);
-  glow(c,-3,0,23,color,.84);
-  stroke(c,-d,0,0,0,color+'66',7);
+  glow(c,-3,0,22,color,.58);
+  stroke(c,-d,0,0,0,'#390e24be',9);
+  stroke(c,-d,0,0,0,'#ff4937c7',5.5);
   stroke(c,-d*.8,0,0,0,'#fff6dcaa',2.4);
+  disc(c,9,'#280f20','#ff644c',1.5);
   if(!p.tint){
     if(!reduced)c.rotate(p.life*8);
     c.fillStyle='#601c38';c.fillRect(-6,-9,12,18);
@@ -192,19 +207,32 @@ function missile(c,p,reduced){
   c.restore();
 }
 
-export function drawThreats(c,g,mine,reduced){
+// Windup paths go over friendly beams but never through the witch's face.
+export function drawWindups(c,g,reduced){
   for(const m of g.mobs){
     if(m.wind>0){
       const f=clamp(1-m.wind/m.total);
       if(m.attack==='rush')charge(c,m,f);
-      else{
-        aim(c,m,f,reduced);
-        for(const p of m.targets)reticle(c,p,mine.radius,mineColor(m.attack),.32*f,false);
-      }
+      else aim(c,m,f,reduced);
     }else if(!reduced&&m.recover>0&&m.attack!=='rush'&&m.rays?.length){
       const f=m.recover/.24;
       glow(c,m.x,m.y,46,m.tint,f*.8);glint(c,m.x,m.y,23*f,f);
     }
+  }
+}
+export function drawThreats(c,g,mine,steam,reduced){
+  if(g.vent)reticle(c,g.vent,steam.radius,(g.vent.end-g.t)/steam.duration,true);
+  if(g.breach){
+    const p=g.breach;
+    reticle(c,p,steam.blast,1-p.life/steam.delay,false);
+    c.save();c.translate(p.x,p.y-steam.blast-4);
+    disc(c,10,'#991e26','#ffca77',1.8);
+    c.fillStyle='#fff9db';c.fillRect(-1.6,-6,3.2,8);c.fillRect(-1.6,4,3.2,3);
+    c.restore();
+  }
+  for(const m of g.mobs)if(m.wind>0&&m.targets?.length){
+    const f=clamp(1-m.wind/m.total);
+    for(const p of m.targets)reticle(c,p,mine.radius,.32*f,false);
   }
   for(const p of g.bombs)bomb(c,p,mine,reduced);
   for(const p of g.cans)missile(c,p,reduced);
