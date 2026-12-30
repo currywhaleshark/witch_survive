@@ -1722,7 +1722,62 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #closePause{position:absolute;top:clamp(7px,2.8cqh - 5px,22px);right:3.5cqw;border-radius:3px}
 .bookPage{min-height:0;color:var(--ink)}
 .bookPage:before{z-index:1}
-.pauseSheet{padding:0 0 2cqw}
+.draft.paused #summary .slots{
+ --cell:clamp(43px,11.65cqw,59px);--tile:clamp(32px,9.6cqw,48px);
+ gap:min(1.6cqw,9px);margin:0 0 clamp(8px,1.6cqh,16px);
+}
+.paused .slots>div{flex:none;gap:0;align-items:center}
+@container(max-width:335px){
+ .draft.paused .popup{width:98%}
+ .draft.paused #summary .slots{gap:3px;--tile:30px}
+}
+.paused .slots .passive:before{left:max(-.8cqw,-4.5px)}
+.paused .slots .slot:empty{margin-inline:calc((var(--cell) - var(--tile))/2)}
+.inspectSlot{position:relative;display:grid;place-items:center;width:var(--cell);height:max(44px,var(--cell));padding:0}
+.inspectSlot:active{transform:none}
+.inspectSlot:hover .slot{filter:brightness(1.2)}
+.inspectSlot[aria-pressed=true] .slot{outline:2px solid #ffea9e;outline-offset:2px}
+.inspectSlot[aria-pressed=true]:after{
+ content:"";position:absolute;top:calc(100% + 3px);border:6px solid transparent;
+ border-top-color:#ffe5a0;filter:drop-shadow(0 1px 2px #030b0b);
+}
+.pauseSheet{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(max(212px,59cqw),auto) auto;
+ gap:0;padding:0 0 1.4cqw;
+}
+.pauseRecord,.skillDetails{grid-area:1/1}
+.pauseRecord{align-self:stretch;display:flex;flex-direction:column}
+.pauseRecord .pauseDistrict{flex:1}
+.pauseRecord[inert]{visibility:hidden}
+.inspectHint{margin:0 3cqw;padding:2.4cqw 0;border-top:1px solid var(--rule);color:var(--green);font-weight:600}
+.statLine{
+ display:flex;align-self:stretch;margin:0 2.7cqw;padding:2.4cqw 0;
+ border-top:1px solid var(--rule);color:#69421f;
+ font:600 clamp(12px,3.25cqw,16px)/1.2 sans-serif;letter-spacing:-.04em;
+}
+.statLine span{display:grid;align-content:center;gap:4px;flex:1;white-space:nowrap}
+.statLine span+span{border-left:1px solid var(--rule)}
+.statLine b{font:700 clamp(14px,4.1cqw,21px)/1.2 var(--serif);color:#11534b;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.skillDetails{align-self:stretch;display:flex;flex-direction:column;justify-content:space-evenly;padding-top:2cqw}
+.skillHeading{display:flex;align-items:center;gap:1.8cqw;padding:0 3cqw 0 4cqw}
+.skillHeading canvas{
+ position:static;width:clamp(34px,10.8cqw,55px);height:auto;border:2px solid #584125;
+ border-radius:6px;outline:1px solid #c5964c;background:#232429;
+}
+.skillHeading b{font:700 clamp(16px,4.85cqw,24px)/1.2 var(--serif);letter-spacing:-.05em}
+.skillHeading strong{color:var(--red);white-space:nowrap}
+.backToRecord{
+ min-height:44px;min-width:48px;padding:0 1.5cqw;margin-left:auto;white-space:nowrap;
+ color:var(--green);font:700 clamp(13px,3.7cqw,18px) var(--serif);
+}
+.backToRecord:is(:focus-visible,:hover){outline-color:var(--green);text-decoration:underline}
+.skillEffect{padding:1.8cqw 4cqw 2.5cqw;line-height:1.4;word-break:keep-all;text-wrap:balance;letter-spacing:-.035em}
+.socketEffect{display:block;color:#145747;font-weight:700}
+.passiveEffect{font:700 clamp(15px,4.4cqw,21px)/1.6 var(--serif)}
+.passiveEffect strong{display:block;color:var(--green);font-size:1.38em}
+.weaponStats b{color:var(--red)}
+.skillDetails .statLine{flex:1}
+.skillDetails .extraStats{flex:0 0 auto}
 .pauseDistrict{
  position:relative;isolation:isolate;display:grid;align-content:center;justify-items:start;
  min-height:clamp(77px,25cqw,128px);padding:2cqw 5cqw;gap:1.4cqw;
@@ -1742,7 +1797,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  color:var(--green);font-weight:700;
 }
 .pauseSheet .allies canvas{width:clamp(29px,8.8cqw,45px);outline:1px solid #8a5b28;border-width:2px}
-.pauseSheet .duoStatus{margin:1cqw 2cqw 1.5cqw;color:#76403e;font-size:.98em;letter-spacing:-.035em}
+.pauseSheet .duoStatus{margin:1cqw 2cqw 2.5cqw;color:#76403e;font-size:.98em;letter-spacing:-.035em}
+.pauseSheet .allies:last-child{padding-bottom:2.5cqw}
 .pauseLinks,.settingsActions{display:flex;gap:2cqw;margin-top:clamp(10px,1.8cqh,19px)}
 .pauseLinks .action{padding-inline:3px;white-space:nowrap}
 .pauseLinks #settings{flex:.74;color:#ffedc6;border-color:#caaf77b8}
@@ -1853,8 +1909,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  .draft.paused #eyebrow,.settingsDialog .bookRibbon{height:39px}
  .settingsDialog .bookRibbon svg{width:50%}
  #closePause{top:0}
- .draft.paused #summary .slots{--tile:clamp(24px,7cqh,30px);margin-bottom:6px}
- .pauseSheet{padding-bottom:5px}
+ .draft.paused #summary .slots{--tile:32px;margin:-3px 0 4px}
+ .inspectSlot[aria-pressed=true]:after{top:calc(100% - 1px);border-width:4px}
+ .skillDetails,.skillHeading{padding-top:0}
+ .skillHeading canvas{width:29px}
+ .skillHeading b{font-size:16px}
+ .skillEffect{padding:0 2cqw 4px;font-size:12px}
+ .statLine{padding:4px 0;font-size:12px}
+ .statLine span{gap:1px}
+ .statLine b{font-size:14px}
+ .pauseSheet{padding-bottom:5px;grid-template-rows:minmax(165px,auto) auto}
+ .inspectHint{padding:5px 0;font-size:12px}
  .pauseDistrict{min-height:clamp(53px,17cqh,76px);gap:1px;padding-block:4px}
  .pauseDistrict b{font-size:17px}
  .pauseDistrict .clearScene{background-size:auto,100% auto}
@@ -1878,7 +1943,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  #leaveDetails{padding:10px 3cqw}
  #leaveDetails #leaveKept{margin-top:6px;padding-top:5px}
 }
-@media(max-height:360px){
+@media(max-height:430px) and (max-width:499px){
  .paused .popup{display:grid;grid-template-columns:2.7fr 1fr;column-gap:1.5cqw}
  .pauseLinks{gap:1.2cqw}
  .paused #summary{display:contents}
@@ -1886,6 +1951,36 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  .paused #summary:not(:empty)+#options{margin:5px 0 0}
  .paused #options .primary{font-size:16px;letter-spacing:0}
  .paused #options .primary:before,.paused #options .primary:after{display:none}
+ .draft.paused #heading{margin-bottom:0}
+ .draft.paused #summary .slots{margin:0 0 3px}
+ .pauseSheet{padding-bottom:4px;grid-template-rows:auto auto}
+ .pauseDistrict{min-height:39px;padding:2px 4cqw;gap:0;font-size:12px}
+ .pauseDistrict b{font-size:15px}
+ .pauseSheet .allies{padding:2px 0}
+ .pauseSheet .duoStatus{margin:0}
+ .pauseSheet .runStats,.statLine{padding-block:3px}
+}
+/* In landscape use the space beside the playfield without resizing the canvas. */
+@media(max-height:510px) and (min-width:500px){
+ #frame:has(#overlay.paused:not([hidden])){overflow:visible}
+ #overlay.draft.paused{
+   width:min(630px,100vw - env(safe-area-inset-left) - env(safe-area-inset-right));left:50%;translate:-50% 0;
+ }
+ .paused .popup{
+   display:grid;grid-template-columns:minmax(0,1fr) 26%;grid-template-rows:auto auto 1fr 44px;
+   column-gap:10px;align-items:stretch;
+ }
+ .paused #summary{display:contents}
+ .draft.paused #heading{grid-column:1/-1;margin-bottom:4px}
+ .draft.paused #summary .slots{grid-area:2/1;margin:0 0 5px}
+ .pauseSheet{grid-area:3/1/5/2}
+ .pauseLinks{grid-area:2/2/4/3;flex-direction:column;margin:0 0 6px;gap:6px}
+ .pauseLinks #settings{flex:1}
+ .paused #summary:not(:empty)+#options{grid-area:4/2;margin:0}
+ .paused #options .primary{font-size:16px;letter-spacing:0}
+ .paused #options .primary:before,.paused #options .primary:after{display:none}
+ .pauseSheet .duoStatus{margin-bottom:5px}
+ .pauseDistrict .clearScene img{width:68%}
 }
 @media(max-height:510px) and (min-width:460px){
  #settingsPanel{width:min(95vw,600px)}
@@ -7376,6 +7471,9 @@ const passiveBook={
 };
 function passiveRate(id){return game.upgrade[id]*passiveStep[id]/100}
 function weaponIntervalScale(){return (1-passiveRate('haste'))*game.tempo}
+function attackDamage(power){return power*game.power*(1+passiveRate('power'))}
+function criticalChance(){return passiveRate('crit')+game.gear.ring/100}
+function movementScale(){return (1+passiveRate('speed')+game.gear.shoes/100)*(game.t<game.slowUntil?.7:1)}
 // Each pair of ranks guarantees one extra hit. Roll only at the fractional limit.
 function canPierce(extra){
  const ranks=game.upgrade.pierce;
@@ -7468,7 +7566,7 @@ function cooldownRing(){
  timer.className='cooldown';timer.hidden=true;timer.setAttribute('aria-hidden','true');
  return timer;
 }
-function drawSlots(row){
+function drawSlots(row,inspect){
  const g=game;
  const live=row.id==='slots';
  if(live)weaponTimers.clear();
@@ -7477,7 +7575,7 @@ function drawSlots(row){
    const group=document.createElement('div');group.className=type;
    for(let i=0;i<cap;i++){
      const id=list[i],slot=document.createElement('div');
-     slot.className='slot';group.append(slot);
+     slot.className='slot';
      let label=(type==='weapon'?'무기':'패시브')+' 빈칸';
      if(id){
        const evolved=g.evolved[id],ready=type==='weapon'&&readyPaths(id).length;
@@ -7498,7 +7596,15 @@ function drawSlots(row){
          label+=' · '+pieceText(piece);
        }
      }
-     slot.title=label;slot.setAttribute('role','img');slot.setAttribute('aria-label',label);
+     if(id&&inspect){
+       const b=press(group,'inspectSlot','',()=>inspect(id,b));
+       b.title=label;b.setAttribute('aria-label',label+' 상세');
+       b.setAttribute('aria-pressed','false');b.setAttribute('aria-controls','skillDetails');
+       b.append(slot);
+     }else{
+       slot.title=label;slot.setAttribute('role','img');slot.setAttribute('aria-label',label);
+       group.append(slot);
+     }
    }
    row.append(group);
  }
@@ -7534,9 +7640,77 @@ function updateWeaponTimers(g){
    updateRing(timer,g.victory?0:left,period);
  }
 }
-function kitSummary(){
- const row=document.createElement('div');row.className='slots';drawSlots(row);
+function kitSummary(inspect){
+ const row=document.createElement('div');row.className='slots';drawSlots(row,inspect);
  $('summary').prepend(row);
+}
+
+// The summary shows shared bonuses. Socket and evolution modifiers belong to the
+// weapon that uses them, and the basic attack interval includes that weapon's own haste.
+function statValue(n){return Math.round(n*100)/100}
+function seconds(n){return Math.round(n*1000)/1000+'초'}
+function bonus(n){return (n>=0?'+':'')+statValue(n*100)+'%'}
+function statLine(parent,cls,values){
+ const line=ui(parent,'div','statLine '+cls);
+ for(const [name,value] of values)ui(ui(line,'span','',name),'b','',value);
+}
+function showBattleStats(sheet,g){
+ statLine(sheet,'battleStats',[
+   ['피해 증가',bonus(attackDamage(1)-1)],['기본기 간격',seconds(basicInterval(g))],
+   ['치명타 확률',statValue(criticalChance()*100)+'%'],['피해 감소',statValue(g.guard*100)+'%']
+ ]);
+}
+function weaponDetails(id){
+ const g=game,path=g.evolved[id],mod=g.mods[id],[size,base]=weaponStats(id,g.upgrade[id]);
+ const power=attackDamage(base*mod.power*hitFactor(id,path));
+ const damage=id==='glass'&&path==='crit'?'첫 타격':id==='spore'?'직격 피해':id==='boomerang'?'투척 피해':'타격 피해';
+ let delay=id===g.hero?basicInterval(g):skillInterval(id),timing='사용 간격';
+ let count=size+mod.count,measure='발사 수',unit='발';
+ const radius=size*(1+passiveRate('area'))*mod.area;
+ switch(id){
+   case 'gear':if(path==='haste')count=5+mod.count;break;
+   case 'thread':measure='베기 거리';count=radius*(path==='power'?1.35:1);unit='';break;
+   case 'boomerang':if(path==='area')count+=3;break;
+   case 'artillery':if(path==='area')count=Math.max(9,size)+mod.count;break;
+   case 'turret':
+     timing='사격 간격';delay=turretInterval(g,path==='haste');
+     measure=path==='duration'?'초기 탄수':path==='haste'?'드론당 탄수':'포탑당 탄수';break;
+   case 'coil':
+     count=(path==='crit'?3:path==='speed'?size*2:size)+mod.count;
+     measure=path==='crit'?'낙뢰':'최대 감전';unit='회';break;
+   case 'lens':
+     timing='재타격 간격';delay=lensHitInterval(g);measure='광선 길이';count=radius;unit='';break;
+   case 'needle':timing='연사 주기';measure='연사';unit='회';break;
+   case 'storm':case 'shear':case 'mine':case 'flask':case 'snare':
+     measure='반경';unit='';
+     count=radius*(path!=='pull'?1:id==='storm'?1.52:id==='snare'?1.65:1);break;
+ }
+ return [[damage,statValue(power)],[measure,statValue(count)+unit],[timing,seconds(delay)]];
+}
+function showSkillDetails(host,id,back){
+ const g=game,n=g.upgrade[id],path=g.evolved[id],weapon=weaponBook[id];
+ const head=ui(host,'div','skillHeading');
+ head.append(skillIcon(id));
+ ui(head,'b','',skillName(id));
+ ui(head,'strong','',path?'진화':'Lv.'+n);
+ press(head,'backToRecord','‹ 현황',back).setAttribute('aria-label','전투 현황으로 돌아가기');
+ const effect=ui(host,'div','skillEffect');
+ if(weapon){
+   effect.textContent=path?weapon[4][path][1]:weapon[3];
+   if(id==='thread'&&path==='haste')effect.textContent='전방위 연속 베기 · 가속 '+g.sewing.stacks+'/8중첩';
+   const piece=profile.campaign.sockets[id];
+   if(piece)ui(effect,'span','socketEffect',pieceText(piece));
+   statLine(host,'weaponStats',weaponDetails(id));
+ }else{
+   effect.classList.add('passiveEffect');
+   effect.textContent=passiveBook[id][3];
+   ui(effect,'strong','',passiveAmount(id,n));
+   if(id==='crit')effect.append('치명타 피해 2배');
+ }
+ statLine(host,'extraStats',[
+   ['이동 속도',bonus(movementScale()-1)],['공격 범위',bonus(passiveRate('area'))],
+   ['지속 시간',bonus(passiveRate('duration'))],['수집 반경','+'+g.pull]
+ ]);
 }
 function selectGuideTab(tab){
  for(const button of $('guideTabs').children){
@@ -7682,6 +7856,14 @@ function rollSkills(pool,skip=[],count=3){
  }
  return out;
 }
+function passiveAmount(id,n){
+ if(id==='pierce'){
+   const guaranteed=Math.floor(n/2);
+   return (guaranteed?'+'+guaranteed+'회'+(n%2?' · ':' '):'')+(n%2?'50%로 +1회':'확정');
+ }
+ const sign=id==='haste'?'−':'+',unit=id==='pull'?'':id==='crit'?'%p':'%';
+ return sign+n*passiveStep[id]+unit;
+}
 function describeCard(id){
  const g=game,n=g.upgrade[id]+1;
  if(id.startsWith('ally-')){
@@ -7694,14 +7876,9 @@ function describeCard(id){
  if(id==='coins')return ['추가 수당','','각인전 +8',skillIcon('mine')];
  const weapon=weaponBook[id],book=weapon||passiveBook[id];
  const tag=(weapon?'무기':'패시브')+' '+(n===1?'신규':n+'/'+(weapon?WEAPON_MAX:PASSIVE_MAX));
- if(id==='pierce'){
-   const guaranteed=Math.floor(n/2);
-   return [book[0],tag,book[3]+' · '+(guaranteed?'+'+guaranteed+'회 ':'')+(n%2?'50%로 +1회':'확정'),skillIcon(id)];
- }
+ if(id==='pierce')return [book[0],tag,book[3]+' · '+passiveAmount(id,n),skillIcon(id)];
  if(weapon)return [book[0],tag,n>1?weaponUpgradeText(id,n):book[3],skillIcon(id)];
- const sign=id==='haste'?'−':'+',unit=id==='pull'?'':id==='crit'?'%p':'%';
- const amount=rank=>sign+rank*passiveStep[id]+unit;
- const effect=book[3]+' '+(n>1?amount(n-1)+' → ':'')+amount(n)+(id==='crit'?' · 피해 2배':'');
+ const effect=book[3]+' '+(n>1?passiveAmount(id,n-1)+' → ':'')+passiveAmount(id,n)+(id==='crit'?' · 피해 2배':'');
  return [book[0],tag,effect,skillIcon(id)];
 }
 // A weapon previews its matching passives. A passive previews the weapons in this run.
@@ -7941,18 +8118,31 @@ function trackFirearm(g,target,dt,firing=false){
    p.spin=(p.spin+dt*TAU*3*p.speed)%TAU;
  }
 }
+// Reuse the firing rules for paused readouts, even before a weapon finds a target.
+function basicInterval(g){
+ const tempo=weaponIntervalScale()*g.cooldown*g.mods[g.hero].haste;
+ if(g.sewing){
+   const interval=g.evolved.thread==='haste'?.32*(1-.05*g.sewing.stacks):.55;
+   return Math.max(.12,interval*tempo);
+ }
+ return ({gear:.63,glass:.66,spore:.61})[g.hero]*tempo*(g.evolved[g.hero]==='haste'?.32:1);
+}
+function turretInterval(g,drone){return (drone?.29:.46)*g.mods.turret.haste*g.tempo}
+function lensHitInterval(g){return (g.evolved.lens==='power'?.075:.4)*g.mods.lens.haste*g.tempo}
+// Main hit only. Fragments, returning scissors and damage over time are separate hits.
+const hitFactors={thread:{haste:.65,power:2},glass:{crit:2.4},spore:{power:2},
+ artillery:{crit:2.2},needle:{crit:2.6},coil:{crit:3}};
+function hitFactor(id,path){return hitFactors[id]?.[path]??1}
 function scissorsReach(g){
  const [reach]=weaponStats('thread',g.upgrade.thread);
  return reach*g.area*g.mods.thread.area*(g.evolved.thread==='power'?1.35:1);
 }
-function startCut(g,damage,tempo){
+function startCut(g,damage){
  const s=g.sewing,dual=g.evolved.thread==='haste',heavy=g.evolved.thread==='power';
- const interval=dual?.32*(1-.05*s.stacks):.55;
- g.fire=g.intervals.thread=Math.max(.12,interval*tempo);
  const duration=Math.min(dual?.29:.39,g.fire);
  s.side=dual?-s.side:1;
  s.swing={start:g.t,aim:g.aim,dual,heavy,side:s.side,duration,reach:scissorsReach(g),source:weaponSource('thread'),
-   damage:damage*(dual?.65:heavy?2:1),contact:duration*(dual?.34:.43),struck:false};
+   damage:damage*hitFactor('thread',g.evolved.thread),contact:duration*(dual?.34:.43),struck:false};
 }
 function advanceCut(g){
  const s=g.sewing,p=s.swing;
@@ -7983,9 +8173,8 @@ function witchFire(target){
  if(path==='crit')target=strongest(255*mod.area)||target;
  g.aim=angle(g,target);
  if(!g.walk)g.face=g.aim;
- const tempo=weaponIntervalScale()*g.cooldown*mod.haste;
- if(g.sewing)return startCut(g,damage,tempo);
- g.fire=g.intervals[hero]=({gear:.63,glass:.66,spore:.61})[hero]*tempo*(rapid?.32:1);
+ g.fire=g.intervals[hero]=basicInterval(g);
+ if(g.sewing)return startCut(g,damage);
  g.shot=.12;
  if(hero==='gear'){
    trackFirearm(g,target,0,true);
@@ -8027,7 +8216,7 @@ function moveSpecials(dt){
      if(scissors){
        hit(m,b.damage*(b.returning&&e.boomerang==='speed'?3:1),'thread',b.source);
      }else if(glass){
-       hit(m,b.damage*(e.glass==='crit'&&b.hits.length===1?2.4:1),g.hero,b.source);
+       hit(m,b.damage*(b.hits.length===1?hitFactor('glass',e.glass):1),g.hero,b.source);
        if(!canPierce(b.hits.length-1-g.mods.glass.pierce-(e.glass==='pierce'?4:0))){b.dead=true;break}
        let close=null,range=(e.glass==='pierce'?245:150)*g.mods.glass.area;
        for(const other of g.mobs){
@@ -8042,7 +8231,7 @@ function moveSpecials(dt){
        for(const other of g.mobs)if(distance(b,other)<radius+other.r){
          seed(other,0,b.source);
          if(e.spore==='power')seed(other,0,b.source);
-         hit(other,other===m?b.damage*(e.spore==='power'?2:1):g.mods.spore.power,g.hero,b.source);
+         hit(other,other===m?b.damage*hitFactor('spore',e.spore):g.mods.spore.power,g.hero,b.source);
        }
        if(b.hits.length>g.mods.spore.pierce){b.dead=true;break}
      }
@@ -8101,7 +8290,7 @@ function castCoil(n,damage,path){
    const x=sky?to.x-53+53*i:from.x,y=sky?to.y-240:from.y;
    g.arcs.push({x,y,tx:to.x,ty:to.y,life:.24});
    if(path==='speed')to.slow=1.1;
-   hit(to,damage*(sky?3:1),'glass',source);
+   hit(to,damage*hitFactor('coil',path),'glass',source);
    if(sky){if(to.hp<=0)to=strongest(270*mod.area);continue}
    seen.add(to);from=to;to=null;let near=152*mod.area;
    for(const m of g.mobs)if(m.hp>0&&!seen.has(m)){
@@ -8129,6 +8318,13 @@ function moveFlasks(dt){
 }
 // Waiting for a target is not a cooldown. Keep the existing polling cadence.
 const targetRetry={artillery:.15,boomerang:.08,shear:.08,coil:.14,flask:.12,snare:.12};
+const castPeriods={turret:6,artillery:5.2,storm:.39,lens:.06,boomerang:.74,shear:1.16,needle:2.75,coil:2.1,mine:1.82,flask:3.2,snare:3.7};
+function castPeriod(id){
+ if(id==='storm'&&game.evolved.storm==='haste')return .195;
+ if(id==='mine'&&game.evolved.mine==='speed')return .62;
+ return castPeriods[id];
+}
+function skillInterval(id,wait=castPeriod(id)){return wait*weaponIntervalScale()*game.mods[id].haste}
 function castSkill(id,lv){
  const g=game,path=g.evolved[id],[size,base]=weaponStats(id,lv),mod=g.mods[id];
  const r=size*g.area*mod.area,damage=base*mod.power,source=weaponSource(id);
@@ -8137,9 +8333,11 @@ function castSkill(id,lv){
      if(path==='haste'){
        if(!g.guns.some(o=>o.drone))for(const side of [-1,1])deployGun(size+mod.count,damage,path,side);
      }else deployGun(size+mod.count,damage,path);
-     return 6;
+     break;
    }
-   case 'artillery':return artillery(size,damage,path,mod.area,mod.count)?5.2:targetRetry[id];
+   case 'artillery':
+     if(!artillery(size,damage,path,mod.area,mod.count))return targetRetry[id];
+     break;
    case 'storm':
      if(!g.stormRadius)sfx('scatter');
      g.stormRadius=r*(path==='pull'?1.52:1);
@@ -8147,7 +8345,7 @@ function castSkill(id,lv){
        if(path==='pull')m.slow=.65;
        hit(m,damage,'glass',source);
      }
-     return path==='haste'?.195:.39;
+     break;
    case 'lens':{
      if(!g.beamLength)sfx('ray');
      g.beamLength=r;
@@ -8155,10 +8353,10 @@ function castSkill(id,lv){
      for(const m of g.mobs){
        const ang=angle(g,m)-g.sweep,d=distance(g,m);
        if(d<r&&(path==='area'||Math.cos(ang)>0)&&Math.abs(Math.sin(ang))*d<m.r+(hot?24:13)&&!(m.laser>g.t)){
-         hit(m,damage,'glass',source);m.laser=g.t+(hot?.075:.4)*mod.haste*g.tempo;
+         hit(m,damage,'glass',source);m.laser=g.t+lensHitInterval(g);
        }
      }
-     return .06;
+     break;
    }
    case 'boomerang':{
      const mark=nearest(g,215*mod.area);if(!mark)return targetRetry[id];
@@ -8170,7 +8368,7 @@ function castSkill(id,lv){
        g.specialShots.push({type:id,x:g.x,y:g.y,dx:Math.cos(a),dy:Math.sin(a),damage,time:0,hits:[],returning:false,source});
      }
      sfx('boomerang');
-     return .74;
+     break;
    }
    case 'shear':{
      const target=nearest(g,r+15);
@@ -8182,21 +8380,23 @@ function castSkill(id,lv){
        if(path==='duration')m.boundUntil=g.t+1.8*g.duration;
        displace(m,angle(g,m),path==='area'?47:22);
      }
-     return 1.16;
+     break;
    }
-   case 'needle':g.volley=size+mod.count;g.needleDamage=damage;return 2.75;
-   case 'coil':return castCoil(size,damage,path)?2.1:targetRetry[id];
+   case 'needle':g.volley=size+mod.count;g.needleDamage=damage;break;
+   case 'coil':
+     if(!castCoil(size,damage,path))return targetRetry[id];
+     break;
    case 'mine':
      sfx('barrel');
      g.mines.push({x:g.x,y:g.y,r,damage,path,life:6*g.duration,source,aim:Math.cos(g.face)<0?-3*PI/4:-PI/4});
-     return path==='speed'?.62:1.82;
+     break;
    case 'flask':{
      const mark=cluster(240);if(!mark)return targetRetry[id];
      const bearing=angle(g,mark);
      g.flasks.push({x:mark.x,y:mark.y,sx:g.x+10*Math.cos(bearing),sy:g.y+7*Math.sin(bearing),
        age:0,flight:.4+.0011*distance(g,mark),r,damage,path,source});
      sfx('toss');
-     return 3.2;
+     break;
    }
    case 'snare':{
      const mark=cluster(240);if(!mark)return targetRetry[id];
@@ -8211,9 +8411,10 @@ function castSkill(id,lv){
        hit(m,damage,'spore',p.source);
      }
      if(path==='duration')zone('root',p,r,damage*.42,3);
-     return 3.7;
+     break;
    }
  }
+ return castPeriod(id);
 }
 function witchSkills(dt){
  const g=game;
@@ -8224,7 +8425,7 @@ function witchSkills(dt){
    g.clocks[id]=(g.clocks[id]||0)-dt;
    if(g.clocks[id]<=0){
      const wait=castSkill(id,g.upgrade[id]);
-     g.clocks[id]=wait*weaponIntervalScale()*g.mods[id].haste;
+     g.clocks[id]=skillInterval(id,wait);
      g.intervals[id]=id==='needle'||wait===targetRetry[id]?0:g.clocks[id];
    }
  }
@@ -8235,7 +8436,7 @@ function witchSkills(dt){
      if(!g.intervals.needle)g.intervals.needle=g.clocks.needle;
      g.volley--;g.needleWait=.085;
      sfx('needle');
-     spray(g,angle(g,m),g.evolved.needle==='pierce'?3:1,.34,{needle:g.needleDamage*(focus?2.6:1),life:.59*mod.area,pierce:mod.pierce,source:weaponSource('needle')});
+     spray(g,angle(g,m),g.evolved.needle==='pierce'?3:1,.34,{needle:g.needleDamage*hitFactor('needle',g.evolved.needle),life:.59*mod.area,pierce:mod.pierce,source:weaponSource('needle')});
    }
  }
  groundMagic(dt);
@@ -10272,8 +10473,8 @@ function districtScene(parent,g){
  figure.removeAttribute('id');
  scene.append(figure);
 }
-function battleRecord(g,host=$('summary')){
- kitSummary();
+function battleRecord(g,host=$('summary'),inspect){
+ kitSummary(inspect);
  const row=ui(host,'div','runStats');
  const stats=state==='pause'?
    [['체력',Math.ceil(g.hp)+'/'+g.maxHP],['보스',g.cleared+'/'+bosses.length],['상자',g.boxes],['각인전','+'+g.coins]]:
@@ -10316,7 +10517,8 @@ function pause(){
  close.setAttribute('aria-label','일시정지 닫고 전투 재개');
  close.title='전투 재개 (Esc)';
  const sheet=ui($('summary'),'div','bookPage pauseSheet');
- const district=ui(sheet,'div','pauseDistrict');
+ const record=ui(sheet,'div','pauseRecord');
+ const district=ui(record,'div','pauseDistrict');
  districtScene(district,g);
  ui(district,'b','',g.district.name);
  if(next){
@@ -10325,7 +10527,25 @@ function pause(){
  }else if(g.victory){
    ui(district,'span','bossNote',g.victory.collected?'정산까지 '+Math.ceil(g.victory.end-g.t)+'초':'보스 상자에 다가가세요');
  }
- battleRecord(g,sheet);
+ const details=ui(sheet,'div','skillDetails');
+ details.id='skillDetails';details.setAttribute('aria-live','polite');
+ details.hidden=true;
+ let selectedSlot=null;
+ function inspect(id,slot){
+   const prev=selectedSlot;
+   prev?.setAttribute('aria-pressed','false');
+   selectedSlot=slot===prev?null:slot;
+   record.inert=!!selectedSlot;
+   details.hidden=!selectedSlot;
+   details.replaceChildren();
+   if(selectedSlot){
+     selectedSlot.setAttribute('aria-pressed','true');
+     showSkillDetails(details,id,()=>{inspect(id,slot);slot.focus({preventScroll:true})});
+   }
+ }
+ battleRecord(g,record,inspect);
+ if(!g.team.length)ui(record,'div','inspectHint','무기나 패시브를 눌러 효과를 확인하세요');
+ showBattleStats(sheet,g);
  const links=ui($('summary'),'div','pauseLinks');
  press(links,'action','진화 도감',showGuide);
  links.append($('settings'));
@@ -10478,8 +10698,8 @@ function weaponSource(id){
 }
 function hit(m,power,style=game.hero,source=weaponSource(game.hero)){
  if(m.hp<=0)return;
- const chance=passiveRate('crit')+game.gear.ring/100,critical=chance>0&&rand()<chance;
- const damage=power*game.power*(1+passiveRate('power'))*(critical?2:1);
+ const chance=criticalChance(),critical=chance>0&&rand()<chance;
+ const damage=attackDamage(power)*(critical?2:1);
  const totals=game.damageBySkill;
  totals.set(source,(totals.get(source)||0)+Math.min(m.hp,damage));
  m.hp-=damage;m.flash=.075;
@@ -10510,7 +10730,7 @@ function artillery(count,damage,path,area=1,extra=0,source=weaponSource('artille
    const x=line?g.x-W*.52+W*1.04*i/(n-1):mark.x+r*Math.cos(a);
    g.marks.push({x,y:mark.y+(line?0:r*Math.sin(a)),life:.38+i*.14,r:61*g.area*area,source,
      heavy:focus&&i===0||line&&i===Math.floor(n/2),
-     damage:damage*(focus?2.2:1),track:focus?mark:null});
+     damage:damage*hitFactor('artillery',path),track:focus?mark:null});
  }
  return true;
 }
@@ -10558,7 +10778,7 @@ function machinery(dt){
    if(gun.fire>0)continue;
    const mod=g.mods.turret,m=nearest(gun,231*mod.area);
    if(!m){gun.fire=.1;gun.interval=0;continue}
-   gun.fire=gun.interval=(gun.drone?.29:.46)*mod.haste*g.tempo;gun.aim=angle(gun,m);
+   gun.fire=gun.interval=turretInterval(g,gun.drone);gun.aim=angle(gun,m);
    const bonus=fortGrowth(gun);
    if(gun.fort){
      const r=fortRadius(gun);
@@ -10606,7 +10826,7 @@ function tick(dt){
    const heading=Math.atan2(dy,dx),delta=heading-g.face;
    const turn=g.walk?Math.atan2(Math.sin(delta),Math.cos(delta))/dt:0;
    g.turn+=(Math.max(-1.5,Math.min(1.5,turn))-g.turn)*Math.min(1,dt*6);
-   g.velocity=Math.min(1,speed)*154*(1+passiveRate('speed')+g.gear.shoes/100)*(g.t<g.slowUntil?.7:1);
+   g.velocity=Math.min(1,speed)*154*movementScale();
    const fromX=g.x,fromY=g.y;
    g.x+=dx/speed*g.velocity*dt;g.y+=dy/speed*g.velocity*dt;
    if(market?.resolve(g.shops,g,market.PLAYER_R))g.velocity=hypot(g.x-fromX,g.y-fromY)/dt;

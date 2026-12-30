@@ -204,7 +204,62 @@
 #closePause{position:absolute;top:clamp(7px,2.8cqh - 5px,22px);right:3.5cqw;border-radius:3px}
 .bookPage{min-height:0;color:var(--ink)}
 .bookPage:before{z-index:1}
-.pauseSheet{padding:0 0 2cqw}
+.draft.paused #summary .slots{
+ --cell:clamp(43px,11.65cqw,59px);--tile:clamp(32px,9.6cqw,48px);
+ gap:min(1.6cqw,9px);margin:0 0 clamp(8px,1.6cqh,16px);
+}
+.paused .slots>div{flex:none;gap:0;align-items:center}
+@container(max-width:335px){
+ .draft.paused .popup{width:98%}
+ .draft.paused #summary .slots{gap:3px;--tile:30px}
+}
+.paused .slots .passive:before{left:max(-.8cqw,-4.5px)}
+.paused .slots .slot:empty{margin-inline:calc((var(--cell) - var(--tile))/2)}
+.inspectSlot{position:relative;display:grid;place-items:center;width:var(--cell);height:max(44px,var(--cell));padding:0}
+.inspectSlot:active{transform:none}
+.inspectSlot:hover .slot{filter:brightness(1.2)}
+.inspectSlot[aria-pressed=true] .slot{outline:2px solid #ffea9e;outline-offset:2px}
+.inspectSlot[aria-pressed=true]:after{
+ content:"";position:absolute;top:calc(100% + 3px);border:6px solid transparent;
+ border-top-color:#ffe5a0;filter:drop-shadow(0 1px 2px #030b0b);
+}
+.pauseSheet{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(max(212px,59cqw),auto) auto;
+ gap:0;padding:0 0 1.4cqw;
+}
+.pauseRecord,.skillDetails{grid-area:1/1}
+.pauseRecord{align-self:stretch;display:flex;flex-direction:column}
+.pauseRecord .pauseDistrict{flex:1}
+.pauseRecord[inert]{visibility:hidden}
+.inspectHint{margin:0 3cqw;padding:2.4cqw 0;border-top:1px solid var(--rule);color:var(--green);font-weight:600}
+.statLine{
+ display:flex;align-self:stretch;margin:0 2.7cqw;padding:2.4cqw 0;
+ border-top:1px solid var(--rule);color:#69421f;
+ font:600 clamp(12px,3.25cqw,16px)/1.2 sans-serif;letter-spacing:-.04em;
+}
+.statLine span{display:grid;align-content:center;gap:4px;flex:1;white-space:nowrap}
+.statLine span+span{border-left:1px solid var(--rule)}
+.statLine b{font:700 clamp(14px,4.1cqw,21px)/1.2 var(--serif);color:#11534b;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.skillDetails{align-self:stretch;display:flex;flex-direction:column;justify-content:space-evenly;padding-top:2cqw}
+.skillHeading{display:flex;align-items:center;gap:1.8cqw;padding:0 3cqw 0 4cqw}
+.skillHeading canvas{
+ position:static;width:clamp(34px,10.8cqw,55px);height:auto;border:2px solid #584125;
+ border-radius:6px;outline:1px solid #c5964c;background:#232429;
+}
+.skillHeading b{font:700 clamp(16px,4.85cqw,24px)/1.2 var(--serif);letter-spacing:-.05em}
+.skillHeading strong{color:var(--red);white-space:nowrap}
+.backToRecord{
+ min-height:44px;min-width:48px;padding:0 1.5cqw;margin-left:auto;white-space:nowrap;
+ color:var(--green);font:700 clamp(13px,3.7cqw,18px) var(--serif);
+}
+.backToRecord:is(:focus-visible,:hover){outline-color:var(--green);text-decoration:underline}
+.skillEffect{padding:1.8cqw 4cqw 2.5cqw;line-height:1.4;word-break:keep-all;text-wrap:balance;letter-spacing:-.035em}
+.socketEffect{display:block;color:#145747;font-weight:700}
+.passiveEffect{font:700 clamp(15px,4.4cqw,21px)/1.6 var(--serif)}
+.passiveEffect strong{display:block;color:var(--green);font-size:1.38em}
+.weaponStats b{color:var(--red)}
+.skillDetails .statLine{flex:1}
+.skillDetails .extraStats{flex:0 0 auto}
 .pauseDistrict{
  position:relative;isolation:isolate;display:grid;align-content:center;justify-items:start;
  min-height:clamp(77px,25cqw,128px);padding:2cqw 5cqw;gap:1.4cqw;
@@ -224,7 +279,8 @@
  color:var(--green);font-weight:700;
 }
 .pauseSheet .allies canvas{width:clamp(29px,8.8cqw,45px);outline:1px solid #8a5b28;border-width:2px}
-.pauseSheet .duoStatus{margin:1cqw 2cqw 1.5cqw;color:#76403e;font-size:.98em;letter-spacing:-.035em}
+.pauseSheet .duoStatus{margin:1cqw 2cqw 2.5cqw;color:#76403e;font-size:.98em;letter-spacing:-.035em}
+.pauseSheet .allies:last-child{padding-bottom:2.5cqw}
 .pauseLinks,.settingsActions{display:flex;gap:2cqw;margin-top:clamp(10px,1.8cqh,19px)}
 .pauseLinks .action{padding-inline:3px;white-space:nowrap}
 .pauseLinks #settings{flex:.74;color:#ffedc6;border-color:#caaf77b8}
@@ -335,8 +391,17 @@
  .draft.paused #eyebrow,.settingsDialog .bookRibbon{height:39px}
  .settingsDialog .bookRibbon svg{width:50%}
  #closePause{top:0}
- .draft.paused #summary .slots{--tile:clamp(24px,7cqh,30px);margin-bottom:6px}
- .pauseSheet{padding-bottom:5px}
+ .draft.paused #summary .slots{--tile:32px;margin:-3px 0 4px}
+ .inspectSlot[aria-pressed=true]:after{top:calc(100% - 1px);border-width:4px}
+ .skillDetails,.skillHeading{padding-top:0}
+ .skillHeading canvas{width:29px}
+ .skillHeading b{font-size:16px}
+ .skillEffect{padding:0 2cqw 4px;font-size:12px}
+ .statLine{padding:4px 0;font-size:12px}
+ .statLine span{gap:1px}
+ .statLine b{font-size:14px}
+ .pauseSheet{padding-bottom:5px;grid-template-rows:minmax(165px,auto) auto}
+ .inspectHint{padding:5px 0;font-size:12px}
  .pauseDistrict{min-height:clamp(53px,17cqh,76px);gap:1px;padding-block:4px}
  .pauseDistrict b{font-size:17px}
  .pauseDistrict .clearScene{background-size:auto,100% auto}
@@ -360,7 +425,7 @@
  #leaveDetails{padding:10px 3cqw}
  #leaveDetails #leaveKept{margin-top:6px;padding-top:5px}
 }
-@media(max-height:360px){
+@media(max-height:430px) and (max-width:499px){
  .paused .popup{display:grid;grid-template-columns:2.7fr 1fr;column-gap:1.5cqw}
  .pauseLinks{gap:1.2cqw}
  .paused #summary{display:contents}
@@ -368,6 +433,36 @@
  .paused #summary:not(:empty)+#options{margin:5px 0 0}
  .paused #options .primary{font-size:16px;letter-spacing:0}
  .paused #options .primary:before,.paused #options .primary:after{display:none}
+ .draft.paused #heading{margin-bottom:0}
+ .draft.paused #summary .slots{margin:0 0 3px}
+ .pauseSheet{padding-bottom:4px;grid-template-rows:auto auto}
+ .pauseDistrict{min-height:39px;padding:2px 4cqw;gap:0;font-size:12px}
+ .pauseDistrict b{font-size:15px}
+ .pauseSheet .allies{padding:2px 0}
+ .pauseSheet .duoStatus{margin:0}
+ .pauseSheet .runStats,.statLine{padding-block:3px}
+}
+/* In landscape use the space beside the playfield without resizing the canvas. */
+@media(max-height:510px) and (min-width:500px){
+ #frame:has(#overlay.paused:not([hidden])){overflow:visible}
+ #overlay.draft.paused{
+   width:min(630px,100vw - env(safe-area-inset-left) - env(safe-area-inset-right));left:50%;translate:-50% 0;
+ }
+ .paused .popup{
+   display:grid;grid-template-columns:minmax(0,1fr) 26%;grid-template-rows:auto auto 1fr 44px;
+   column-gap:10px;align-items:stretch;
+ }
+ .paused #summary{display:contents}
+ .draft.paused #heading{grid-column:1/-1;margin-bottom:4px}
+ .draft.paused #summary .slots{grid-area:2/1;margin:0 0 5px}
+ .pauseSheet{grid-area:3/1/5/2}
+ .pauseLinks{grid-area:2/2/4/3;flex-direction:column;margin:0 0 6px;gap:6px}
+ .pauseLinks #settings{flex:1}
+ .paused #summary:not(:empty)+#options{grid-area:4/2;margin:0}
+ .paused #options .primary{font-size:16px;letter-spacing:0}
+ .paused #options .primary:before,.paused #options .primary:after{display:none}
+ .pauseSheet .duoStatus{margin-bottom:5px}
+ .pauseDistrict .clearScene img{width:68%}
 }
 @media(max-height:510px) and (min-width:460px){
  #settingsPanel{width:min(95vw,600px)}

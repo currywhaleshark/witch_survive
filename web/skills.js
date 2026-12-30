@@ -15,6 +15,9 @@ const passiveBook={
 };
 function passiveRate(id){return game.upgrade[id]*passiveStep[id]/100}
 function weaponIntervalScale(){return (1-passiveRate('haste'))*game.tempo}
+function attackDamage(power){return power*game.power*(1+passiveRate('power'))}
+function criticalChance(){return passiveRate('crit')+game.gear.ring/100}
+function movementScale(){return (1+passiveRate('speed')+game.gear.shoes/100)*(game.t<game.slowUntil?.7:1)}
 // Each pair of ranks guarantees one extra hit. Roll only at the fractional limit.
 function canPierce(extra){
  const ranks=game.upgrade.pierce;
@@ -107,7 +110,7 @@ function cooldownRing(){
  timer.className='cooldown';timer.hidden=true;timer.setAttribute('aria-hidden','true');
  return timer;
 }
-function drawSlots(row){
+function drawSlots(row,inspect){
  const g=game;
  const live=row.id==='slots';
  if(live)weaponTimers.clear();
@@ -116,7 +119,7 @@ function drawSlots(row){
    const group=document.createElement('div');group.className=type;
    for(let i=0;i<cap;i++){
      const id=list[i],slot=document.createElement('div');
-     slot.className='slot';group.append(slot);
+     slot.className='slot';
      let label=(type==='weapon'?'무기':'패시브')+' 빈칸';
      if(id){
        const evolved=g.evolved[id],ready=type==='weapon'&&readyPaths(id).length;
@@ -137,7 +140,15 @@ function drawSlots(row){
          label+=' · '+pieceText(piece);
        }
      }
-     slot.title=label;slot.setAttribute('role','img');slot.setAttribute('aria-label',label);
+     if(id&&inspect){
+       const b=press(group,'inspectSlot','',()=>inspect(id,b));
+       b.title=label;b.setAttribute('aria-label',label+' 상세');
+       b.setAttribute('aria-pressed','false');b.setAttribute('aria-controls','skillDetails');
+       b.append(slot);
+     }else{
+       slot.title=label;slot.setAttribute('role','img');slot.setAttribute('aria-label',label);
+       group.append(slot);
+     }
    }
    row.append(group);
  }
@@ -173,9 +184,77 @@ function updateWeaponTimers(g){
    updateRing(timer,g.victory?0:left,period);
  }
 }
-function kitSummary(){
- const row=document.createElement('div');row.className='slots';drawSlots(row);
+function kitSummary(inspect){
+ const row=document.createElement('div');row.className='slots';drawSlots(row,inspect);
  $('summary').prepend(row);
+}
+
+// The summary shows shared bonuses. Socket and evolution modifiers belong to the
+// weapon that uses them, and the basic attack interval includes that weapon's own haste.
+function statValue(n){return Math.round(n*100)/100}
+function seconds(n){return Math.round(n*1000)/1000+'초'}
+function bonus(n){return (n>=0?'+':'')+statValue(n*100)+'%'}
+function statLine(parent,cls,values){
+ const line=ui(parent,'div','statLine '+cls);
+ for(const [name,value] of values)ui(ui(line,'span','',name),'b','',value);
+}
+function showBattleStats(sheet,g){
+ statLine(sheet,'battleStats',[
+   ['피해 증가',bonus(attackDamage(1)-1)],['기본기 간격',seconds(basicInterval(g))],
+   ['치명타 확률',statValue(criticalChance()*100)+'%'],['피해 감소',statValue(g.guard*100)+'%']
+ ]);
+}
+function weaponDetails(id){
+ const g=game,path=g.evolved[id],mod=g.mods[id],[size,base]=weaponStats(id,g.upgrade[id]);
+ const power=attackDamage(base*mod.power*hitFactor(id,path));
+ const damage=id==='glass'&&path==='crit'?'첫 타격':id==='spore'?'직격 피해':id==='boomerang'?'투척 피해':'타격 피해';
+ let delay=id===g.hero?basicInterval(g):skillInterval(id),timing='사용 간격';
+ let count=size+mod.count,measure='발사 수',unit='발';
+ const radius=size*(1+passiveRate('area'))*mod.area;
+ switch(id){
+   case 'gear':if(path==='haste')count=5+mod.count;break;
+   case 'thread':measure='베기 거리';count=radius*(path==='power'?1.35:1);unit='';break;
+   case 'boomerang':if(path==='area')count+=3;break;
+   case 'artillery':if(path==='area')count=Math.max(9,size)+mod.count;break;
+   case 'turret':
+     timing='사격 간격';delay=turretInterval(g,path==='haste');
+     measure=path==='duration'?'초기 탄수':path==='haste'?'드론당 탄수':'포탑당 탄수';break;
+   case 'coil':
+     count=(path==='crit'?3:path==='speed'?size*2:size)+mod.count;
+     measure=path==='crit'?'낙뢰':'최대 감전';unit='회';break;
+   case 'lens':
+     timing='재타격 간격';delay=lensHitInterval(g);measure='광선 길이';count=radius;unit='';break;
+   case 'needle':timing='연사 주기';measure='연사';unit='회';break;
+   case 'storm':case 'shear':case 'mine':case 'flask':case 'snare':
+     measure='반경';unit='';
+     count=radius*(path!=='pull'?1:id==='storm'?1.52:id==='snare'?1.65:1);break;
+ }
+ return [[damage,statValue(power)],[measure,statValue(count)+unit],[timing,seconds(delay)]];
+}
+function showSkillDetails(host,id,back){
+ const g=game,n=g.upgrade[id],path=g.evolved[id],weapon=weaponBook[id];
+ const head=ui(host,'div','skillHeading');
+ head.append(skillIcon(id));
+ ui(head,'b','',skillName(id));
+ ui(head,'strong','',path?'진화':'Lv.'+n);
+ press(head,'backToRecord','‹ 현황',back).setAttribute('aria-label','전투 현황으로 돌아가기');
+ const effect=ui(host,'div','skillEffect');
+ if(weapon){
+   effect.textContent=path?weapon[4][path][1]:weapon[3];
+   if(id==='thread'&&path==='haste')effect.textContent='전방위 연속 베기 · 가속 '+g.sewing.stacks+'/8중첩';
+   const piece=profile.campaign.sockets[id];
+   if(piece)ui(effect,'span','socketEffect',pieceText(piece));
+   statLine(host,'weaponStats',weaponDetails(id));
+ }else{
+   effect.classList.add('passiveEffect');
+   effect.textContent=passiveBook[id][3];
+   ui(effect,'strong','',passiveAmount(id,n));
+   if(id==='crit')effect.append('치명타 피해 2배');
+ }
+ statLine(host,'extraStats',[
+   ['이동 속도',bonus(movementScale()-1)],['공격 범위',bonus(passiveRate('area'))],
+   ['지속 시간',bonus(passiveRate('duration'))],['수집 반경','+'+g.pull]
+ ]);
 }
 function selectGuideTab(tab){
  for(const button of $('guideTabs').children){
@@ -321,6 +400,14 @@ function rollSkills(pool,skip=[],count=3){
  }
  return out;
 }
+function passiveAmount(id,n){
+ if(id==='pierce'){
+   const guaranteed=Math.floor(n/2);
+   return (guaranteed?'+'+guaranteed+'회'+(n%2?' · ':' '):'')+(n%2?'50%로 +1회':'확정');
+ }
+ const sign=id==='haste'?'−':'+',unit=id==='pull'?'':id==='crit'?'%p':'%';
+ return sign+n*passiveStep[id]+unit;
+}
 function describeCard(id){
  const g=game,n=g.upgrade[id]+1;
  if(id.startsWith('ally-')){
@@ -333,14 +420,9 @@ function describeCard(id){
  if(id==='coins')return ['추가 수당','','각인전 +8',skillIcon('mine')];
  const weapon=weaponBook[id],book=weapon||passiveBook[id];
  const tag=(weapon?'무기':'패시브')+' '+(n===1?'신규':n+'/'+(weapon?WEAPON_MAX:PASSIVE_MAX));
- if(id==='pierce'){
-   const guaranteed=Math.floor(n/2);
-   return [book[0],tag,book[3]+' · '+(guaranteed?'+'+guaranteed+'회 ':'')+(n%2?'50%로 +1회':'확정'),skillIcon(id)];
- }
+ if(id==='pierce')return [book[0],tag,book[3]+' · '+passiveAmount(id,n),skillIcon(id)];
  if(weapon)return [book[0],tag,n>1?weaponUpgradeText(id,n):book[3],skillIcon(id)];
- const sign=id==='haste'?'−':'+',unit=id==='pull'?'':id==='crit'?'%p':'%';
- const amount=rank=>sign+rank*passiveStep[id]+unit;
- const effect=book[3]+' '+(n>1?amount(n-1)+' → ':'')+amount(n)+(id==='crit'?' · 피해 2배':'');
+ const effect=book[3]+' '+(n>1?passiveAmount(id,n-1)+' → ':'')+passiveAmount(id,n)+(id==='crit'?' · 피해 2배':'');
  return [book[0],tag,effect,skillIcon(id)];
 }
 // A weapon previews its matching passives. A passive previews the weapons in this run.

@@ -110,18 +110,31 @@ function trackFirearm(g,target,dt,firing=false){
    p.spin=(p.spin+dt*TAU*3*p.speed)%TAU;
  }
 }
+// Reuse the firing rules for paused readouts, even before a weapon finds a target.
+function basicInterval(g){
+ const tempo=weaponIntervalScale()*g.cooldown*g.mods[g.hero].haste;
+ if(g.sewing){
+   const interval=g.evolved.thread==='haste'?.32*(1-.05*g.sewing.stacks):.55;
+   return Math.max(.12,interval*tempo);
+ }
+ return ({gear:.63,glass:.66,spore:.61})[g.hero]*tempo*(g.evolved[g.hero]==='haste'?.32:1);
+}
+function turretInterval(g,drone){return (drone?.29:.46)*g.mods.turret.haste*g.tempo}
+function lensHitInterval(g){return (g.evolved.lens==='power'?.075:.4)*g.mods.lens.haste*g.tempo}
+// Main hit only. Fragments, returning scissors and damage over time are separate hits.
+const hitFactors={thread:{haste:.65,power:2},glass:{crit:2.4},spore:{power:2},
+ artillery:{crit:2.2},needle:{crit:2.6},coil:{crit:3}};
+function hitFactor(id,path){return hitFactors[id]?.[path]??1}
 function scissorsReach(g){
  const [reach]=weaponStats('thread',g.upgrade.thread);
  return reach*g.area*g.mods.thread.area*(g.evolved.thread==='power'?1.35:1);
 }
-function startCut(g,damage,tempo){
+function startCut(g,damage){
  const s=g.sewing,dual=g.evolved.thread==='haste',heavy=g.evolved.thread==='power';
- const interval=dual?.32*(1-.05*s.stacks):.55;
- g.fire=g.intervals.thread=Math.max(.12,interval*tempo);
  const duration=Math.min(dual?.29:.39,g.fire);
  s.side=dual?-s.side:1;
  s.swing={start:g.t,aim:g.aim,dual,heavy,side:s.side,duration,reach:scissorsReach(g),source:weaponSource('thread'),
-   damage:damage*(dual?.65:heavy?2:1),contact:duration*(dual?.34:.43),struck:false};
+   damage:damage*hitFactor('thread',g.evolved.thread),contact:duration*(dual?.34:.43),struck:false};
 }
 function advanceCut(g){
  const s=g.sewing,p=s.swing;
@@ -152,9 +165,8 @@ function witchFire(target){
  if(path==='crit')target=strongest(255*mod.area)||target;
  g.aim=angle(g,target);
  if(!g.walk)g.face=g.aim;
- const tempo=weaponIntervalScale()*g.cooldown*mod.haste;
- if(g.sewing)return startCut(g,damage,tempo);
- g.fire=g.intervals[hero]=({gear:.63,glass:.66,spore:.61})[hero]*tempo*(rapid?.32:1);
+ g.fire=g.intervals[hero]=basicInterval(g);
+ if(g.sewing)return startCut(g,damage);
  g.shot=.12;
  if(hero==='gear'){
    trackFirearm(g,target,0,true);
@@ -196,7 +208,7 @@ function moveSpecials(dt){
      if(scissors){
        hit(m,b.damage*(b.returning&&e.boomerang==='speed'?3:1),'thread',b.source);
      }else if(glass){
-       hit(m,b.damage*(e.glass==='crit'&&b.hits.length===1?2.4:1),g.hero,b.source);
+       hit(m,b.damage*(b.hits.length===1?hitFactor('glass',e.glass):1),g.hero,b.source);
        if(!canPierce(b.hits.length-1-g.mods.glass.pierce-(e.glass==='pierce'?4:0))){b.dead=true;break}
        let close=null,range=(e.glass==='pierce'?245:150)*g.mods.glass.area;
        for(const other of g.mobs){
@@ -211,7 +223,7 @@ function moveSpecials(dt){
        for(const other of g.mobs)if(distance(b,other)<radius+other.r){
          seed(other,0,b.source);
          if(e.spore==='power')seed(other,0,b.source);
-         hit(other,other===m?b.damage*(e.spore==='power'?2:1):g.mods.spore.power,g.hero,b.source);
+         hit(other,other===m?b.damage*hitFactor('spore',e.spore):g.mods.spore.power,g.hero,b.source);
        }
        if(b.hits.length>g.mods.spore.pierce){b.dead=true;break}
      }
@@ -270,7 +282,7 @@ function castCoil(n,damage,path){
    const x=sky?to.x-53+53*i:from.x,y=sky?to.y-240:from.y;
    g.arcs.push({x,y,tx:to.x,ty:to.y,life:.24});
    if(path==='speed')to.slow=1.1;
-   hit(to,damage*(sky?3:1),'glass',source);
+   hit(to,damage*hitFactor('coil',path),'glass',source);
    if(sky){if(to.hp<=0)to=strongest(270*mod.area);continue}
    seen.add(to);from=to;to=null;let near=152*mod.area;
    for(const m of g.mobs)if(m.hp>0&&!seen.has(m)){
@@ -298,6 +310,13 @@ function moveFlasks(dt){
 }
 // Waiting for a target is not a cooldown. Keep the existing polling cadence.
 const targetRetry={artillery:.15,boomerang:.08,shear:.08,coil:.14,flask:.12,snare:.12};
+const castPeriods={turret:6,artillery:5.2,storm:.39,lens:.06,boomerang:.74,shear:1.16,needle:2.75,coil:2.1,mine:1.82,flask:3.2,snare:3.7};
+function castPeriod(id){
+ if(id==='storm'&&game.evolved.storm==='haste')return .195;
+ if(id==='mine'&&game.evolved.mine==='speed')return .62;
+ return castPeriods[id];
+}
+function skillInterval(id,wait=castPeriod(id)){return wait*weaponIntervalScale()*game.mods[id].haste}
 function castSkill(id,lv){
  const g=game,path=g.evolved[id],[size,base]=weaponStats(id,lv),mod=g.mods[id];
  const r=size*g.area*mod.area,damage=base*mod.power,source=weaponSource(id);
@@ -306,9 +325,11 @@ function castSkill(id,lv){
      if(path==='haste'){
        if(!g.guns.some(o=>o.drone))for(const side of [-1,1])deployGun(size+mod.count,damage,path,side);
      }else deployGun(size+mod.count,damage,path);
-     return 6;
+     break;
    }
-   case 'artillery':return artillery(size,damage,path,mod.area,mod.count)?5.2:targetRetry[id];
+   case 'artillery':
+     if(!artillery(size,damage,path,mod.area,mod.count))return targetRetry[id];
+     break;
    case 'storm':
      if(!g.stormRadius)sfx('scatter');
      g.stormRadius=r*(path==='pull'?1.52:1);
@@ -316,7 +337,7 @@ function castSkill(id,lv){
        if(path==='pull')m.slow=.65;
        hit(m,damage,'glass',source);
      }
-     return path==='haste'?.195:.39;
+     break;
    case 'lens':{
      if(!g.beamLength)sfx('ray');
      g.beamLength=r;
@@ -324,10 +345,10 @@ function castSkill(id,lv){
      for(const m of g.mobs){
        const ang=angle(g,m)-g.sweep,d=distance(g,m);
        if(d<r&&(path==='area'||Math.cos(ang)>0)&&Math.abs(Math.sin(ang))*d<m.r+(hot?24:13)&&!(m.laser>g.t)){
-         hit(m,damage,'glass',source);m.laser=g.t+(hot?.075:.4)*mod.haste*g.tempo;
+         hit(m,damage,'glass',source);m.laser=g.t+lensHitInterval(g);
        }
      }
-     return .06;
+     break;
    }
    case 'boomerang':{
      const mark=nearest(g,215*mod.area);if(!mark)return targetRetry[id];
@@ -339,7 +360,7 @@ function castSkill(id,lv){
        g.specialShots.push({type:id,x:g.x,y:g.y,dx:Math.cos(a),dy:Math.sin(a),damage,time:0,hits:[],returning:false,source});
      }
      sfx('boomerang');
-     return .74;
+     break;
    }
    case 'shear':{
      const target=nearest(g,r+15);
@@ -351,21 +372,23 @@ function castSkill(id,lv){
        if(path==='duration')m.boundUntil=g.t+1.8*g.duration;
        displace(m,angle(g,m),path==='area'?47:22);
      }
-     return 1.16;
+     break;
    }
-   case 'needle':g.volley=size+mod.count;g.needleDamage=damage;return 2.75;
-   case 'coil':return castCoil(size,damage,path)?2.1:targetRetry[id];
+   case 'needle':g.volley=size+mod.count;g.needleDamage=damage;break;
+   case 'coil':
+     if(!castCoil(size,damage,path))return targetRetry[id];
+     break;
    case 'mine':
      sfx('barrel');
      g.mines.push({x:g.x,y:g.y,r,damage,path,life:6*g.duration,source,aim:Math.cos(g.face)<0?-3*PI/4:-PI/4});
-     return path==='speed'?.62:1.82;
+     break;
    case 'flask':{
      const mark=cluster(240);if(!mark)return targetRetry[id];
      const bearing=angle(g,mark);
      g.flasks.push({x:mark.x,y:mark.y,sx:g.x+10*Math.cos(bearing),sy:g.y+7*Math.sin(bearing),
        age:0,flight:.4+.0011*distance(g,mark),r,damage,path,source});
      sfx('toss');
-     return 3.2;
+     break;
    }
    case 'snare':{
      const mark=cluster(240);if(!mark)return targetRetry[id];
@@ -380,9 +403,10 @@ function castSkill(id,lv){
        hit(m,damage,'spore',p.source);
      }
      if(path==='duration')zone('root',p,r,damage*.42,3);
-     return 3.7;
+     break;
    }
  }
+ return castPeriod(id);
 }
 function witchSkills(dt){
  const g=game;
@@ -393,7 +417,7 @@ function witchSkills(dt){
    g.clocks[id]=(g.clocks[id]||0)-dt;
    if(g.clocks[id]<=0){
      const wait=castSkill(id,g.upgrade[id]);
-     g.clocks[id]=wait*weaponIntervalScale()*g.mods[id].haste;
+     g.clocks[id]=skillInterval(id,wait);
      g.intervals[id]=id==='needle'||wait===targetRetry[id]?0:g.clocks[id];
    }
  }
@@ -404,7 +428,7 @@ function witchSkills(dt){
      if(!g.intervals.needle)g.intervals.needle=g.clocks.needle;
      g.volley--;g.needleWait=.085;
      sfx('needle');
-     spray(g,angle(g,m),g.evolved.needle==='pierce'?3:1,.34,{needle:g.needleDamage*(focus?2.6:1),life:.59*mod.area,pierce:mod.pierce,source:weaponSource('needle')});
+     spray(g,angle(g,m),g.evolved.needle==='pierce'?3:1,.34,{needle:g.needleDamage*hitFactor('needle',g.evolved.needle),life:.59*mod.area,pierce:mod.pierce,source:weaponSource('needle')});
    }
  }
  groundMagic(dt);

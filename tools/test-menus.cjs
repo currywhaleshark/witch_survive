@@ -31,7 +31,12 @@ const fs=require('node:fs');
        const guide=root.querySelector('.pauseLinks button').getBoundingClientRect();
        const leave=root.querySelector('.pauseLinks .secondary').getBoundingClientRect();
        if(close.top-rect.top>26||rect.right-close.right>24||close.left<rect.left+rect.width/2)bad.push('close position');
-       if(settings.top!==guide.top||settings.left<guide.right||settings.right>leave.left)bad.push('settings row');
+       const stacked=innerHeight<=510&&innerWidth>=500;
+       if(stacked?settings.left!==guide.left||settings.top<guide.bottom||settings.bottom>leave.top:
+          settings.top!==guide.top||settings.left<guide.right||settings.right>leave.left)bad.push('settings order');
+       for(const label of root.querySelectorAll('.statLine span,.skillHeading,.skillEffect')){
+         if(label.scrollWidth>label.clientWidth+1)bad.push(label.textContent);
+       }
      }
      for(const el of root.querySelectorAll('button,input')){
        const {left,top,width,height}=el.getBoundingClientRect();
@@ -45,7 +50,17 @@ const fs=require('node:fs');
   }
   await p.evaluate(()=>{start();pause()});
   assert.equal(await p.textContent('.bossNote'),'환불 불가 · 04:00 후 등장');
+  const skill=id=>'.paused .inspectSlot:has([data-id="'+id+'"])';
+  const values=cls=>p.locator('.paused .'+cls+' b').allTextContents();
+  assert.equal(await p.locator('.paused .inspectSlot').count(),1);
+  assert.deepEqual(await values('battleStats'),['+0%','0.63초','0%','0%']);
   await snap('rest');
+  const original=await p.locator(skill('gear')).boundingBox();
+  await tap(skill('gear'));
+  assert.deepEqual(await values('weaponStats'),['2','3발','0.63초']);
+  assert.deepEqual(await p.locator(skill('gear')).boundingBox(),original);
+  await tap(skill('gear'));
+  assert.ok(await p.isHidden('#skillDetails'));
   const leave='.pauseLinks .secondary';
   assert.equal(await p.locator('.pauseLinks #settings span').innerText(),'설정');
   await tap('#closePause');
@@ -81,6 +96,20 @@ const fs=require('node:fs');
   assert.equal(await p.locator('.paused #summary .slot').count(),7);
   assert.match(await p.textContent('.duoStatus'),/반사 시침.*자동 공격/);
   await layouts('pause','.paused .popup');
+  assert.deepEqual(await values('battleStats'),['+0%','0.181초','10%','0%']);
+  await tap(skill('gear'));
+  assert.equal(await p.textContent('.skillHeading b'),'개틀링 캐논');
+  assert.deepEqual(await values('weaponStats'),['4','5발','0.181초']);
+  assert.equal(await p.getAttribute(skill('gear'),'aria-pressed'),'true');
+  await tap(skill('pierce'));
+  assert.match(await p.textContent('.passiveEffect'),/\+1회.*50%로 \+1회/);
+  await snap('pause-passive');
+  await p.focus(skill('haste'));await p.keyboard.press('Enter');
+  assert.match(await p.textContent('.passiveEffect'),/−10%/);
+  await tap('.backToRecord');
+  assert.ok(await p.isVisible('.pauseRecord'));
+  assert.equal(await p.locator('.inspectSlot[aria-pressed=true]').count(),0);
+  assert.deepEqual(await p.evaluate(()=>[state,game.t,game.hp]),['pause',541,82]);
   await tap(leave);
   assert.match(await p.textContent('#leaveKept'),/152개/);
   await layouts('leave','#leaveDialog');
@@ -145,7 +174,45 @@ const fs=require('node:fs');
   await p.keyboard.press('Escape');
   await p.waitForSelector('#settingsPanel',{state:'hidden'});
   assert.equal(await p.evaluate(()=>state),'title');
+  // Exercise engraving, gear, hero, passive, evolution and socket bonuses together.
+  await p.evaluate(()=>{
+   Object.assign(profile,{power:3,guard:2,speed:2,pull:2});
+   const c=profile.campaign;
+   c.bag=['medium','gloves','ring','brooch','shoes','head'].map(slot=>({
+    base:Object.keys(equipBases).find(id=>equipBases[id].slot===slot&&!equipBases[id].owner&&equipBases[id].scale===1),
+    rank:0,lv:1,who:'thread',uid:c.next++
+   }));
+   c.sockets={thread:'sol',needle:'a',storm:'u'};
+   selectWitch('thread');start();
+   for(const [id,n] of Object.entries({thread:6,needle:7,storm:3,mine:1,power:7,haste:3,crit:5})){
+    for(let k=0;k<n;k++)upgradeSkill(id);
+   }
+   const g=game;
+   Object.assign(g,{level:34,t:783,cleared:2,boxes:5,hp:91});
+   g.evolved.thread='haste';g.sewing.stacks=6;g.sewing.lastHit=g.t;g.evolved.needle='crit';
+   g.team=['gear','glass'].map(id=>({id,lv:4,link:true,cool:1,volleys:0}));
+   witchFire({x:30,y:0});showTeam();refresh();draw();pause();
+  });
+  const period=Math.round(1000*.32*.7*.85*.92/1.03)/1000+'초';
+  assert.deepEqual(await values('battleStats'),['+93.12%',period,'28%','23%']);
+  await snap('pause-build');
+  await tap(skill('thread'));
+  assert.deepEqual(await values('extraStats'),['+3%','+0%','+0%','+34']);
+  assert.deepEqual(await values('weaponStats'),['41.86','89',period]);
+  assert.match(await p.textContent('.skillEffect'),/6\/8.*솔.*45%/);
+  assert.ok(await p.evaluate(()=>Math.abs(game.fire-.32*.7*.85*.92/1.03)<1e-9));
+  await layouts('pause-weapon','.paused .popup');
+  await tap(skill('needle'));
+  assert.deepEqual(await values('weaponStats'),['20.08','11회','1.793초']);
+  await tap(skill('storm'));
+  assert.equal((await values('weaponStats'))[1],'103.66');
+  await tap('#settings');await p.keyboard.press('Escape');
+  assert.ok(await p.isVisible('#skillDetails'));
+  await tap('#closePause');
+  assert.equal(await p.evaluate(()=>state),'play');
+  await p.keyboard.press('Escape');
+  assert.ok(await p.isHidden('#skillDetails'));
   assert.deepEqual(errors,[]);
-  console.log('Pause, exit confirmation, cancellation, saved rewards, victory, guide, audio, reset and 5 viewport sizes OK');
+  console.log('Pause, combat stats, skill details, exit, saved rewards, victory, guide, audio, reset and 5 viewport sizes OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

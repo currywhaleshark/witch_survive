@@ -245,8 +245,8 @@ function districtScene(parent,g){
  figure.removeAttribute('id');
  scene.append(figure);
 }
-function battleRecord(g,host=$('summary')){
- kitSummary();
+function battleRecord(g,host=$('summary'),inspect){
+ kitSummary(inspect);
  const row=ui(host,'div','runStats');
  const stats=state==='pause'?
    [['체력',Math.ceil(g.hp)+'/'+g.maxHP],['보스',g.cleared+'/'+bosses.length],['상자',g.boxes],['각인전','+'+g.coins]]:
@@ -289,7 +289,8 @@ function pause(){
  close.setAttribute('aria-label','일시정지 닫고 전투 재개');
  close.title='전투 재개 (Esc)';
  const sheet=ui($('summary'),'div','bookPage pauseSheet');
- const district=ui(sheet,'div','pauseDistrict');
+ const record=ui(sheet,'div','pauseRecord');
+ const district=ui(record,'div','pauseDistrict');
  districtScene(district,g);
  ui(district,'b','',g.district.name);
  if(next){
@@ -298,7 +299,25 @@ function pause(){
  }else if(g.victory){
    ui(district,'span','bossNote',g.victory.collected?'정산까지 '+Math.ceil(g.victory.end-g.t)+'초':'보스 상자에 다가가세요');
  }
- battleRecord(g,sheet);
+ const details=ui(sheet,'div','skillDetails');
+ details.id='skillDetails';details.setAttribute('aria-live','polite');
+ details.hidden=true;
+ let selectedSlot=null;
+ function inspect(id,slot){
+   const prev=selectedSlot;
+   prev?.setAttribute('aria-pressed','false');
+   selectedSlot=slot===prev?null:slot;
+   record.inert=!!selectedSlot;
+   details.hidden=!selectedSlot;
+   details.replaceChildren();
+   if(selectedSlot){
+     selectedSlot.setAttribute('aria-pressed','true');
+     showSkillDetails(details,id,()=>{inspect(id,slot);slot.focus({preventScroll:true})});
+   }
+ }
+ battleRecord(g,record,inspect);
+ if(!g.team.length)ui(record,'div','inspectHint','무기나 패시브를 눌러 효과를 확인하세요');
+ showBattleStats(sheet,g);
  const links=ui($('summary'),'div','pauseLinks');
  press(links,'action','진화 도감',showGuide);
  links.append($('settings'));
@@ -451,8 +470,8 @@ function weaponSource(id){
 }
 function hit(m,power,style=game.hero,source=weaponSource(game.hero)){
  if(m.hp<=0)return;
- const chance=passiveRate('crit')+game.gear.ring/100,critical=chance>0&&rand()<chance;
- const damage=power*game.power*(1+passiveRate('power'))*(critical?2:1);
+ const chance=criticalChance(),critical=chance>0&&rand()<chance;
+ const damage=attackDamage(power)*(critical?2:1);
  const totals=game.damageBySkill;
  totals.set(source,(totals.get(source)||0)+Math.min(m.hp,damage));
  m.hp-=damage;m.flash=.075;
@@ -483,7 +502,7 @@ function artillery(count,damage,path,area=1,extra=0,source=weaponSource('artille
    const x=line?g.x-W*.52+W*1.04*i/(n-1):mark.x+r*Math.cos(a);
    g.marks.push({x,y:mark.y+(line?0:r*Math.sin(a)),life:.38+i*.14,r:61*g.area*area,source,
      heavy:focus&&i===0||line&&i===Math.floor(n/2),
-     damage:damage*(focus?2.2:1),track:focus?mark:null});
+     damage:damage*hitFactor('artillery',path),track:focus?mark:null});
  }
  return true;
 }
@@ -531,7 +550,7 @@ function machinery(dt){
    if(gun.fire>0)continue;
    const mod=g.mods.turret,m=nearest(gun,231*mod.area);
    if(!m){gun.fire=.1;gun.interval=0;continue}
-   gun.fire=gun.interval=(gun.drone?.29:.46)*mod.haste*g.tempo;gun.aim=angle(gun,m);
+   gun.fire=gun.interval=turretInterval(g,gun.drone);gun.aim=angle(gun,m);
    const bonus=fortGrowth(gun);
    if(gun.fort){
      const r=fortRadius(gun);
@@ -579,7 +598,7 @@ function tick(dt){
    const heading=Math.atan2(dy,dx),delta=heading-g.face;
    const turn=g.walk?Math.atan2(Math.sin(delta),Math.cos(delta))/dt:0;
    g.turn+=(Math.max(-1.5,Math.min(1.5,turn))-g.turn)*Math.min(1,dt*6);
-   g.velocity=Math.min(1,speed)*154*(1+passiveRate('speed')+g.gear.shoes/100)*(g.t<g.slowUntil?.7:1);
+   g.velocity=Math.min(1,speed)*154*movementScale();
    const fromX=g.x,fromY=g.y;
    g.x+=dx/speed*g.velocity*dt;g.y+=dy/speed*g.velocity*dt;
    if(market?.resolve(g.shops,g,market.PLAYER_R))g.velocity=hypot(g.x-fromX,g.y-fromY)/dt;
