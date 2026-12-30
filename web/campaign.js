@@ -127,18 +127,40 @@ function equipment(hero){
  for(const item of profile.campaign.bag)if(item.who===hero)stats[equipBases[item.base].slot]=gearValue(item);
  return stats;
 }
+function availableGear(item,hero){
+ const owner=equipBases[item.base].owner;
+ return !item.who&&(!owner||owner===hero);
+}
+function putOn(item,hero){
+ const slot=equipBases[item.base].slot;
+ const old=profile.campaign.bag.find(o=>o.who===hero&&equipBases[o.base].slot===slot);
+ if(old)old.who='';
+ item.who=hero;
+}
 function wear(item,hero){
- const c=profile.campaign;
- if(!c.bag.includes(item)||!Object.hasOwn(witches,hero))return false;
- const b=equipBases[item.base];
- if(item.who&&item.who!==hero||b.owner&&b.owner!==hero)return false;
+ if(!profile.campaign.bag.includes(item)||!Object.hasOwn(witches,hero))return false;
  if(item.who===hero)item.who='';
- else{
-   const old=c.bag.find(o=>o.who===hero&&equipBases[o.base].slot===b.slot);
-   if(old)old.who='';
-   item.who=hero;
- }
+ else if(availableGear(item,hero))putOn(item,hero);
+ else return false;
  saveProfile();return true;
+}
+function gearUpgrades(hero){
+ if(!Object.hasOwn(witches,hero))return [];
+ // Compare the actual combat bonuses. A tie keeps the currently worn item.
+ const best=equipment(hero),changes={};
+ for(const item of profile.campaign.bag){
+   if(!availableGear(item,hero))continue;
+   const slot=equipBases[item.base].slot,value=gearValue(item);
+   if(value<=best[slot])continue;
+   best[slot]=value;changes[slot]=item;
+ }
+ return Object.values(changes);
+}
+function equipBest(hero){
+ const changes=gearUpgrades(hero);
+ for(const item of changes)putOn(item,hero);
+ if(changes.length)saveProfile();
+ return changes;
 }
 function canFeed(item,mat){
  return item!==mat&&!mat.who&&mat.rank===item.rank&&item.lv<gearLimit;

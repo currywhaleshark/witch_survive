@@ -693,6 +693,31 @@
 
 /* The shared bag keeps equipment, comparison and actions outside its scroll area. */
 #office[data-staff=bag]{--gap:clamp(5px,1cqh,11px)}
+#office[data-staff=bag] #balance{display:none}
+#office[data-staff=bag] #officeTitle:before,#office[data-staff=bag] #officeTitle:after{width:3.5cqw}
+#autoEquip{
+ position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;
+ min-height:44px;width:clamp(78px,24cqw,122px);gap:1cqw;padding:0;
+ color:#422410;white-space:nowrap;font:700 clamp(12px,3.5cqw,18px)/1 var(--serif);
+}
+#autoEquip:before{
+ content:"";position:absolute;inset:4px 0;z-index:-1;border-radius:4px;
+ background:linear-gradient(#fff1c7,#edb85b);border:1px solid #ffde98;
+ box-shadow:inset 0 0 0 2px #fad28a,inset 0 0 0 3px #a06a36,0 2px 4px #071a19;
+}
+#autoEquip:after{
+ content:"";order:-1;width:1em;height:1.15em;background:currentColor;
+ clip-path:polygon(50% 0,62% 37%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 37%);
+}
+#autoEquip:enabled:hover{filter:brightness(1.1)}
+#autoEquip:disabled{opacity:1;color:#c7d3bf}
+#autoEquip:disabled:before{background:#102c2b;border-color:#869475;box-shadow:inset 0 0 0 2px #15221d}
+#autoEquip:disabled:after{display:none}
+#office[data-staff=bag] .justEquipped .lootIcon{box-shadow:0 0 9px #ffde79}
+@media(prefers-reduced-motion:no-preference){
+ #office[data-staff=bag] .justEquipped .lootIcon{animation:equipFlash .7s ease-out}
+ @keyframes equipFlash{from{filter:brightness(1.8);scale:1.08}}
+}
 #office[data-staff=bag] #desk{flex:1 0 0;min-height:min-content;padding-block:var(--gap)}
 #office[data-staff=bag] .crew button{flex-direction:row;gap:1.6cqw;padding:0}
 #office[data-staff=bag] .crew canvas{width:clamp(30px,5cqh,48px)}

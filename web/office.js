@@ -82,6 +82,7 @@ function openOffice(id,line){
  $('office').dataset.staff=id;
  const [name,title]=offices[id];
  $('officeTitle').textContent=title;
+ $('autoEquip')?.remove();
  $('balance').textContent=profile.coins;
  $('staff').hidden=!name;
  if(entering)soundtrack.greet(name?id:selected);
@@ -380,6 +381,17 @@ function openBag(){
    slot=slot===key?'':key;
    refresh(slot?worn(slot):item);
  });
+ const auto=press($('balance').parentElement,'','자동 장착',()=>{
+   const changes=equipBest(selected);
+   if(!changes.length)return;
+   sfx('wear');
+   const replaced=changes.find(x=>equipBases[x.base].slot===(slot||equipBases[item?.base]?.slot));
+   refresh(replaced||item);
+   auto.textContent=changes.length+'개 장착';
+   for(const x of changes)rack.querySelector('[data-slot='+equipBases[x.base].slot+']').classList.add('justEquipped');
+ });
+ auto.id='autoEquip';
+ auto.setAttribute('aria-live','polite');
  const inventory=ui(desk,'div','bagPage bookPage'),bar=ui(inventory,'div','bagTools');
  const count=press(bar,'','',()=>{slot='';refresh(item)});
  function menu(label,options){
@@ -410,13 +422,15 @@ function openBag(){
    }
  });
  const slots=Object.keys(equipSlots);
- function ready(x){
-   const owner=equipBases[x.base].owner;
-   return !x.who&&(!owner||owner===selected);
- }
  function refresh(preferred){
    for(const b of party.children)b.setAttribute('aria-pressed',b.dataset.witch===selected);
    const equipped=update(slot);
+   for(const b of rack.children)b.classList.remove('justEquipped');
+   const upgrades=gearUpgrades(selected).length;
+   auto.disabled=!upgrades;
+   auto.textContent='자동 장착';
+   auto.title=upgrades?friends[selected].name+'의 장비 '+upgrades+'개를 가장 좋은 장비로 교체합니다':'더 좋은 장비가 없습니다';
+   if(!saved&&!desk.querySelector('.notice'))ui(desk,'p','notice','저장 불가 · 이 창에서만 유지');
    portrait.src=$('figure-'+selected).src;
    stats.replaceChildren();
    const current=Object.fromEntries(slots.map(key=>[key,worn(key)]));
@@ -427,7 +441,7 @@ function openBag(){
    ui(ui(stats,'span','','착용'),'b','',equipped+' / '+rack.childElementCount);
    const list=bag.filter(x=>{
      if(slot&&equipBases[x.base].slot!==slot)return false;
-     if(scope.value==='ready')return ready(x);
+     if(scope.value==='ready')return availableGear(x,selected);
      if(scope.value==='on')return !!x.who;
      return scope.value==='all'||!x.who;
    });
@@ -452,7 +466,7 @@ function openBag(){
      if(!icons.has(x))icons.set(x,stockIcon(b,x));
      else b.append(icons.get(x));
      if(x.who)b.append(badge(x.who));
-     else if(!ready(x))b.classList.add('reserved');
+     else if(!availableGear(x,selected))b.classList.add('reserved');
      else if(!prev||gearValue(x)>gearValue(prev))b.classList.add('upgrade');
      const owner=x.who?friends[x.who].name+' 착용':base.owner?friends[base.owner].name+' 전용':'공용';
      b.setAttribute('aria-label',[equipRanks[x.rank],base.name,x.lv+'레벨',gearLabel(x),owner].join(' ')+(b.classList.contains('upgrade')?', 능력치 상승':''));

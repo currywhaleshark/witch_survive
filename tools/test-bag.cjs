@@ -23,6 +23,7 @@ const fs=require('node:fs');
   const worn=()=>p.evaluate(()=>profile.campaign.bag.slice(0,6).map(x=>x.who));
   await p.goto(process.argv[2]||pathToFileURL('night-shift.html').href,{timeout:60000});
   await ready();await tap('#equipmentBag');await snap('empty');
+  assert.equal(await p.isDisabled('#autoEquip'),true);
   await tap('.emptyBag button');
   assert.equal(await p.getAttribute('#office','data-staff'),'porta');
   await p.evaluate(()=>{
@@ -76,7 +77,8 @@ const fs=require('node:fs');
      if(el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1)issues.push([sel,el.scrollWidth-el.clientWidth,el.scrollHeight-el.clientHeight]);
     }
     if(rect('.gearGrid').height<rect('.gearGrid button').height)issues.push('grid');
-    for(const b of document.querySelectorAll('#counters button,.forgeActions button,.crew button,.equipped button')){
+    if(rect('#autoEquip').left<rect('#officeTitle').right||rect('#autoEquip').height<44)issues.push('auto equip');
+    for(const b of document.querySelectorAll('#autoEquip,#counters button,.forgeActions button,.crew button,.equipped button')){
      const {x,y,width,height}=b.getBoundingClientRect();
      if(!b.contains(document.elementFromPoint(x+width/2,y+height/2)))issues.push(b.textContent);
     }
@@ -92,7 +94,45 @@ const fs=require('node:fs');
   assert.deepEqual(await worn(),['','gear','gear','thread','gear','glass']);
   await tap('#counters [data-staff=kang]');await tap('#dispatch');
   assert.equal(await p.evaluate(()=>game.gear.medium),30);
+  // A rare crystal beats a higher-rank blueprint. Stronger gear either belongs
+  // to another witch or is reserved for her. Equal bonuses keep the worn copy.
+  await p.evaluate(()=>{
+   home();selectWitch('gear');
+   const c=profile.campaign;
+   c.bag=[];c.next=1;
+   for(const [base,rank,lv,who=''] of [
+    ['glass_orb',0,1,'gear'],['bp_shotgun',3,1],['crystal_core',2,5],
+    ['dress_pattern_dual',3,5],['glass_orb',3,5,'glass'],
+    ['dawn_wreath',2,3],['dawn_wreath',2,3,'gear'],['cotton_coat',1,4],
+    ['clockwork_gauntlets',3,5,'gear'],['clockwork_gauntlets',2,3],
+    ['rubber_boots',0,2,'gear'],['wind_boots',1,5],['cog_brooch',1,3],
+    ['spring_ring',3,5,'glass'],['copper_ring',1,2]
+   ])c.bag.push({base,rank,lv,uid:c.next++,who});
+   saveProfile();
+  });
+  await tap('#equipmentBag');await snap('auto-before');
+  await tap(slot('medium'));await filter.selectOption('on');
+  await tap('#autoEquip');
+  assert.equal(await p.textContent('#autoEquip'),'5개 장착');
+  assert.equal(await p.isDisabled('#autoEquip'),true);
+  assert.equal(await filter.inputValue(),'on');
+  assert.equal(await p.getAttribute(slot('medium'),'aria-pressed'),'true');
+  assert.equal(await p.locator('.equipped .justEquipped').count(),5);
+  const owners=['','','gear','','glass','','gear','gear','gear','','','gear','gear','glass','gear'];
+  assert.deepEqual(await p.evaluate(()=>profile.campaign.bag.map(x=>x.who)),owners);
+  assert.equal(await p.evaluate(()=>equipBest('gear').length),0);
+  await snap('auto-after');
+  await tap('.crew [data-witch=thread]');await tap('#autoEquip');
+  owners[3]='thread';owners[5]='thread';owners[9]='thread';owners[10]='thread';
+  assert.deepEqual(await p.evaluate(()=>profile.campaign.bag.map(x=>x.who)),owners);
+  await p.reload();await ready();await tap('#equipmentBag');
+  assert.deepEqual(await p.evaluate(()=>profile.campaign.bag.map(x=>x.who)),owners);
+  await tap('#counters [data-staff=kang]');
+  assert.equal(await p.locator('#autoEquip').count(),0);
+  assert.ok(await p.isVisible('#balance'));
+  await tap('#dispatch');
+  assert.deepEqual(await p.evaluate(()=>game.gear),{medium:39,head:46,outfit:44,gloves:25,shoes:14,brooch:10,ring:9});
   assert.deepEqual(errors,[]);assert.deepEqual(bad,[]);
-  console.log('Bag: slots, comparisons, equip/unequip, ownership, filters, workshop, save and combat on seven layouts OK');
+  console.log('Bag: manual and automatic gear, best bonuses, ties, ownership, filters, workshop, save, combat and seven layouts OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
