@@ -4,14 +4,14 @@
 const WEAPON_SLOTS=4,PASSIVE_SLOTS=3,WEAPON_MAX=7,PASSIVE_MAX=7,ALLY_MAX=4,REQUIRED_RANK=2;
 const passiveStep={haste:5,area:6,duration:10,crit:5,power:6,speed:4,pull:15};
 const passiveBook={
- haste:['속사','firearm',13,'무기 사용 간격'],
- pierce:['관통','firearm',12,'산탄·바늘 관통 / 유리 튕김'],
- area:['범위','firearm',2,'공격 반경'],
- duration:['지속','automation',12,'소환·장판·속박·독'],
- crit:['치명타','automation',5,'발동 확률'],
- power:['마력','abilities',16,'모든 공격 피해'],
- speed:['이동','abilities',15,'이동 속도'],
- pull:['흡인','automation',14,'별·각인전 수집 반경']
+ haste:['속사','passives',0,'무기 사용 간격'],
+ pierce:['관통','passives',1,'산탄·바늘 관통 / 유리 튕김'],
+ area:['범위','passives',2,'공격 반경'],
+ duration:['지속','passives',3,'소환·장판·속박·독'],
+ crit:['치명타','passives',4,'발동 확률'],
+ power:['마력','passives',5,'모든 공격 피해'],
+ speed:['이동','passives',6,'이동 속도'],
+ pull:['흡인','passives',7,'별·각인전 수집 반경']
 };
 function passiveRate(id){return game.upgrade[id]*passiveStep[id]/100}
 function weaponIntervalScale(){return (1-passiveRate('haste'))*game.tempo}
@@ -68,14 +68,19 @@ const weaponBook={
    pull:['진공 폭탄','폭발 직전 주변 적을 끌어당김',4],
    speed:['불꽃 행진','설치 간격 단축 · 폭발 후 화염 지대 생성',9]}]
 };
+function skillTile(art,tile,cols=4){
+ const size=art.naturalWidth/cols;
+ const icon=document.createElement('canvas');icon.width=icon.height=size;
+ icon.setAttribute('aria-hidden','true');
+ icon.getContext('2d').drawImage(art,tile%cols*size,Math.floor(tile/cols)*size,size,size,0,0,size,size);
+ return icon;
+}
 function skillIcon(id,path=game?.evolved[id]){
  const [,sheet,base,,paths]=weaponBook[id]||passiveBook[id];
  const evolution=paths?.[path];
- const [art,tile,cols,size]=evolution?[img.evolutions,evolution[2],5,96]:[img[sheet],base,4,64];
- const icon=document.createElement('canvas');icon.width=icon.height=size;
- icon.setAttribute('aria-hidden','true');
- if(evolution)icon.className='evolutionIcon';
- icon.getContext('2d').drawImage(art,tile%cols*size,Math.floor(tile/cols)*size,size,size,0,0,size,size);
+ if(!evolution)return skillTile(img[sheet],base);
+ const icon=skillTile(img.evolutions,evolution[2],5);
+ icon.className='evolutionIcon';
  return icon;
 }
 function loadout(hero){
@@ -280,7 +285,7 @@ function describeCard(id){
      thread:'연사 간격 −0.13초 · 바늘 피해 +1',spore:'공격 반경 +6 · 타격 피해 +0.7'};
    return [f.skill,f.name+' '+(p.lv+1)+'/'+ALLY_MAX,text[p.id],badge(p.id)];
  }
- if(id==='heal')return ['긴급 수리','','체력 '+Math.ceil(g.hp)+' → '+Math.ceil(Math.min(g.hp+35,g.maxHP)),skillIcon('power')];
+ if(id==='heal')return ['긴급 수리','','체력 '+Math.ceil(g.hp)+' → '+Math.ceil(Math.min(g.hp+35,g.maxHP)),skillTile(img.abilities,16)];
  if(id==='coins')return ['추가 수당','','각인전 +8',skillIcon('mine')];
  const weapon=weaponBook[id],book=weapon||passiveBook[id];
  const tag=(weapon?'무기':'패시브')+' '+(n===1?'신규':n+'/'+(weapon?WEAPON_MAX:PASSIVE_MAX));

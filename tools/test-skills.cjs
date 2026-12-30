@@ -38,6 +38,19 @@ const {pathToFileURL}=require('node:url');
   await snap('guide');
   assert.equal(await page.locator('#guide details[open]').count(),0);
   assert.equal(await page.locator('#weaponGuide section:visible').count(),12);
+  const passives=await page.evaluate(()=>{
+   const ids=['haste','pierce','area','duration','crit','power','speed','pull'];
+   const seen=new Set([describeCard('heal')[3].toDataURL()]);
+   return ids.filter((id,tile)=>{
+    const guide=$('passiveGuide').querySelector('[data-skill-id="'+id+'"] h3 canvas');
+    const card=describeCard(id)[3].toDataURL();
+    if(seen.has(card)||card===guide.cloneNode().toDataURL()||card!==guide.toDataURL()||
+       card!==skillTile(img.passives,tile).toDataURL())return true;
+    seen.add(card);
+    return false;
+   });
+  });
+  assert.deepEqual(passives,[],'Missing, repeated or mismatched passive icons: '+passives);
   await page.keyboard.press('1');
   assert.ok(await page.evaluate(()=>$('guide').open&&game.upgrade.gear===3));
   await page.tap('#closeGuide');
@@ -157,6 +170,6 @@ const {pathToFileURL}=require('node:url');
   });
   assert.equal(paths,30);
   assert.deepEqual(errors,[]);
-  console.log('7 slots, 30 evolution paths, chests, XP, reroll, exclusion, touch, persistence, reset and small layout OK');
+  console.log('7 slots, 8 passive icons, 30 evolution paths, chests, XP, reroll, exclusion, touch, persistence, reset and small layout OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
