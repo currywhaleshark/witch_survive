@@ -153,6 +153,29 @@
     <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
     <span>설정</span>
   </button>
+  <dialog id="modeDialog" class="settingsDialog" aria-labelledby="modeTitle" aria-describedby="modeRoute">
+    <div id="modeRoute" class="orn"></div>
+    <h2 id="modeTitle">출동 모드</h2>
+    <div id="modeList" role="group" aria-label="출동 모드 복수 선택">
+      <button class="bookPage" data-mode="hard">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 4l6 2 16 17-2 2L6 9zM19 25l6-6m-1 5 5 5M19 10l5-5 5-1-1 5-6 6M13 20l-8 9-2-2 8-9m-5 1 7 7"/></svg>
+        <span><b>하드</b><small>적 체력 +40% · 피해 +25%<br>일반 적 출현 빈도 +20%</small></span>
+      </button>
+      <button class="bookPage" data-mode="endless">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 16C12 10 10 9 7 9c-7 0-7 14 0 14 6 0 12-14 18-14 7 0 7 14 0 14-3 0-5-2-9-7Z"/><path d="m13 5 3-3 3 3-3 3zM13 27l3 3 3-3-3-3z"/></svg>
+        <span><b>무한</b><small>시간 무제한 · 보스 4명마다 보상<br>회차마다 적이 강해집니다.</small></span>
+      </button>
+      <button class="bookPage" data-mode="fast">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 6l11 10L5 26V6Zm12 0 11 10-11 10V6Z"/></svg>
+        <span><b>배속</b><small>전투 진행 속도 2배</small></span>
+      </button>
+    </div>
+    <div id="modeRewards" aria-live="polite" aria-atomic="true">
+      <div><b>클리어 장비 확률</b><strong class="money" id="modeCoins"></strong></div>
+      <div id="modeOdds"></div>
+    </div>
+    <div class="modeActions"><button id="cancelModes">취소</button><button id="applyModes" class="goldAction">적용</button></div>
+  </dialog>
   <dialog id="witchSheet" class="settingsDialog" aria-labelledby="witchSheetName">
     <header>
       <span id="witchPortrait" aria-hidden="true"></span>

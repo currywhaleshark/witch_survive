@@ -29,8 +29,15 @@ function saveProfile(){
  try{localStorage.setItem(SAVE_KEY,JSON.stringify(profile));saved=true}catch{saved=false}
  $('wallet').textContent=profile.coins;
 }
+function coinPayout(g,n){
+ // Carry fractional bonuses between pickups, including single coins.
+ return Math.floor((n*(100+g.coinBonus)+g.coinCarry)/100);
+}
 function bankCoins(n){
- game.coins+=n;profile.coins+=n;saveProfile();
+ const g=game,paid=coinPayout(g,n);
+ g.coinCarry=(g.coinCarry+n*g.coinBonus)%100;
+ g.coins+=paid;profile.coins+=paid;saveProfile();
+ return paid;
 }
 function mareLine(purchased){
  const remaining=engravings.filter(([key])=>profile[key]<prices.length);
@@ -116,8 +123,10 @@ function home(){game=null;switchTo('title');selectWitch(selected);$('wallet').te
 function runBonuses(){
  const gear=equipment(selected),kit=witches[selected];
  const maxHP=kit.health+profile.life*12+gear.outfit;
- const route=profile.campaign.route;
- return {route,district:districts[route],bosses:districtBosses[route],reinforce:32,gear,mods:skillMods(profile.campaign.sockets),
+ const route=profile.campaign.route,modes=validModes(profile.campaign,route);
+ return {route,district:combatDistrict(route,modes),bosses:districtBosses[route],reinforce:32,gear,mods:skillMods(profile.campaign.sockets),
+   modes,endless:modes.includes('endless'),speedFactor:modes.includes('fast')?2:1,
+   coinBonus:modes.length*modeCoinPercent,coinCarry:0,roundStart:0,laps:0,
    hp:maxHP,maxHP,coins:0,boxes:0,cleared:0,power:1+profile.power*.10+gear.medium/100,
    guard:(kit.guard||0)+profile.guard*.05+gear.brooch/100,tempo:1/(1+gear.gloves/100),
    cooldown:1-profile.speed*.04,pull:(kit.pull||0)+profile.pull*12+gear.head,nextCoin:4,
@@ -170,8 +179,8 @@ function openBox(p){
    levels[id]=(levels[id]||0)+1;
    left--;
  }
- const coins=royal?[0,12,25][left]:left?6+Math.floor(rand()*6):0;
- if(coins)bankCoins(coins);
+ const base=royal?[0,12,25][left]:left?6+Math.floor(rand()*6):0;
+ const coins=base?bankCoins(base):0;
  // Snapshot the ranks before another chest in the same frame can change them.
  const ranks=Object.entries(levels).map(([id,n])=>({id,from:g.upgrade[id]-n,to:g.upgrade[id]}));
  const reward={type:p.type,ranks,coins};
@@ -325,9 +334,9 @@ function startBoss(spec){
  g.mobs=g.mobs.filter(m=>m.kind==='mob'&&!m.formation).slice(0,12);
  const radius=Math.min(215,H*.25);
  const boss=g.boss=spawn(bossEntryAngle(g,spec,radius),radius,'boss');
- const hp=Math.round(spec.hp*g.district.hp);
+ const hp=Math.round((g.laps?g.bosses.at(-1).hp:spec.hp)*g.district.hp);
  Object.assign(boss,{hp,max:hp,spec,cool:1.8,arrived:g.t,followIndex:0});
- g.deadline=Math.min(LIMIT,spec.at+90);
+ g.deadline=g.endless?Infinity:Math.min(LIMIT,spec.at+90);
  g.banner=0;soundtrack.sync();sfx(['danger','sluice','boiler','vault'][g.cleared]||'danger');
  soundtrack.partner('strong');
 }
@@ -340,7 +349,14 @@ function beatBoss(){
  const box={x:b.x,y:b.y,type:'royal',final:g.cleared===bosses.length};
  g.drops.push(box);
  announce(b.spec.name+' 격파');soundtrack.sync();sfx('bossDown');
- if(box.final){
+ if(box.final&&g.endless){
+   clearDistrict(g);
+   g.laps++;
+   g.district=combatDistrict(g.route,g.modes,g.laps);
+   g.roundStart=g.t;
+   g.cleared=g.houndIndex=g.ringIndex=g.eliteIndex=g.hordeIndex=0;
+   announce('무한 '+(g.laps+1)+'회차 · '+equipRanks[g.prize.rank]+' 장비 획득');
+ }else if(box.final){
    // Secure the clear now. The player can still walk to loot before the results.
    g.victory={time:g.t,end:g.t+VICTORY_SECONDS,collected:false};
    clearDistrict(g);
@@ -350,6 +366,9 @@ function beatBoss(){
    for(const list of [g.mobs,g.shots,g.specialShots,g.marks,g.guns,g.mines,g.flasks,
        g.comboCasts,g.fields,g.threads,g.rings,g.zones,g.arcs,g.stormBlades])list.length=0;
    return;
+ }else if(g.endless){
+   // A long boss fight must not consume the next act's waves.
+   g.roundStart=Math.max(g.roundStart,g.t-b.spec.at-60);
  }
  g.restUntil=g.t+6;g.nextBreach=g.restUntil+5;
  for(const k in g.special)g.special[k]=g.restUntil+rand()*5;

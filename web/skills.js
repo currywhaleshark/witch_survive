@@ -487,7 +487,7 @@ function describeCard(id){
    return [f.skill,f.name,text[p.id],badge(p.id),p.lv+1,ALLY_MAX];
  }
  if(id==='heal')return ['긴급 수리','회복','체력 '+Math.ceil(g.hp)+' → '+Math.ceil(Math.min(g.hp+35,g.maxHP)),skillTile(img.repair,0,1)];
- if(id==='coins')return ['추가 수당','보상','각인전 +8',skillTile(img.coin,0,1)];
+ if(id==='coins')return ['추가 수당','보상','각인전 +'+coinPayout(game,8),skillTile(img.coin,0,1)];
  const weapon=weaponBook[id],book=weapon||passiveBook[id];
  if(weapon)return [book[0],'무기',n>1?weaponUpgradeText(id,n):book[3],skillIcon(id),n,WEAPON_MAX];
  const effect=id==='pierce'?book[3]+' · '+passiveAmount(id,n):

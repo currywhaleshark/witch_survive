@@ -14,6 +14,25 @@ const districts=[
 ];
 const gearLimit=5,gearCost=60,pieceCost=40;
 const gearOdds=[60,28,10,2],pieceOdds=[65,27,8];
+const challengeModes={hard:'하드',endless:'무한',fast:'배속'};
+const modeCoinPercent=20;
+// Only district clears use these weights. A district's guaranteed rank
+// absorbs the probability of every lower tier, just as in a normal run.
+const clearWeights=[gearOdds,[45,32,17,6],[30,36,24,10],[15,40,31,14]];
+function clearOdds(route,count){
+ const odds=clearWeights[count].slice(),min=districts[route].min;
+ for(let i=0;i<min;i++){odds[min]+=odds[i];odds[i]=0}
+ return odds;
+}
+function validModes(c,route,list=c.modes?.[route]){
+ if(!c.clears[route]||!Array.isArray(list))return [];
+ return Object.keys(challengeModes).filter(id=>list.includes(id));
+}
+function combatDistrict(route,modes,laps=0){
+ const d=districts[route],hard=modes.includes('hard');
+ return {...d,hp:d.hp*(hard?1.4:1)*(1+.5*laps),
+   damage:d.damage*(hard?1.25:1)*(1+.2*laps),rate:d.rate*(hard?1.2:1)};
+}
 const pieceRanks=['그을음','불씨','청염'];
 const gearStats={
  medium:['공격 피해',6,2],head:['수집 반경',10,3],outfit:['최대 체력',12,4],
@@ -74,6 +93,7 @@ function readCampaign(raw){
    c.starters[hero]=starterPair(hero).includes(choice)?choice:hero;
  }
  c.route=Math.min(safe(raw?.route),unlocked());
+ c.modes=districts.map((_,i)=>validModes(c,i,raw?.modes?.[i]));
  for(const id of Object.keys(namePieces))c.stock[id]=safe(raw?.stock?.[id]);
  // Older saves used "thread" for the returning scissors. Move the socket
  // with the weapon so a projectile-count fragment cannot be lost on load.
@@ -221,10 +241,11 @@ function recruit(kind,n){
  saveProfile();return results;
 }
 function clearDistrict(g){
- if(g.prize)return;
+ if(g.paidRound===g.laps||g.endless&&g.cleared!==g.bosses.length)return;
+ g.paidRound=g.laps;
  const c=profile.campaign,i=g.route,d=districts[i];
  c.clears[i]++;
- g.prize=giveGear(Math.max(d.min,rollRank(gearOdds)),g.hero);
+ g.prize=giveGear(rollRank(clearOdds(i,g.modes.length)),g.hero);
  bankCoins(d.coins);
 }
 function patrolWave(g){

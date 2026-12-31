@@ -157,6 +157,7 @@ function switchTo(next){
  if($('guide').open)$('guide').close();
  if($('witchSheet').open)$('witchSheet').close();
  if($('leaveDialog').open)$('leaveDialog').close();
+ if($('modeDialog').open)$('modeDialog').close();
  $('actions').replaceChildren();
  $('overlay').firstElementChild.scrollTop=0;
  $('treasure').hidden=true;
@@ -177,6 +178,8 @@ function start(){
    get evolutionBoxes(){return this.evolutionGains.length},
    doll:null,barrage:0,mobs:[],shots:[],stars:[],parts:[],guns:[],marks:[],effects:[]};
  loadDistrictBosses(game.bosses);
+ $('time').classList.toggle('endlessClock',game.endless);
+ $('time').setAttribute('aria-label',game.endless?'무한 모드 경과 시간':'남은 시간');
  profile.dispatched=true;saveProfile();
  if(game.firearm)trackFirearm(game,null,0);
  switchTo('play');
@@ -204,7 +207,7 @@ function updateBossBar(g,write){
  const vitals=$('bossVitals');
  vitals.hidden=!b;
  if(next){
-   const left=next.at-g.t,horde=next===g.horde;
+   const horde=next===g.horde,left=next.at+(horde?0:g.roundStart)-g.t;
    const warning=$('bossWarning'),timer=$('bossCountdown');
    const side=horde?(next.side<0?'left':'right'):'';
    if(warning.dataset.side!==side){
@@ -212,7 +215,7 @@ function updateBossBar(g,write){
      write('hordeSide',horde?(next.side<0?'왼쪽':'오른쪽'):'');
      timer.setAttribute('aria-label',horde?'무리 출현까지 남은 초':'보스 출현까지 남은 초');
    }
-   write('bossAlert',horde?'적이 몰려옵니다':next===g.bosses[g.bosses.length-1]?'최종 보스 출현 임박':'보스 출현 임박');
+   write('bossAlert',horde?'적이 몰려옵니다':!g.endless&&next===g.bosses.at(-1)?'최종 보스 출현 임박':'보스 출현 임박');
    write('bossCountdown',String(Math.max(1,Math.ceil(left))));
    timer.style.setProperty('--left',Math.round(360*left/(horde?HORDE_WARNING:BOSS_WARNING))+'deg');
    return;
@@ -232,7 +235,7 @@ function updateBossBar(g,write){
  vitals.classList.toggle('arriving',g.t-b.arrived<BOSS_ENTRANCE);
  write('bossName',spec.name);
  const left=Math.ceil(Math.max(0,g.deadline-g.t));
- write('bossTime',timeText(left));
+ write('bossTime',g.endless?'∞':timeText(left));
  $('bossTime').classList.toggle('urgent',left<=10);
  const hp=$('bossHP');
  if(b.shownHP!==b.hp){
@@ -246,7 +249,7 @@ function refresh(){
  const g=game;
  const write=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value};
  write('lv','Lv.'+g.level);
- write('time',timeText(Math.ceil(Math.max(0,LIMIT-(g.victory?.time??g.t)))));
+ write('time',g.endless?'∞ '+timeText(Math.floor(g.t)):timeText(Math.ceil(Math.max(0,LIMIT-(g.victory?.time??g.t)))));
  write('count',String(g.kills));
  write('earned',String(g.coins));
  if(g.sewing&&g.shownStacks!==g.sewing.stacks){
@@ -321,9 +324,10 @@ function districtScene(parent,g){
 function battleRecord(g,host=$('summary'),inspect){
  kitSummary(inspect);
  const row=ui(host,'div','runStats');
+ const defeated=g.endless?g.laps*g.bosses.length+g.cleared:g.cleared+'/'+bosses.length;
  const stats=state==='pause'?
-   [['체력',Math.ceil(g.hp)+'/'+g.maxHP],['보스',g.cleared+'/'+bosses.length],['상자',g.boxes],['각인전','+'+g.coins]]:
-   [['시간',timeText(Math.floor(g.victory?.time??g.t))],['처치',g.kills],['보스',g.cleared+'/'+bosses.length],['상자',g.boxes]];
+   [['체력',Math.ceil(g.hp)+'/'+g.maxHP],['보스',defeated],['상자',g.boxes],['각인전','+'+g.coins]]:
+   [['시간',timeText(Math.floor(g.victory?.time??g.t))],['처치',g.kills],['보스',defeated],['상자',g.boxes]];
  for(const [label,value] of stats)ui(ui(row,'span','',label),'b','',value);
  if(g.won)ui(row,'i','seal').setAttribute('aria-hidden','true');
  if(g.team.length){
@@ -347,10 +351,19 @@ function askLeave(){
  const kept=$('leaveKept');
  kept.hidden=!victory&&!coins;
  kept.textContent=victory?'클리어 기록과 획득한 보상은 유지됩니다.':'모은 각인전 '+coins+'개는 유지됩니다.';
+ if(game.endless){
+   $('leaveTitle').textContent='무한 도전 종료';
+   $('confirmLeave').textContent='정산하기';
+   $('leaveWarning').textContent='현재 회차를 끝내고 전투 기록을 확인할까요?';
+   kept.hidden=false;
+   kept.textContent='장비 '+game.laps+'개와 각인전 '+coins+'개는 유지됩니다.';
+ }
  $('leaveDialog').showModal();
 }
 $('confirmLeave').onclick=()=>{
- if(state==='pause'&&$('leaveDialog').open)home();
+ if(state!=='pause'||!$('leaveDialog').open)return;
+ if(game.endless)finish(false);
+ else home();
 };
 function pause(){
  if(state!=='play')return;
@@ -366,9 +379,10 @@ function pause(){
  const district=ui(record,'div','pauseDistrict');
  districtScene(district,g);
  ui(district,'b','',g.district.name);
+ if(g.modes.length)ui(district,'span','bossNote',modeNames(g.modes)+(g.endless?' · '+(g.laps+1)+'회차':''));
  if(next){
-   const secs=Math.ceil(Math.max(0,(g.boss?g.deadline:next.at)-g.t));
-   ui(district,'span','bossNote',next.name+' · '+timeText(secs)+(g.boss?' 남음':' 후 등장'));
+   const secs=Math.ceil(Math.max(0,(g.boss?g.deadline:g.roundStart+next.at)-g.t));
+   ui(district,'span','bossNote',next.name+' · '+(g.endless&&g.boss?'전투 중':timeText(secs)+(g.boss?' 남음':' 후 등장')));
  }else if(g.victory){
    ui(district,'span','bossNote',g.victory.collected?'정산까지 '+Math.ceil(g.victory.end-g.t)+'초':'보스 상자에 다가가세요');
  }
@@ -395,7 +409,7 @@ function pause(){
  const links=ui($('summary'),'div','pauseLinks');
  press(links,'action','진화 도감',showGuide);
  links.append($('settings'));
- const leave=press(links,'action secondary',g.victory?'나가기':'전투 포기',askLeave);
+ const leave=press(links,'action secondary',g.endless?'도전 종료':g.victory?'나가기':'전투 포기',askLeave);
  leave.setAttribute('aria-haspopup','dialog');
  leave.setAttribute('aria-controls','leaveDialog');
  button('계속하기',resume);
@@ -454,20 +468,23 @@ function showDamageStats(g){
  stats.ontoggle=()=>{if(stats.open)stats.scrollIntoView({block:'start'})};
 }
 function finish(won){
- const g=game;g.won=won;
+ const g=game;
+ if(g.endless)won=g.laps>0;
+ g.won=won;
  if(g.kills>best){best=g.kills;try{localStorage.setItem(BEST_KEY,best)}catch{}}
  trackBest();
- modal('end','0'+(g.route+1)+'　'+g.district.name,won?'민원 처리 완료':'야근 확정');
+ modal('end','0'+(g.route+1)+'　'+g.district.name,g.endless?'무한 도전 종료':won?'민원 처리 완료':'야근 확정');
  $('overlay').classList.add('report',won?'cleared':'overtime');
  if(won)districtScene($('heading'),g);
  else{
    const scene=ui($('heading'),'span','overtimeScene');
    scene.setAttribute('aria-hidden','true');
    scene.dataset.hero=g.hero;
-   const timedOut=g.t>=LIMIT||g.boss&&g.t>=g.deadline;
-   ui($('heading'),'span',timedOut?'reason timeout':'reason',timedOut?'시간 초과':'체력 소진');
+   const timedOut=!g.endless&&(g.t>=LIMIT||g.boss&&g.t>=g.deadline);
+   ui($('heading'),'span',timedOut?'reason timeout':'reason',timedOut?'시간 초과':g.hp>0&&g.endless?'도전 종료':'체력 소진');
  }
  battleRecord(g);
+ if(g.modes.length)ui($('summary'),'div','modeResult',modeNames(g.modes)+' · 각인전 +'+g.coinBonus+'%'+(g.endless?' · 장비 '+g.laps+'개':''));
  const reward=ui($('summary'),'div','rewardTotal',friends[g.hero].name+' Lv.'+g.level);
  ui(reward,'span','money','+'+g.coins);
  ui(reward,'small','','보유 '+profile.coins);
@@ -491,7 +508,7 @@ field.onpointermove=e=>{
 };
 field.onpointerup=field.onpointercancel=field.onlostpointercapture=e=>{if(stick?.id===e.pointerId)stick=null};
 window.addEventListener('keydown',e=>{
- if($('guide').open||$('witchSheet').open||$('settingsPanel').open||$('leaveDialog').open)return;
+ if($('guide').open||$('witchSheet').open||$('settingsPanel').open||$('leaveDialog').open||$('modeDialog').open)return;
  const key=e.key.toLowerCase();
  if(e.repeat)return;
  if(key==='escape'){state==='office'?home():state==='pause'?resume():pause();return}
@@ -662,7 +679,7 @@ function tick(dt){
  const g=game;
  g.area=1+passiveRate('area');g.duration=1+passiveRate('duration');
  g.t+=dt;
- if(!g.victory&&(g.t>=LIMIT-1e-7||g.boss&&g.t>=g.deadline-1e-7)){g.t=g.boss?g.deadline:LIMIT;refresh();finish(false);return}
+ if(!g.endless&&!g.victory&&(g.t>=LIMIT-1e-7||g.boss&&g.t>=g.deadline-1e-7)){g.t=g.boss?g.deadline:LIMIT;refresh();finish(false);return}
  const held=(a,b)=>Number(keys.has(a)||keys.has(b));
  let dx=held('d','arrowright')-held('a','arrowleft'),dy=held('s','arrowdown')-held('w','arrowup');
  if(stick){dx=stick.dx/32;dy=stick.dy/32}
@@ -1017,7 +1034,7 @@ function drawBasicEffects(g,ally){
 }
 function loop(now){
  if(state==='play'){
-   bank+=Math.min(.15,Math.max(0,(now-last)/1000));
+   bank+=Math.min(.15,Math.max(0,(now-last)/1000))*(game.victory?1:game.speedFactor);
    // Fast monitors may request several frames for the very same simulation tick.
    const step=1/60;
    if(bank+1e-9>=step){

@@ -269,15 +269,15 @@ function spawnElite(wave){
  let a=wave.spec===ELITES[0] ? .56 : PI-.56;
  for(let i=0;i<8&&market&&market.clearLength(g.shops,g,a,183,25)<183;i++)a+=PI/4;
  const m=g.elite=spawn(a,183,'elite');
- const hp=Math.round(wave.hp*g.district.hp);
+ const hp=Math.round((g.laps?ELITE_WAVES.at(-1).hp:wave.hp)*g.district.hp);
  Object.assign(m,{spec:wave.spec,hp,max:hp,cool:1.6});
  announce('정예 · '+m.spec.name);sfx('elite');soundtrack.partner('strong');
 }
-function hordeWave(g){
- while(g.hordeIndex<HORDE_TIMES.length&&g.t>=HORDE_TIMES[g.hordeIndex]-HORDE_WARNING){
-   const at=HORDE_TIMES[g.hordeIndex++];
+function hordeWave(g,elapsed){
+ while(g.hordeIndex<HORDE_TIMES.length&&elapsed>=HORDE_TIMES[g.hordeIndex]-HORDE_WARNING){
+   const at=g.roundStart+HORDE_TIMES[g.hordeIndex++];
    if(g.t>=at||g.encirclement||g.bossWarning)continue;
-   g.horde={at,side:rand()<.5?-1:1,count:24+8*Math.floor(at/300)};
+   g.horde={at,side:rand()<.5?-1:1,count:g.laps?48:24+8*Math.floor((at-g.roundStart)/300)};
    sfx('warn');
  }
  const wave=g.horde;
@@ -298,34 +298,36 @@ function hordeWave(g){
  if(count>0)sfx('wave');
 }
 function scheduledWaves(){
- const g=game;
+ // Only scheduled encounters repeat. Cooldowns, projectiles, effects and
+ // pickups stay on the monotonic combat clock throughout endless runs.
+ const g=game,elapsed=g.t-g.roundStart;
  if(g.encirclement&&g.t>=g.encirclement.end)g.encirclement=null;
- while(g.t>=RING_TIMES[g.ringIndex]){
-   if(g.t-RING_TIMES[g.ringIndex]<.5)startRing();
+ while(elapsed>=RING_TIMES[g.ringIndex]){
+   if(elapsed-RING_TIMES[g.ringIndex]<.5)startRing();
    g.ringIndex++;
  }
- while(g.t>=HOUND_TIMES[g.houndIndex]){
-   if(g.t-HOUND_TIMES[g.houndIndex]<.5){
+ while(elapsed>=HOUND_TIMES[g.houndIndex]){
+   if(elapsed-HOUND_TIMES[g.houndIndex]<.5){
      intercept(g.houndIndex%2?1:-1);
    }
    g.houndIndex++;
  }
- while(g.eliteIndex<ELITE_WAVES.length&&g.t>=ELITE_WAVES[g.eliteIndex].at){
+ while(g.eliteIndex<ELITE_WAVES.length&&elapsed>=ELITE_WAVES[g.eliteIndex].at){
    const wave=ELITE_WAVES[g.eliteIndex++];
-   if(g.t-wave.at<.5&&!g.elite&&!g.encirclement)spawnElite(wave);
+   if(elapsed-wave.at<.5&&!g.elite&&!g.encirclement)spawnElite(wave);
  }
- hordeWave(g);
+ hordeWave(g,elapsed);
 }
 function waves(dt){
- const g=game,stage=Math.floor(g.t/60);
+ const g=game,stage=Math.min(19,Math.floor(g.t/60));
  if(stage!==g.stage){
    g.stage=stage;
    if(stage<4){announce(stages[stage]);sfx('wave')}
  }
  const next=g.bosses[g.cleared];
  if(!g.boss&&next){
-   if(g.t>=next.at)startBoss(next);
-   else if(g.t>=next.at-BOSS_WARNING&&g.bossWarning!==next){
+   if(g.t>=g.roundStart+next.at)startBoss(next);
+   else if(g.t>=g.roundStart+next.at-BOSS_WARNING&&g.bossWarning!==next){
      g.bossWarning=next;sfx('warn');
    }
  }
