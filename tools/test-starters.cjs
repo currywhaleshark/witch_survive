@@ -75,13 +75,34 @@ const fs=require('node:fs'),{pathToFileURL}=require('node:url');
    const hp=b.hp;hit(b,10);ok(near(hp-b.hp,12),'exposure');
    g=trial('cutter','power');a=dummy(48);witchFire(a);
    const first=a.hp;g.t=.41;enemyStep(a,1/60);ok(a.hp<first&&a.wound.left===2,'saw bleed');
-   g=trial('focus');a=dummy(100);witchFire(a);step(20);
-   ok(a.hp===9995,'focus bolt lands');witchFire(a);step(20);
-   ok(a.hp===9989,'focus on same enemy');
+   g=trial('focus');a=dummy(185);b=dummy(220);witchFire(a);
+   const beam=g.casts[0];
+   ok(a.hp===9995&&b.hp===10000&&!beam.gold,'instant single target beam');
+   ok(beam.x===g.x&&beam.y===g.y,'focus beam starts at Jieun');
+   for(let frame=0;frame<12;frame++){
+     g.x-=1;g.y+=2;step(1);
+     ok(beam.x===g.x&&beam.y===g.y,'moving beam origin');
+     ok(near(beam.x+Math.cos(beam.a)*beam.r,a.x)&&near(beam.y+Math.sin(beam.a)*beam.r,a.y),'fixed impact');
+   }
+   g.x=g.y=0;step(8);ok(!g.casts.length&&a.hp===9995&&b.hp===10000,'afterglow deals no damage');
+   for(let i=2;i<=7;i++){
+     witchFire(a);
+     ok(g.casts[0].gold===(i%3===0),'gold on every third hit '+i);
+     step(20);
+   }
+   ok(a.hp===9945&&b.hp===10000,'focus ramp and double damage cap');
+   const blocker=dummy(85,0);
+   witchFire(a);
+   ok(blocker.hp===9995&&a.hp===9945&&g.focusTarget===blocker&&!g.casts[0].gold,'interception resets streak');
+   step(90);witchFire(blocker);
+   ok(blocker.hp===9990&&g.focusHits===1,'streak expires');
+   g.mobs=[b];ok(starterTarget(g)===b,'release a despawned target');
    g=trial('focus','area');a=dummy(105);b=dummy(106,66);const behind=dummy(-90);
    witchFire(a);ok(a.hp<10000&&b.hp<10000&&behind.hp===10000,'prism spread');
    g=trial('focus','power');a=dummy(50);b=dummy(170);witchFire(a);
    ok(a.hp<10000&&b.hp<10000&&g.fire<.13,'laser pierces');
+   g.x=4;g.y=-7;step(2);
+   ok(g.casts[0].x===g.x&&g.casts[0].y===g.y,'laser shares the same moving origin');
    g=trial('rend');a=dummy(140);b=dummy(15);witchFire(a);step(40);
    ok(a.hp===9992&&b.hp===10000,'two remote cuts');
    g=trial('rend','area');a=dummy(140);b=dummy(35);witchFire(a);step(10);

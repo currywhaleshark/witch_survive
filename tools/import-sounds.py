@@ -112,6 +112,7 @@ for i, name in enumerate(['mart_chime_1','culvert_drip_1','shipyard_gull_1','boi
 
 # One needle strike from the machine loop. Combat schedules each downstroke.
 add('sewing_v3', 'machine', .21, .04, 'machine_loop')
+add(glass, 'focusBeam', .225, .12, 'glass_spark')
 
 # Use the recorded Korean dialogue for these exact roles. Skip references to
 # unavailable consumables, unimplemented abilities or other story missions.

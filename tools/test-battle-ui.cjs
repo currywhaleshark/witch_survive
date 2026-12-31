@@ -339,8 +339,15 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
    if(hero==='gear')await layouts('loss-gear');else await snap('loss-'+hero);
    await tap('.damageStats summary');
    assert.equal(await p.locator('.damageStats li').count(),4);
-   await tap('.damageStats summary');await tap('#options .primary');
-   assert.deepEqual(await p.evaluate(()=>[state,game.hero,game.damageBySkill.size,$('overlay').classList.contains('report')]),['play',hero,0,false]);
+   await tap('.damageStats summary');
+   // Read the reset after the retry handler, before the first combat frame
+   // can score an instant hit (e.g. Jieun's focus beam).
+   await p.locator('#options .primary').evaluate(b=>{
+    window.retryDamage=null;
+    b.addEventListener('click',()=>{window.retryDamage=game.damageBySkill.size},{once:true});
+   });
+   await tap('#options .primary');
+   assert.deepEqual(await p.evaluate(()=>[state,game.hero,window.retryDamage,$('overlay').classList.contains('report')]),['play',hero,0,false]);
   }
   assert.equal(panels.size,4);
   await win('gear',0,0,'rubber_boots');

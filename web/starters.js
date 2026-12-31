@@ -19,14 +19,32 @@ function starterTarget(g){
  const id=g.primary,path=g.evolved[id],r=starterReach(g);
  if(id==='rend'||id==='tea'&&path==='pull')return cluster(215*g.mods[id].area);
  const last=g.focusTarget;
- if(id==='focus'&&last?.hp>0&&distance(g,last)<r+last.r)return last;
+ if(id==='focus'&&last?.hp>0&&distance(g,last)<r+last.r&&g.mobs.includes(last))return last;
  return nearest(g,r,true);
 }
 function focusDamage(g,m,damage){
- if(g.focusTarget===m&&g.t-g.focusAt<1.4)g.focusHits=Math.min(5,g.focusHits+1);
- else g.focusHits=0;
+ if(g.focusTarget===m&&g.t-g.focusAt<1.4)g.focusHits++;
+ else g.focusHits=1;
  g.focusTarget=m;g.focusAt=g.t;
- return damage*(1+g.focusHits*.2);
+ return damage*(1+Math.min(5,g.focusHits-1)*.2);
+}
+function fireFocusBeam(g,p,target){
+ const dx=Math.cos(p.a),dy=Math.sin(p.a),reach=p.r;
+ let first=target;
+ p.r=distance(p,target);
+ // Resolve the nearest intersection at release. The afterglow cannot hit again.
+ for(const m of g.mobs){
+   if(m===target||m.hp<=0)continue;
+   const x=m.x-p.x,y=m.y-p.y,along=x*dx+y*dy;
+   if(along<=0||along>=p.r||Math.abs(x*dy-y*dx)>m.r+2||distance(g,m)>reach+m.r)continue;
+   first=m;p.r=along;
+ }
+ p.impact={x:p.x+dx*p.r,y:p.y+dy*p.r};
+ const damage=focusDamage(g,first,p.damage);
+ p.gold=g.focusHits%3===0;
+ p.life=Math.min(.28,g.fire);
+ sfx('focusBeam',p.gold?1.18:1);
+ hit(first,damage,'glass',p.source,false);
 }
 function cutWound(g,m,p){
  if(m.hp<=0)return;
@@ -74,10 +92,7 @@ function fireStarter(g,target){
      break;
    }
    case 'focus':{
-     if(!path){
-       p.life=p.r/610;
-       sfx('glass');break;
-     }
+     if(!path){fireFocusBeam(g,p,target);break}
      const prism=path==='area';
      p.life=prism ? .28 : g.fire+.02;
      p.rays=prism?[-.56,-.28,0,.28,.56]:[0];
@@ -121,14 +136,11 @@ function fireStarter(g,target){
 function advanceStarters(g,dt){
  for(const p of g.casts){
    p.age+=dt;
-   if(p.id==='focus'&&!p.path){
-     const step=610*dt;
-     p.x+=Math.cos(p.a)*step;p.y+=Math.sin(p.a)*step;
-     const m=nearest(p,6,true);
-     if(m){
-       hit(m,focusDamage(g,m,p.damage),'glass',p.source);
-       ring(p,'#88ebff',21);p.life=0;
-     }
+   if(p.id==='focus'&&p.path!=='area'){
+     // The pulse and laser share Jieun's moving origin. Keep the pulse's
+     // original hit point fixed for the short time its light remains visible.
+     p.x=g.x;p.y=g.y;
+     if(p.impact){p.a=angle(g,p.impact);p.r=distance(g,p.impact)}
    }else if(p.id==='rend'&&p.left&&p.age>=p.next){
      if(p.path==='haste'){
        if(p.target.hp<=0)p.target=nearest(p,p.r*1.6)||p.target;
@@ -205,13 +217,54 @@ function drawTool(p,t){
    starterLine(x+d*.4*Math.cos(a),y+d*.4*Math.sin(a),x+d*Math.cos(a),y+d*Math.sin(a),'#ffdc76',1.6);
  }
 }
-function drawFocus(p){
- if(!p.path){
-   const tail=18+Math.min(22,p.age*150);
-   if(market)market.fx(ctx,'ice',0,0,tail+19,42);
-   else circle(0,0,10,'#1b9aff77','#9ffffe',1.5);
-   return;
+function focusFacet(x,y,dx,dy,width,color){
+ const mid=x+dx*.55,edge=y+dy*.55+width;
+ ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(mid,edge);ctx.lineTo(x+dx,y+dy);
+ ctx.lineTo(mid,edge-width*1.3);ctx.closePath();
+ ctx.fillStyle=color;ctx.fill();
+ starterLine(mid,edge,x+dx,y+dy,'#c3f5ffd9',.55);
+}
+function drawFocusBeam(p,alpha){
+ const t=p.age/p.life,gold=p.gold,f=market?.reduceMotion ? .35 : t;
+ const span=p.r,w=gold?1.5:1;
+ const tint=gold?'#ffac31':'#28c6ff';
+ ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);
+ ctx.globalAlpha=alpha*Math.min(1,(1-t)*2.6);
+ ctx.lineJoin=ctx.lineCap='round';
+ // Blue glass facets slide along a narrow white core.
+ const halo=ctx.createLinearGradient(0,-11*w,0,11*w);
+ for(const [at,opacity] of [[0,'00'],[.4,'50'],[.5,'cc'],[.6,'50'],[1,'00']])
+   halo.addColorStop(at,tint+opacity);
+ ctx.fillStyle=halo;ctx.fillRect(0,-11*w,span,22*w);
+ const n=Math.max(1,Math.round(span/43)),size=span/n;
+ for(let i=0;i<n;i++){
+   const h=(i%2?1:-1)*Math.min(6,size*.15);
+   const x=size*(i+.15*f);
+   focusFacet(x,0,size*.84,0,h,'#1466e9c9');
+   focusFacet(x+size*.18,h*.55,size*.43,-h*.55,h*.38,'#37b8ffbf');
  }
+ if(gold)for(const side of [-1,1])focusFacet(0,0,span*.36,side*7,side*1.8,'#ffb42ddd');
+ starterLine(0,0,span,0,tint,3*w);
+ starterLine(0,0,span,0,'#fffef2',1.55*w);
+ ctx.translate(span,0);
+ if(gold){
+   for(const side of [-1,1])for(let j=0;j<3;j++){
+     const x=(6+j*4)*f,y=(j+1)*side;
+     focusFacet(x,y,(1-f*.45)*(38-j*7),y*(j+2),side*(2+j*.35),j===1?'#ffbe40':'#368bff');
+   }
+ }
+ market?.glow(ctx,0,0,(gold?32:15)*(1-f*.4),'#ffae37',.87);
+ ctx.rotate(gold ? .39 : -p.a);
+ const flash=(gold?28:10)*(1-f*.52);
+ ctx.fillStyle='#ffb82f';ctx.beginPath();
+ for(let i=0;i<4;i++){
+   ctx.lineTo(0,-flash*(i%2?.72:1));ctx.lineTo(flash*.14,-flash*.13);ctx.rotate(PI/2);
+ }
+ ctx.closePath();ctx.fill();
+ market?.glint(ctx,0,0,flash*.84,1);
+ ctx.restore();
+}
+function drawFocus(p){
  const spectrum=['#fd6395','#ffc35f','#80ffac','#62e9ff','#ac8eff'];
  p.rays.forEach((ray,i)=>{
    const color=p.path==='area'?spectrum[i]:'#ff4259';
@@ -284,6 +337,7 @@ function drawTea(p,t){
 }
 function drawStarters(g){
  for(const p of g.casts){
+   if(p.id==='focus'&&!p.path)continue; // Draw the pulse and its impact above enemies.
    const t=p.age/p.life;
    ctx.save();ctx.lineJoin=ctx.lineCap='round';
    ctx.globalAlpha*=Math.min(1,(1-t)*3);

@@ -6,7 +6,7 @@ const witches={
  },
  glass:{
    sheet:'jieun',title:'유리',style:'적 사이로 튕기는 파편',
-   alternate:'focus',altStyle:'단일 표적 집중 사격',health:90,speed:.10,art:'dutyglass.webp'
+   alternate:'focus',altStyle:'단일 표적 집중 빔',health:90,speed:.10,art:'dutyglass.webp'
  },
  thread:{
    sheet:'minji',title:'재봉',style:'근접 부채꼴 베기',

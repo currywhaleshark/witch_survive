@@ -573,7 +573,7 @@ function hit(m,power,style=game.hero,source=weaponSource(game.primary),impact=tr
  totals.set(source,(totals.get(source)||0)+Math.min(m.hp,damage));
  m.hp-=damage;m.flash=.075;
  if(battleFX.damage)market?.showDamage(game,m,damage,critical);
- // A machine downstroke has one sound and contact flash across all its targets.
+ // The sewing machine and focus beam supply their own contact flash and sound.
  if((impact||critical||m.hp<=0)&&distance(m,game)<220)sfx(critical?'crit':m.hp>0?impactCue[style]:'break');
  if(impact||m.hp<=0)market?.cue(game,m.hp>0?'hit':m.kind==='boss'?'boss':'break',m,style);
  if(m.hp<=0)defeatEnemy(m);
@@ -976,6 +976,9 @@ function draw(){
    drawEnemy(m,g);
  }
  if(g.elite)drawEnemy(g.elite,g);
+ if(ally&&!g.victory&&g.primary==='focus'){
+   for(const p of g.casts)if(!p.path)drawFocusBeam(p,ally*(dangerNear?.54:1));
+ }
  if(ally&&g.machine)drawMachine(g,ally*(dangerNear?.64:1));
  if(ally&&g.doll){
    ctx.globalAlpha=ally;market?.drawDoll(ctx,g.doll,img.mechanics,market.active,market.reduceMotion);ctx.globalAlpha=1;
