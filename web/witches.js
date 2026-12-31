@@ -302,7 +302,7 @@ function moveSpecials(dt){
  });
 }
 function displace(m,a,step){
- if(m.wind||m.dash||m.kind==='boss')return;
+ if(m.wind||m.dash||m.kind==='boss'||stoppedByClock(game,m))return;
  m.x+=step*Math.cos(a);m.y+=step*Math.sin(a);market?.resolve(game.shops,m);
 }
 function zone(type,pos,r,damage,life,tick=0){

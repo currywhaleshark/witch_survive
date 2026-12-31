@@ -173,6 +173,7 @@ function partners(){
 }
 function initialEncounter(){
  return {stage:0,team:[],speaker:0,nextHpLine:0,nextComment:0,drops:[],fields:[],cans:[],bombs:[],threads:[],rings:[],nextBreach:15,
+   districtEvent:null,lastPattern:null,districtTurns:0,
   comboSkill:null,comboNext:0,comboPeriod:0,comboCasts:[],
   velocity:0,turn:0,houndIndex:0,ringIndex:0,eliteIndex:0,elite:null,encirclement:null,
   hordeIndex:0,horde:null,
@@ -352,8 +353,11 @@ function waves(dt){
    }
    if(g.t>=g.nextBreach){
      g.nextBreach=g.t+(stage<4?14:stage<10?12:10);
-     g.breach={x:g.x,y:g.y,life:STEAM.delay};
-     sfx('hiss');
+     if(g.district.event&&g.districtTurns++%2===0)beginDistrictEvent(g,next);
+     else{
+       g.breach={x:g.x,y:g.y,life:STEAM.delay};
+       sfx('hiss');
+     }
    }
  }
  if(g.breach&&(g.breach.life-=dt)<=0){
@@ -396,7 +400,7 @@ function hurt(amount,source=game){
  g.hurtAt=g.t;market?.cue(g,'hurt',source);sfx('hurt');
  if(g.hp>0&&previous>g.maxHP*LOW_HEALTH_RATIO&&g.hp<=g.maxHP*LOW_HEALTH_RATIO)soundtrack.partner('hp');
  for(const o of g.mobs){
-   if(o.kind==='boss'||o.wind>0||o.dash>0||o.formation||distance(g,o)>64)continue;
+   if(o.kind==='boss'||o.wind>0||o.dash>0||o.formation||distance(g,o)>64||stoppedByClock(g,o))continue;
    const a=angle(g,o);o.x+=Math.cos(a)*36;o.y+=Math.sin(a)*36;
    market?.resolve(g.shops,o);
  }
@@ -404,10 +408,12 @@ function hurt(amount,source=game){
 }
 function enemyStep(m,dt){
  const g=game,k=m.kind,boss=k==='boss',elite=k==='elite',d=distance(g,m),a=angle(m,g);
- m.flash-=dt;m.slow-=dt;m.recover-=dt;
+ m.flash-=dt;m.slow-=dt;
  if(d>Math.max(H*.9,580)&&!boss&&!elite){m.hp=0;return}
  if(m.wound){tickWound(g,m);if(m.hp<=0)return}
  if(m.poison>0){m.poison-=dt;m.dot-=dt;if(m.dot<=0){m.dot=.6;hit(m,1,g.hero,m.poisonSource);if(m.hp<=0)return}}
+ if(stoppedByClock(g,m))return;
+ m.recover-=dt;
  let speed=m.speed*(m.slow>0?.48:m.comboSlowUntil>g.t?.7:1),dir=a;
  const rushSpeed=boss?410:k==='hound'?HOUND_SPEED:360;
  if(m.formation&&m.formation!==g.encirclement)m.formation=null;
@@ -480,7 +486,7 @@ function enemyStep(m,dt){
  }
  m.x+=Math.cos(dir)*step;m.y+=Math.sin(dir)*step;
  if(market)market.resolve(g.shops,m);
- if(distance(g,m)<m.r+8&&g.immune<=0){
+ if(distance(g,m)<m.r+8&&g.immune<=0&&!stoppedByClock(g,m)){
    const damage=enemyAttack(m);
    if(!hurt(m.dash>0?damage.rush:m.big?ENEMY_DAMAGE.heavy:damage.contact,m))return;
    if(m.variant?.sheet==='iron.webp'){applyStatus(g,'bleed',3);g.bleedTick=g.t+.6}
@@ -499,11 +505,12 @@ function hazards(dt){
  // Split children start moving on the next simulation step.
  for(let i=0,n=g.cans.length;i<n;i++){
    const p=g.cans[i];
+   if(stoppedByClock(g,p))continue;
    p.life-=dt;
    if(p.mode)advanceBossShot(g,p,dt);
    else{p.x+=Math.cos(p.a)*p.speed*dt;p.y+=Math.sin(p.a)*p.speed*dt}
    if(p.life<=0)continue;
-   if(distance(g,p)<15){
+   if(distance(g,p)<15&&!(p.clockGraceUntil>g.t)&&!stoppedByClock(g,p)){
      if(hurt(p.damage,p)&&p.chill)applyStatus(g,'slow',.65);
      market?.cue(g,'clash',p,p.chill||p.mode==='bounce'?'shatter':p.mode==='seek'?'cut':'blast');
      p.life=0;
@@ -707,12 +714,18 @@ function drawEnemy(m,g){
  if(m.flash>0)ctx.globalAlpha=.57;
  const posed=!regular||m.foe;
  const sweep=m.follow?.type==='sweep'?m.follow:null;
- const frame=sweep?(sweep.active?9:8):posed&&m.wind>0?8:posed&&(m.dash>0||m.recover>0)?9:Math.floor(m.phase+g.t*(m.fast?16:10))%8;
- const facing=sweep?sweep.angle:m.wind>0||m.dash>0?m.lock:angle(m,m.formation||g);
+ const frozen=clockAt(g,m);
+ const frameTime=frozen?frozen.trigger:g.t;
+ const frame=sweep?(sweep.active?9:8):posed&&m.wind>0?8:posed&&(m.dash>0||m.recover>0)?9:Math.floor(m.phase+frameTime*(m.fast?16:10))%8;
+ const facing=sweep?sweep.angle:m.wind>0||m.dash>0?m.lock:angle(m,m.formation||frozen||g);
  const lift=m.foe===localFoes.gull&&m.dash>0?5:m.foe?m.foe.lift:regular?4:m.kind==='hound'?8:size*.23;
  sprite(boss?bossArt(g,m).image:elite?m.spec.art.image:v?v.image:m.foe?m.foe.image:img[m.kind],frame,m,size,facing,-lift);
  ctx.globalAlpha=1;
  const y=m.y-(regular?34:size*.56);
+ if(frozen){
+   circle(m.x,y-7,7,'#28204e','#f6de9a');
+   ctx.fillStyle='#ffedaf';ctx.fillRect(m.x-3,y-10,2,6);ctx.fillRect(m.x+1,y-10,2,6);
+ }
  if(elite)market?.eliteBadge(ctx,m);
  if(m.big||v&&m.hp<m.max){
    ctx.fillStyle='#101622';ctx.fillRect(m.x-15,y,30,3);

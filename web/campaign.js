@@ -4,13 +4,13 @@ const districts=[
  {name:'분소 앞 야시장',hp:1,damage:1,rate:1,min:0,coins:0,tint:'#ffce88',
   brief:'{이름} 학생, 빨간 원부터 피하세요. 정예가 떨어뜨린 상자는 어디 안 갑니다.'},
  {name:'굴다리 시장',hp:1.22,damage:1.12,rate:1.10,min:1,coins:35,tint:'#88e7b8',local:'cart',squad:['caller','chalk'],
-  brief:'손수레가 혼자 달린다고요? …네, 또 그 녀석이네요. 옆으로 피하고 보안등도 조심하세요.'},
+  event:'train',brief:'선로가 빛나면 선로 밖으로 피하세요. 나중엔 열차가 두 방향에서 옵니다.'},
  {name:'방파제 어시장',hp:1.50,damage:1.26,rate:1.20,min:1,coins:65,tint:'#7ec9ff',local:'gull',squad:['buoy','caller','vendor'],
-  brief:'갈매기가 내려꽂히면 옆으로 빠지세요. 아, 저 빨간 부표요? 거북이에요. 사방으로 쏩니다.'},
+  event:'tide',brief:'소용돌이에 적을 모아 보세요. 물이 빠지면 별과 각인전이 따라올 거예요.'},
  {name:'공단 밤거리',hp:1.86,damage:1.42,rate:1.30,min:2,coins:100,tint:'#ff9558',local:'slag',squad:['welder','fuse','buoy','chalk'],
-  brief:'쇳물 슬라임이 지나간 자리는 밟지 마세요. 용접공이 불을 켜면 바로 움직이시고요.'},
+  event:'furnace',brief:'용광로가 달아오르면 파란 밸브를 밟으세요. 늦겠다 싶으면 붉은 원 밖으로요!'},
  {name:'시계탑 광장',hp:2.32,damage:1.62,rate:1.40,min:2,coins:150,tint:'#c69aff',local:'winder',squad:['warper','welder','caller','buoy','fuse'],
-  brief:'감개 벌레가 붙으면 발이 느려져요. 시간 왜곡사도 조심하시고요. …{이름} 학생, 꼭 돌아오세요.'}
+  event:'dial',brief:'종이 울리면 시계판 안의 적과 탄환이 멈춰요. {이름} 학생, 그때 반격하세요.'}
 ];
 const gearLimit=5,gearCost=60,pieceCost=40;
 const gearOdds=[60,28,10,2],pieceOdds=[65,27,8];

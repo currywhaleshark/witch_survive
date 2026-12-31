@@ -271,6 +271,7 @@ function refresh(){
    $('xp').parentElement.setAttribute('aria-valuenow',Math.floor(progress));
  }
  updateBossBar(g,write);
+ updateDistrictNotice(g);
  $('wave').hidden=g.t>=g.banner;
  updateStatus(g);
  updateSurvivalHud(g);
@@ -569,10 +570,12 @@ function hit(m,power,style=game.hero,source=weaponSource(game.primary)){
  if(battleFX.damage)market?.showDamage(game,m,damage,critical);
  if(distance(m,game)<220)sfx(critical?'crit':m.hp>0?impactCue[style]:'break');
  market?.cue(game,m.hp>0?'hit':m.kind==='boss'?'boss':'break',m,style);
- if(m.hp<=0){
-   game.kills++;loot(m);burst(m,'#ffc26c',7);
-   game.stars.push({x:m.x,y:m.y,value:m.big?3:m.kind==="mob"?1:2,age:0});
- }else burst(m,'#ffe9b3',2);
+ if(m.hp<=0)defeatEnemy(m);
+ else burst(m,'#ffe9b3',2);
+}
+function defeatEnemy(m){
+ game.kills++;loot(m);burst(m,'#ffc26c',7);
+ game.stars.push({x:m.x,y:m.y,value:m.big?3:m.kind==='mob'?1:2,age:0});
 }
 // Only the main impact of a heavy cast can move the camera.
 function heavyImpact(point){
@@ -714,14 +717,17 @@ function combatStep(g,dt){
  tickSurvival(g);
  waves(dt);
  if(state!=='play')return;
+ if(g.districtEvent)stepDistrictEvent(g,dt);
  for(let i=0;i<g.mobs.length;i++){
-   const m=g.mobs[i];enemyStep(m,dt);
-   if(m.dash>0||m.wind>0||m.hp<=0||m.formation)continue;
+   const m=g.mobs[i];
+   if(m.hp<=0)continue;
+   enemyStep(m,dt);
+   if(m.dash>0||m.wind>0||m.hp<=0||m.formation||stoppedByClock(g,m))continue;
    for(let j=0;j<i;j++){
      const o=g.mobs[j],x=m.x-o.x,y=m.y-o.y,r=(m.r+o.r)*.78;
      if(Math.abs(x)>r||Math.abs(y)>r||o.dash>0||o.wind>0)continue;
      const len=hypot(x,y)||.01;
-     if(len<r){
+     if(len<r&&o.hp>0&&!stoppedByClock(g,o)){
        const push=(r-len)*.23/len;
        if(m.kind!=='boss'){m.x+=x*push;m.y+=y*push}
        if(o.kind!=='boss'&&!o.formation){o.x-=x*push;o.y-=y*push}
@@ -939,8 +945,10 @@ function draw(){
    for(let x=Math.floor(-ox/512)*512;x<W-ox;x+=512)
      for(let y=Math.floor(-oy/512)*512;y<H-oy;y+=512)ctx.drawImage(street,x,y,512.1,512.1);
  }
- const dangerNear=market?.nearThreat(g);
+ const event=g.districtEvent;
+ const dangerNear=market?.nearThreat(g)||event?.kind==='train'||event?.kind==='furnace'&&!event.active;
  drawAllyFloor(g,ally*(dangerNear?.54:1));
+ if(g.districtEvent)drawDistrictEvent(g);
  // The healing boundary still matters when allied attacks are hidden.
  if(!g.victory)drawCenser(g);
  market?.threatFloor(ctx,g,ENEMY_MINE,STEAM,market.reduceMotion);

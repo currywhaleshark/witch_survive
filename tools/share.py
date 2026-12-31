@@ -12,7 +12,7 @@ def build(output=None):
         return 'data:'+kind+';base64,'+base64.b64encode((web/name).read_bytes()).decode()
     html=(web/'index.html').read_text('utf-8')
     html=re.sub(r'(?<=")([a-z]+\.(?:webp|png|jpg))(?=")',lambda m:data(m[1]),html)
-    scripts=['melee-frames.js','encounter.js','combos.js','skills.js','witches.js','starters.js','survival.js','catalog.js','campaign.js','office.js','shift.js','boss-moves.js','original.js','sound.js','game.js']
+    scripts=['melee-frames.js','encounter.js','combos.js','skills.js','witches.js','starters.js','survival.js','catalog.js','campaign.js','office.js','shift.js','boss-moves.js','district-events.js','original.js','sound.js','game.js']
     js='\n'.join((web/file).read_text('utf-8') for file in scripts)
     for file in scripts[:-1]:
         html=html.replace(f'<script src="{file}"></script>','')

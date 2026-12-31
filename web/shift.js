@@ -330,7 +330,7 @@ function bossEntryAngle(g,spec,r){
 function startBoss(spec){
  const g=game;
  g.bossWarning=g.horde=null;
- g.elite=g.breach=g.vent=g.encirclement=null;g.bombs=[];g.cans=[];
+ g.elite=g.breach=g.vent=g.encirclement=g.districtEvent=null;g.bombs=[];g.cans=[];
  g.mobs=g.mobs.filter(m=>m.kind==='mob'&&!m.formation).slice(0,12);
  const radius=Math.min(215,H*.25);
  const boss=g.boss=spawn(bossEntryAngle(g,spec,radius),radius,'boss');
@@ -353,7 +353,7 @@ function beatBoss(){
    clearDistrict(g);
    g.laps++;
    g.district=combatDistrict(g.route,g.modes,g.laps);
-   g.roundStart=g.t;
+   g.roundStart=g.t;g.districtTurns=0;g.lastPattern=null;
    g.cleared=g.houndIndex=g.ringIndex=g.eliteIndex=g.hordeIndex=0;
    announce('무한 '+(g.laps+1)+'회차 · '+equipRanks[g.prize.rank]+' 장비 획득');
  }else if(box.final){
