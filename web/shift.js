@@ -16,7 +16,7 @@ const profile={coins:0};
 let saved=true;
 function readProfile(){
  let data;
- try{data=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');saved=true}catch{saved=false}
+ try{data=skillLab?{}:JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');saved=true}catch{saved=false}
  const amount=key=>Number.isSafeInteger(data?.[key])&&data[key]>=0?data[key]:0;
  profile.coins=amount('coins');
  for(const [key] of engravings)profile[key]=Math.min(prices.length,amount(key));
@@ -26,6 +26,7 @@ function readProfile(){
    !!data?.campaign||profile.coins>0||engravings.some(([key])=>profile[key]>0);
 }
 function saveProfile(){
+ if(skillLab)return;
  try{localStorage.setItem(SAVE_KEY,JSON.stringify(profile));saved=true}catch{saved=false}
  $('wallet').textContent=profile.coins;
 }
@@ -361,7 +362,7 @@ function beatBoss(){
    g.victory={time:g.t,end:g.t+VICTORY_SECONDS,collected:false};
    clearDistrict(g);
    g.immune=0;
-   g.doll=null;
+   g.doll=g.machine=null;
    if(g.sewing)g.sewing.swing=null;
    for(const list of [g.mobs,g.shots,g.specialShots,g.marks,g.guns,g.mines,g.flasks,
        g.comboCasts,g.fields,g.threads,g.rings,g.zones,g.arcs,g.stormBlades])list.length=0;

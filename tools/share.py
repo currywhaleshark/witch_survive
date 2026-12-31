@@ -5,14 +5,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT=Path(__file__).resolve().parent.parent
 web=ROOT/'web'
-def build(output=None):
-    bundle=output or ROOT/'night-shift.html'
+def build(output=None, *, lab=False):
+    bundle=output or ROOT/('skill-lab.html' if lab else 'night-shift.html')
     def data(name):
         kind=mimetypes.guess_type(name)[0] or 'image/webp'
         return 'data:'+kind+';base64,'+base64.b64encode((web/name).read_bytes()).decode()
     html=(web/'index.html').read_text('utf-8')
+    if lab:
+        html=html.replace('<html lang="ko">','<html lang="ko" data-lab>')
     html=re.sub(r'(?<=")([a-z]+\.(?:webp|png|jpg))(?=")',lambda m:data(m[1]),html)
-    scripts=['melee-frames.js','encounter.js','combos.js','skills.js','witches.js','starters.js','survival.js','catalog.js','campaign.js','office.js','shift.js','boss-moves.js','district-events.js','original.js','sound.js','game.js']
+    scripts=['melee-frames.js','encounter.js','combos.js','skills.js','stitch.js','witches.js','starters.js','survival.js','catalog.js','campaign.js','office.js','shift.js','boss-moves.js','district-events.js','original.js','sound.js','skill-lab.js','game.js']
     js='\n'.join((web/file).read_text('utf-8') for file in scripts)
     for file in scripts[:-1]:
         html=html.replace(f'<script src="{file}"></script>','')
@@ -31,7 +33,7 @@ def build(output=None):
     script=f'/* {license} */\n{script}'
     (web/'market.bundle.js').write_text(script,encoding='utf-8')
     html=html.replace('<script src="market.bundle.js"></script>',f'<script>{script}</script>')
-    for file in ['style.css','market.css','office.css','title.css','battle.css']:
+    for file in ['style.css','market.css','office.css','title.css','battle.css','skill-lab.css']:
         css=(web/file).read_text('utf-8')
         css=re.sub(r'url\("([a-z]+\.(?:webp|woff2))"\)',lambda m:f'url("{data(m[1])}")',css)
         if file=='title.css':
@@ -89,5 +91,6 @@ def serve(bundle):
     finally: server.server_close()
 
 if __name__=='__main__':
-    bundle=ROOT/'night-shift.html' if '--built' in sys.argv else build()
+    lab='--lab' in sys.argv
+    bundle=ROOT/('skill-lab.html' if lab else 'night-shift.html') if '--built' in sys.argv else build(lab=lab)
     if '--serve' in sys.argv: serve(bundle)

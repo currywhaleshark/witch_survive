@@ -52,7 +52,7 @@ const fs=require('node:fs');
    }
    for(const id of Object.keys(weaponBook).filter(id=>!weaponOwner[id])){
     const g=newRun('gear');upgradeSkill(id);upgradeSkill('haste');
-    if(targetRetry[id]||id==='needle'){
+    if(targetRetry[id]){
      witchSkills(1/60);refresh();ok(weapon(id)===-1,'waiting for target '+id);
     }
     target();g.clocks[id]=0;witchSkills(1/60);refresh();

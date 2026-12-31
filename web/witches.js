@@ -112,7 +112,7 @@ function witchState(){
    firearm:primary==='gear'?{bearing:0,range:160,spin:0,speed:0}:null,
    sewing:primary==='thread'?{swing:null,side:1,stacks:0,lastHit:-Infinity}:null,
    casts:[],focusTarget:null,focusHits:0,
-   specialShots:[],sweep:0,streak:0,volley:0,needleWait:0,stormRadius:0,stormBlades:[],slashRadius:0};
+   specialShots:[],sweep:0,streak:0,machine:null,stormRadius:0,stormBlades:[],slashRadius:0};
 }
 function weaponStats(id,n){
  switch(id){
@@ -138,7 +138,7 @@ function weaponStats(id,n){
 }
 function weaponUpgradeText(id,n){
  const [size,power]=weaponStats(id,n),[prev,base]=weaponStats(id,n-1);
- const label=['thread','cutter','focus','tea'].includes(id)?'거리':id==='coil'?'감전':id==='lens'?'길이':size>20?'반경':'발사 수';
+ const label=['thread','cutter','focus','tea'].includes(id)?'거리':id==='coil'?'감전':id==='needle'?'박음 횟수':id==='lens'?'길이':size>20?'반경':'발사 수';
  const changes=[];
  if(size>prev)changes.push(label+' +'+(size-prev));
  if(power>base)changes.push('피해 +'+(power-base));
@@ -426,9 +426,10 @@ function moveStormBlades(g,dt){
  }
 }
 // Waiting for a target is not a cooldown. Keep the existing polling cadence.
-const targetRetry={artillery:.15,boomerang:.08,shear:.08,coil:.14,flask:.12,snare:.12};
+const targetRetry={needle:.1,artillery:.15,boomerang:.08,shear:.08,coil:.14,flask:.12,snare:.12};
 const castPeriods={turret:6,artillery:5.2,storm:.39,lens:.06,boomerang:.74,shear:1.16,needle:2.75,coil:2.1,mine:1.82,flask:3.2,snare:3.7};
 function castPeriod(id){
+ if(id==='needle'&&game.evolved.needle==='pierce')return 0;
  if(id==='storm'&&game.evolved.storm==='haste')return .195;
  if(id==='mine'&&game.evolved.mine==='speed')return .62;
  return castPeriods[id];
@@ -497,7 +498,9 @@ function castSkill(id,lv){
      }
      break;
    }
-   case 'needle':g.volley=size+mod.count;g.needleDamage=damage;break;
+   case 'needle':
+     if(!startMachine(g,path,size+mod.count,damage*hitFactor(id,path),source)&&path!=='pierce')return targetRetry[id];
+     break;
    case 'coil':
      if(!castCoil(size,damage,path))return targetRetry[id];
      break;
@@ -534,26 +537,18 @@ function castSkill(id,lv){
 function witchSkills(dt){
  const g=game;
  moveFlasks(dt);
- g.streak-=dt;g.needleWait-=dt;g.sweep=g.t*3;
+ g.streak-=dt;g.sweep=g.t*3;
  for(const id of g.weapons){
    if(id===g.primary)continue;
+   if(id==='needle'&&g.machine?.path==='pierce'&&!g.machine.done)continue;
    g.clocks[id]=(g.clocks[id]||0)-dt;
    if(g.clocks[id]<=0){
      const wait=castSkill(id,g.upgrade[id]);
      g.clocks[id]=skillInterval(id,wait);
-     g.intervals[id]=id==='needle'||wait===targetRetry[id]?0:g.clocks[id];
+     g.intervals[id]=wait===targetRetry[id]?0:g.clocks[id];
    }
  }
- if(g.volley&&g.needleWait<=0){
-   const mod=g.mods.needle,focus=g.evolved.needle==='crit',m=focus?strongest(295*mod.area):nearest(g,270*mod.area);
-   if(m){
-     // A loaded volley can wait indefinitely for its first target.
-     if(!g.intervals.needle)g.intervals.needle=g.clocks.needle;
-     g.volley--;g.needleWait=.085;
-     sfx('needle');
-     spray(g,angle(g,m),g.evolved.needle==='pierce'?3:1,.34,{needle:g.needleDamage*hitFactor('needle',g.evolved.needle),life:.59*mod.area,pierce:mod.pierce,source:weaponSource('needle')});
-   }
- }
+ if(g.machine)advanceMachine(g,dt);
  if(g.stormBlades.length)moveStormBlades(g,dt);
  groundMagic(dt);
  moveSpecials(dt);

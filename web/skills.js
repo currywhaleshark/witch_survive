@@ -67,9 +67,9 @@ const weaponBook={
  shear:['큰가위 베기','abilities',7,'가까운 적을 베고 밀어내기',{
    area:['원형 재단','전방위 베기 · 밀쳐내는 거리 증가',22],
    duration:['시침 가위','베기에 맞은 적 1.8초 속박',27]}],
- needle:['재봉틀 박음질','abilities',8,'가까운 적에게 바늘 연사',{
-   pierce:['금실 자수','세 갈래로 관통 바늘 발사',23],
-   crit:['심장 꿰기','강적 집중 사격 · 바늘 피해 2.6배',28]}],
+ needle:['재봉틀 박음질','abilities',8,'적 사이를 누비며 연속 박음질',{
+   pierce:['금실 자수','적 무리를 따라 쉬지 않고 지그재그로 박음질',23],
+   crit:['심장 꿰기','강적을 가로질러 왕복 · 피해 2.6배',28]}],
  snare:['가시 올가미','abilities',13,'적을 묶고 씨눈 1개 부여',{
    duration:['가시 감옥','가시밭에 들어온 적도 속박',24],
    pull:['뿌리 덫','주변 적을 중심으로 끌어당겨 속박',29]}],
@@ -240,7 +240,9 @@ function weaponDetails(id){
      measure=path==='crit'?'낙뢰':'최대 감전';unit='회';break;
    case 'lens':
      timing='재타격 간격';delay=lensHitInterval(g);measure='광선 길이';count=radius;unit='';break;
-   case 'needle':timing='연사 주기';measure='연사';unit='회';break;
+   case 'needle':
+     if(path==='pierce')return [[damage,statValue(power)],['박음 간격',seconds(embroideryPeriod())],['재사용 대기','없음']];
+     measure='박음 횟수';unit='회';break;
    case 'storm':
      if(path==='haste'){
        timing='재타격 간격';measure='유리날 수';count=stormCount(g.upgrade.storm);unit='개';
@@ -647,6 +649,7 @@ function offerEvolution(page=0){
    const [name,text]=weaponBook[id][4][passive];
    const b=choice(name,'',text,skillIcon(id,passive),()=>{
      g.evolved[id]=passive;g.evolutionGains.shift();
+     if(id==='needle')g.machine=null;
      if(id===g.primary)g.fire=0;else g.clocks[id]=0;
      drawSlots($('slots'));market?.cue(g,'level');sfx(id==='lens'&&passive==='power'?'sun':'evolve');
      if(g.evolutionBoxes){offerEvolution();return}

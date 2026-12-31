@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="office.css">
 <link rel="stylesheet" href="title.css">
 <link rel="stylesheet" href="battle.css">
+<link rel="stylesheet" href="skill-lab.css">
 </head>
 <body>
 <main id="frame">
@@ -316,11 +317,58 @@
     </div>
   </dialog>
 </main>
+<template id="labTemplate">
+  <div id="labBar">
+    <div id="labCurrent"></div>
+    <button id="labSound" aria-label="소리" aria-pressed="false" title="소리">
+      <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="soundOn" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="soundOff" d="m16 10 5 5m0-5-5 5"/></svg>
+    </button>
+    <button id="labRetry" aria-label="다시 시작" title="다시 시작 (R)">
+      <svg viewBox="0 0 24 24"><path d="M4 10a8.3 8.3 0 1 1 1 7M4 4v6h6"/></svg>
+    </button>
+    <button id="labPause" aria-label="일시 정지" title="일시 정지 (Space)">
+      <svg viewBox="0 0 24 24"><path class="pauseMark" d="M8 5v14M16 5v14"/><path class="playMark" d="M7 4v16l13-8Z"/></svg>
+    </button>
+  </div>
+  <button id="labResume" hidden>▶　계속 연습하기</button>
+  <div id="labFoot">
+    <div id="labMeters">
+      <div>연습 시간<b id="labTime"></b></div><div>총 피해<b id="labTotal"></b></div>
+      <div>초당 피해<b id="labDps"></b></div><div>처치<b id="labKills"></b></div>
+    </div>
+    <div id="labTouch">
+      <button id="labOpen" aria-controls="labPanel">스킬 선택</button>
+      <div id="labQuick"></div>
+    </div>
+    <div id="labHelp">드래그 또는 WASD로 이동　·　자동 공격</div>
+  </div>
+  <aside id="labPanel" aria-label="스킬 연습장 설정">
+    <div id="labScroll">
+      <header><div id="labArt"></div><small>마녀분소　✦　야간당직</small><h1>스킬 연습장</h1></header>
+      <div id="labBody">
+        <div id="labTabs" role="group" aria-label="스킬 분류"></div>
+        <div id="labLibrary" role="group" aria-label="스킬"></div>
+        <div id="labLevels" role="group" aria-label="스킬 레벨"></div>
+        <div id="labForms" role="group" aria-label="기본기와 진화"></div>
+        <div id="labTargets" role="group" aria-label="훈련 대상"></div>
+        <div id="labBuffs">
+          <label for="labPassive">패시브</label>
+          <select id="labPassive"><option value="">없음</option></select>
+          <select id="labRank" aria-label="패시브 레벨"></select>
+          <button id="labSpeed" aria-label="전투 배속" title="전투 배속">1×</button>
+        </div>
+        <p id="labNote">무적 연습 모드 · 선택을 바꾸면 같은 배치로 다시 시작합니다.</p>
+      </div>
+    </div>
+    <button id="labClose">연습 화면으로</button>
+  </aside>
+</template>
 <script src="market.bundle.js"></script>
 <script src="melee-frames.js"></script>
 <script src="encounter.js"></script>
 <script src="combos.js"></script>
 <script src="skills.js"></script>
+<script src="stitch.js"></script>
 <script src="witches.js"></script>
 <script src="starters.js"></script>
 <script src="survival.js"></script>
@@ -332,6 +380,7 @@
 <script src="district-events.js"></script>
 <script src="original.js"></script>
 <script src="sound.js"></script>
+<script src="skill-lab.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

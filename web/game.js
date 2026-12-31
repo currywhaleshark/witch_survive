@@ -73,7 +73,9 @@ Promise.all([...meleeSheets,...districtSheets,'stock.webp','porta.webp','kalla.w
  $('settings').disabled=false;
  $('dispatchLabel').textContent='출동 준비';$('start').disabled=false;
  market?.ready(battleFX.background3D);
+ if(skillLab)skillLab.mount();
 }).catch(err=>{$('dispatchLabel').textContent='로드 실패 · 새로고침';console.error(err)});
+if(skillLab)sound=false;
 soundtrack.init();
 const battleFX={healing:true,shake:true,damage:true,background3D:true,transparency:0};
 const effectSwitches={healingNumbers:'healing',heavyShake:'shake',damageNumbers:'damage',background3D:'background3D'};
@@ -184,6 +186,7 @@ function start(){
  if(game.firearm)trackFirearm(game,null,0);
  switchTo('play');
  market?.updateLayout(game,W,H);
+ if(skillLab){skillLab.prepare(game);refresh();draw();return}
  for(let i=0;i<10;i++)spawn(i*TAU/10,88+rand()*96);
  drawSlots($('slots'));showTeam();refresh();draw();sfx('route'+game.route);
 }
@@ -247,6 +250,7 @@ function updateBossBar(g,write){
 }
 function refresh(){
  const g=game;
+ if(skillLab){skillLab.refresh(g);return}
  const write=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value};
  write('lv','Lv.'+g.level);
  write('time',g.endless?'∞ '+timeText(Math.floor(g.t)):timeText(Math.ceil(Math.max(0,LIMIT-(g.victory?.time??g.t)))));
@@ -368,6 +372,7 @@ $('confirmLeave').onclick=()=>{
 };
 function pause(){
  if(state!=='play')return;
+ if(skillLab){skillLab.pause();return}
  const g=game,next=g.bosses[g.cleared];
  modal('pause','Lv.'+g.level,'일시 정지');
  $('overlay').classList.add('draft');
@@ -560,7 +565,7 @@ function weaponSource(id){
  const path=game.evolved[id];
  return path?id+':'+path:id;
 }
-function hit(m,power,style=game.hero,source=weaponSource(game.primary)){
+function hit(m,power,style=game.hero,source=weaponSource(game.primary),impact=true){
  if(m.hp<=0)return;
  const chance=criticalChance(),critical=chance>0&&rand()<chance;
  const damage=attackDamage(power)*(critical?2:1)*(m.exposedUntil>game.t?1.2:1);
@@ -568,12 +573,14 @@ function hit(m,power,style=game.hero,source=weaponSource(game.primary)){
  totals.set(source,(totals.get(source)||0)+Math.min(m.hp,damage));
  m.hp-=damage;m.flash=.075;
  if(battleFX.damage)market?.showDamage(game,m,damage,critical);
- if(distance(m,game)<220)sfx(critical?'crit':m.hp>0?impactCue[style]:'break');
- market?.cue(game,m.hp>0?'hit':m.kind==='boss'?'boss':'break',m,style);
+ // A machine downstroke has one sound and contact flash across all its targets.
+ if((impact||critical||m.hp<=0)&&distance(m,game)<220)sfx(critical?'crit':m.hp>0?impactCue[style]:'break');
+ if(impact||m.hp<=0)market?.cue(game,m.hp>0?'hit':m.kind==='boss'?'boss':'break',m,style);
  if(m.hp<=0)defeatEnemy(m);
  else burst(m,'#ffe9b3',2);
 }
 function defeatEnemy(m){
+ if(skillLab){game.kills++;burst(m,'#ffc26c',7);return}
  game.kills++;loot(m);burst(m,'#ffc26c',7);
  game.stars.push({x:m.x,y:m.y,value:m.big?3:m.kind==='mob'?1:2,age:0});
 }
@@ -715,7 +722,8 @@ function tick(dt){
 }
 function combatStep(g,dt){
  tickSurvival(g);
- waves(dt);
+ if(skillLab)skillLab.wave(g);
+ else waves(dt);
  if(state!=='play')return;
  if(g.districtEvent)stepDistrictEvent(g,dt);
  for(let i=0;i<g.mobs.length;i++){
@@ -968,6 +976,7 @@ function draw(){
    drawEnemy(m,g);
  }
  if(g.elite)drawEnemy(g.elite,g);
+ if(ally&&g.machine)drawMachine(g,ally*(dangerNear?.64:1));
  if(ally&&g.doll){
    ctx.globalAlpha=ally;market?.drawDoll(ctx,g.doll,img.mechanics,market.active,market.reduceMotion);ctx.globalAlpha=1;
  }

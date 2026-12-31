@@ -110,6 +110,9 @@ add(items, 'engrave', .24, .3, 'item_coin_t4_1','item_coin_t4_2')
 for i, name in enumerate(['mart_chime_1','culvert_drip_1','shipyard_gull_1','boiler_knock_1','a3_belltower_bell_1']):
     add('ambience_v1', 'route'+str(i), .17, 1, name)
 
+# One needle strike from the machine loop. Combat schedules each downstroke.
+add('sewing_v3', 'machine', .21, .04, 'machine_loop')
+
 # Use the recorded Korean dialogue for these exact roles. Skip references to
 # unavailable consumables, unimplemented abilities or other story missions.
 lines = {}
@@ -129,6 +132,8 @@ def read_clip(path, speech):
         x = samples.reshape(-1,wav.getnchannels()).mean(axis=1)/32768.
         factor = math.gcd(RATE,wav.getframerate())
         x = resample_poly(x,RATE//factor,wav.getframerate()//factor)
+    if path=='sewing_v3/machine_loop':
+        x=x[406*RATE//1000:490*RATE//1000]
     # Retain leading consonants and tails. Leave a little air on both ends.
     audible = np.flatnonzero(abs(x)>.001)
     x = x[max(0,audible[0]-RATE//100):audible[-1]+RATE//25]
