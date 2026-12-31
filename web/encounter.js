@@ -21,9 +21,16 @@ for(let act=1;act<4;act++){
 const HOUND_SPEED=480, RING_RADIUS=183;
 // Leave room for scheduled formations even when the street is crowded.
 const CROWD_LIMIT=156;
+// The combat minute stops at 19 in endless mode. Bosses keep the base limit.
+function streetLimit(g){return CROWD_LIMIT+(g.boss?0:4*Math.floor(g.stage/5))}
 // Place the warning and arrival between hunts, intercepts and closing rings.
 const HORDE_WARNING=3;
-const HORDE_TIMES=[126,397,500,690,795,996,1100];
+const HORDE_WAVES=[
+ {at:126,count:24},
+ {at:397,count:32},{at:500,count:36},
+ {at:690,count:40},{at:795,count:44},
+ {at:996,count:50},{at:1100,count:56}
+];
 // First appearance, initial and final intervals. The first enemy gets time on its own.
 const SPECIALS={
  chalk:{start:60,initial:13,final:2.7},
@@ -76,7 +83,7 @@ function enemyHealth(base,variant,t){
 function streetRate(t,stage){
  const rate=[2.1,3.2,4.2,5.2][stage]??(5.1+.8*(stage%5)+.55*Math.floor(stage/5));
  const surge=t%60>47?1.4:0;
- return (rate+surge)*(1.10+.15*ramp(t,45,240)+.78*ramp(t,300,1080));
+ return (rate+surge)*(1.10+.15*ramp(t,45,240)+1.08*ramp(t,300,1080));
 }
 const stages=['야시장 입구','분필 망령','고장 난 자판기','과부하 배전함'];
 const friends={
@@ -275,10 +282,10 @@ function spawnElite(wave){
  announce('정예 · '+m.spec.name);sfx('elite');soundtrack.partner('strong');
 }
 function hordeWave(g,elapsed){
- while(g.hordeIndex<HORDE_TIMES.length&&elapsed>=HORDE_TIMES[g.hordeIndex]-HORDE_WARNING){
-   const at=g.roundStart+HORDE_TIMES[g.hordeIndex++];
+ while(g.hordeIndex<HORDE_WAVES.length&&elapsed>=HORDE_WAVES[g.hordeIndex].at-HORDE_WARNING){
+   const spec=HORDE_WAVES[g.hordeIndex++],at=g.roundStart+spec.at;
    if(g.t>=at||g.encirclement||g.bossWarning)continue;
-   g.horde={at,side:rand()<.5?-1:1,count:g.laps?48:24+8*Math.floor((at-g.roundStart)/300)};
+   g.horde={at,side:rand()<.5?-1:1,count:g.laps?HORDE_WAVES.at(-1).count:spec.count};
    sfx('warn');
  }
  const wave=g.horde;
@@ -286,13 +293,14 @@ function hordeWave(g,elapsed){
  if(g.encirclement||g.bossWarning){g.horde=null;return}
  if(g.t<wave.at)return;
  g.horde=null;
- // Stagger eight enemies per column outside the announced edge. Once in
- // the world, the pack follows normal pursuit, stall collisions and loot.
- const count=Math.min(wave.count,CROWD_LIMIT-g.mobs.length);
+ // Limit depth to five columns so the rear ranks aren't culled on entry
+ // on landscape phones. Center the shorter final column on the witch.
+ const count=Math.min(wave.count,streetLimit(g)-g.mobs.length);
+ const rows=Math.max(8,Math.ceil(count/5));
  for(let i=0;i<count;i++){
-   const column=Math.floor(i/8);
+   const column=Math.floor(i/rows),height=Math.min(rows,count-column*rows);
    const dx=wave.side*(W/2+65+column*33+rand()*9);
-   const dy=(i%8-3.5)*42+(column%2?10:-10)+rand()*10-5;
+   const dy=(i%rows-(height-1)/2)*42+(column%2?10:-10)+rand()*10-5;
    const m=spawn(Math.atan2(dy,dx),hypot(dx,dy));
    m.speed+=42;
  }
@@ -373,8 +381,8 @@ function waves(dt){
    if(g.boss)g.spawn+=1/((2.1+g.cleared*.4)*g.district.rate);
    else if(g.t<g.restUntil)g.spawn=1;
    else g.spawn+=1/(streetRate(g.t,stage)*g.district.rate);
-   // Leave slots for the announced pack without raising the crowd limit.
-   if(!g.encirclement&&g.mobs.length<CROWD_LIMIT-(g.horde?.count||0))edgeSpawn('mob');
+   // Leave slots for the announced pack.
+   if(!g.encirclement&&g.mobs.length<streetLimit(g)-(g.horde?.count||0))edgeSpawn('mob');
  }
 }
 function applyStatus(g,key,duration){

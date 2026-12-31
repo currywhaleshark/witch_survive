@@ -144,11 +144,11 @@ fs.mkdirSync('check',{recursive:true});
  await page.evaluate(()=>{
    const ok=(v,msg)=>{if(!v)throw Error(msg)};
    start();const g=game;
-   ok(HORDE_TIMES.length===7,'horde count');
-   for(const [i,at] of HORDE_TIMES.entries()){
+   ok(HORDE_WAVES.length===7,'horde count');
+   for(const [i,at] of [126,397,500,690,795,996,1100].entries()){
      g.mobs=[];g.t=at-3.1;scheduledWaves();ok(!g.horde,'early alarm');
      g.t=at-3;scheduledWaves();const wave=g.horde;
-     const count=[24,32,32,40,40,48,48][i];
+     const count=[24,32,36,40,44,50,56][i];
      ok(wave?.at===at&&wave.count===count,'horde schedule '+at);
      for(const n of [3,2,1]){
        g.t=at-n;scheduledWaves();refresh();
@@ -166,6 +166,24 @@ fs.mkdirSync('check',{recursive:true});
    start();game.t=123;scheduledWaves();startBoss(bosses[0]);
    ok(!game.horde,'boss cancels wave');
  });
+ await page.setViewportSize({width:568,height:320});
+ await page.evaluate(()=>{
+   resize();start();const g=game;
+   g.cleared=3;g.t=1097;g.shops=[];g.nextBreach=Infinity;
+   for(const k in g.special)g.special[k]=Infinity;
+   // Stop normal arrivals once only the reserved slots remain.
+   while(g.mobs.length<112)edgeSpawn('mob');
+   g.spawn=0;waves(1/60);
+   if(g.horde?.count!==56||g.mobs.length!==112)throw Error('reserve late pack');
+   g.t=1100;g.spawn=0;waves(1/60);
+   if(g.mobs.length!==168)throw Error('late crowd limit');
+   for(const m of g.mobs.slice(112)){
+     enemyStep(m,1/60);
+     if(m.hp<=0)throw Error('rear column disappeared on landscape entry');
+   }
+   state='capture';
+ });
+ await page.setViewportSize({width:390,height:844});
  console.log('Horde warnings, directions, density, cap and reset OK');
  const incoming=await page.evaluate(()=>{
    start();const g=game;g.mobs=[];g.guard=0;
@@ -227,12 +245,12 @@ fs.mkdirSync('check',{recursive:true});
    }
    ok(counts[12].tough>counts[2].tough&&counts[2].tough>counts[0].tough,'rising variant count');
    // Five-minute totals at 60 Hz including formations and 35 seconds per boss.
-   // Keep the opening gentler and increase pressure with each act.
-   const previous=[1361,2467,3119,3795];
+   // Keep the first five minutes unchanged, then build to ~13% more enemies.
+   const previous=[1528,2836,3653,4498];
    previous.forEach((n,i)=>{
      const current=counts.slice(i*5,i*5+5).reduce((sum,row)=>sum+row.mob,0);
-     const target=1.12+i*.02;
-     ok(Math.abs(current/n-target)<.015,'wave size in act '+(i+1)+' = '+current);
+     const target=[1,1.04,1.095,1.133][i];
+     ok(Math.abs(current/n-target)<.005,'wave size in act '+(i+1)+' = '+current);
    });
    const [mid,high]=VARIANTS.mob;
    ok(enemyHealth(1,null,0)===2,'opening shell HP');
@@ -247,6 +265,7 @@ fs.mkdirSync('check',{recursive:true});
    waves(1/60);ok(game.spawn===1,'preserve rest cadence');
    game.t=1140;game.spawn=0;waves(1/60);
    ok(game.boss.max===12200&&game.spawn===1/(2.1+3*.4),'final boss HP and reinforcements');
+   ok(streetLimit(game)===156,'boss limit');
    start();ok(!Object.keys(game.shares).length,'variant reset');
    return counts;
  });

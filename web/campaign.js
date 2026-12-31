@@ -253,12 +253,13 @@ function patrolWave(g){
  if(!d.squad||g.t<g.reinforce||g.boss||g.encirclement||g.t<g.restUntil)return;
  g.reinforce=g.t+Math.max(18,36-3*g.route);
  const turn=rand()*TAU;
- if(!g.patrolSeen&&g.mobs.length<CROWD_LIMIT){
+ const limit=streetLimit(g);
+ if(!g.patrolSeen&&g.mobs.length<limit){
    g.patrolSeen=true;
    announce(localFoes[d.squad[0]].name+' 출현');
  }
  for(const [i,kind] of d.squad.entries()){
-   if(g.mobs.length>=CROWD_LIMIT)break;
+   if(g.mobs.length>=limit)break;
    edgeSpawn(kind,turn+TAU*i/d.squad.length);
  }
 }

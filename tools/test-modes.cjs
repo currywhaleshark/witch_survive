@@ -106,7 +106,7 @@ const fs=require('node:fs');
          g.t=g.roundStart+80;waves(1/60);
          ok(g.elite&&g.elite.hp>2000,'repeat elite');
          g.t=g.roundStart+123;waves(1/60);
-         ok(g.horde?.count===48,'repeat horde');
+         ok(g.horde?.count===56&&streetLimit(g)===168,'repeat horde and crowd limit');
          g.t+=3;waves(1/60);
        }
        for(const spec of g.bosses){

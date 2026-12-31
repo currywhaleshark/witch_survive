@@ -32,7 +32,7 @@ function beginDistrictEvent(g,next){
  // Reserve the longest possible sequence, even if the valve is never used.
  const end=elapsed+spec.delay+gap+spec.duration;
  const deadline=Math.min((next?.at??Infinity)-BOSS_WARNING,RING_TIMES[g.ringIndex]??Infinity,
-   (HORDE_TIMES[g.hordeIndex]??Infinity)-HORDE_WARNING);
+   (HORDE_WAVES[g.hordeIndex]?.at??Infinity)-HORDE_WARNING);
  if(g.encirclement||g.horde||g.bossWarning||end>=deadline)return;
  // A skipped slot must not advance the actual sequence of track directions.
  const index=g.lastPattern?.tier===tier?g.lastPattern.index+1:0;
