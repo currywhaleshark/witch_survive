@@ -115,7 +115,8 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
    }
    showOffers(['area','duration','power']);
   });
-  assert.equal(await p.locator('.evolutionRoutes .unlockStar').count(),8);
+  assert.equal(await p.locator('.evolutionRoutes .unlockStar').count(),7);
+  assert.deepEqual(await routes('duration').allTextContents(),['극약 플라스크 → 맹독 안개']);
   assert.equal(await routes('area').first().textContent(),'집광탄 → 프리즘 확산광선');
   await layouts('full-draft');
   await p.setViewportSize({width:320,height:568});
@@ -134,16 +135,17 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
    for(const [id,n] of Object.entries({spore:5,shear:7,flask:6,snare:5,duration:1})){
     for(let k=0;k<n;k++)upgradeSkill(id);
    }
-   showOffers(['duration','area','power']);
+   showOffers(['haste','area','duration']);
   });
-  assert.match(await routes('duration').first().textContent(),/큰가위 베기 → 마름질/);
+  assert.match(await routes('haste').first().textContent(),/큰가위 베기 → 마름질/);
   assert.match(await routes('area').first().textContent(),/큰가위 베기 → 원형 재단/);
   assert.doesNotMatch(await p.textContent('#options'),/Lv\.|필요|단계 남음|진화 조건|무기 \d\/7/);
   assert.equal(await routes('area').locator('.unlockStar').count(),0);
   await layouts('passive');
   await tap('#actions button:nth-child(2)');
   assert.equal(await selectedTab(),'passivesTab');
-  assert.match(await p.textContent('#passiveGuide [data-recipe=shear-duration]'),/큰가위 베기.*마름질/);
+  assert.match(await p.textContent('#passiveGuide [data-recipe=shear-haste]'),/큰가위 베기.*마름질/);
+  assert.equal(await p.locator('[data-recipe=shear-duration]').count(),0);
   for(const [width,height,kind] of [[320,568,'small'],[568,320,'short'],[844,390,'wide'],[1280,900,'desktop']]){
    await p.setViewportSize({width,height});
    for(const tab of ['passives','pairs','weapons']){
@@ -170,16 +172,16 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
   assert.doesNotMatch(await p.textContent('#options'),/큰가위 베기|마름질/);
   await tap('#actions button:nth-child(2)');
   assert.equal(await p.locator('#passiveGuide [data-recipe=shear-area] .guideCheck').count(),1);
-  assert.equal(await p.locator('#passiveGuide [data-recipe=shear-duration].unavailable').count(),1);
+  assert.equal(await p.locator('#passiveGuide [data-recipe=shear-haste].unavailable').count(),1);
   await tap('#closeGuide');
   await p.evaluate(()=>{
    start();
    for(let i=0;i<6;i++)upgradeSkill('shear');
    showOffers(['shear']);
   });
-  assert.deepEqual(await routes('shear').allTextContents(),['범위 → 원형 재단','지속 → 마름질']);
+  assert.deepEqual(await routes('shear').allTextContents(),['범위 → 원형 재단','속사 → 마름질']);
   await p.evaluate(()=>{
-   upgradeSkill('duration');upgradeSkill('duration');
+   upgradeSkill('haste');upgradeSkill('haste');
    showOffers(['shear']);
   });
   assert.equal(await routes('shear').locator('.unlockStar').count(),1);

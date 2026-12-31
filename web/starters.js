@@ -42,9 +42,10 @@ function fireFocusBeam(g,p,target){
  p.impact={x:p.x+dx*p.r,y:p.y+dy*p.r};
  const damage=focusDamage(g,first,p.damage);
  p.gold=g.focusHits%3===0;
- p.life=Math.min(.28,g.fire);
  sfx('focusBeam',p.gold?1.18:1);
  hit(first,damage,'glass',p.source,false);
+ if(first.hp<=0)g.fire=g.intervals.focus=g.fire*.75;
+ p.life=Math.min(.28,g.fire);
 }
 function cutWound(g,m,p){
  if(m.hp<=0)return;

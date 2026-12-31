@@ -559,7 +559,7 @@ function castSkill(id,lv){
      break;
    }
    case 'shear':{
-     if(path==='duration'){
+     if(path==='haste'){
        if(!startTailor(g,r,damage,source))return targetRetry[id];
        break;
      }
@@ -572,7 +572,7 @@ function castSkill(id,lv){
      break;
    }
    case 'needle':
-     if(!startMachine(g,path,size+mod.count,damage*hitFactor(id,path),source)&&path!=='pierce')return targetRetry[id];
+     if(!startMachine(g,path,size+mod.count,damage,source)&&path!=='pierce')return targetRetry[id];
      break;
    case 'coil':
      if(!castCoil(size,damage,path))return targetRetry[id];

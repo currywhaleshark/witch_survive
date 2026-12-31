@@ -70,6 +70,13 @@ const assert=require('node:assert/strict');
      advance(5);check(next.stitches===1,'immediate restart on reacquisition');
      g.mobs=[];advance(80);check(!g.machine,'fade when no enemies remain');
 
+     g=trial(0);
+     const wounded=foe(44,0),fresh=foe(92,0);
+     wounded.hp=8;
+     advance(16);
+     check(wounded.hp===0&&fresh.hp===fresh.max,'finish a nearby two-stitch target');
+     advance(16);check(fresh.stitches>0,'resume roaming after a finish');
+
      g=trial(2);
      const near=foe(50,0),tough=foe(74,0,5000);
      advance(29);draw();
@@ -81,7 +88,9 @@ const assert=require('node:assert/strict');
      g=trial(2);
      foe(50,0,5000);g.elite=foe(80,0);g.boss=foe(110,0);
      advance(8);check(g.machine.target===g.boss,'boss priority');
+     check(Math.abs(g.boss.max-g.boss.hp-4*3.6)<1e-6,'heart damage against boss');
      g.boss.hp=0;advance(8);check(g.machine.target===g.elite,'elite priority');
+     check(Math.abs(g.elite.max-g.elite.hp-4*3.6)<1e-6,'heart damage against elite');
      const old=g.elite,before=old.hp;
      g.mobs=g.mobs.filter(m=>m!==old);g.elite=null;advance(8);
      check(g.machine.target!==old&&old.hp===before,'ignore despawned targets');

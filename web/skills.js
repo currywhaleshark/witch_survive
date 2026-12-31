@@ -37,10 +37,10 @@ const weaponBook={
  spore:['가시 씨앗','abilities',12,'씨눈 3개가 쌓이면 연쇄 폭발',{
    area:['번지는 씨눈','씨앗 분산 범위와 폭발 반경 증가',13],
    power:['깊은 뿌리','한 번에 씨눈 2개 · 직격 피해 2배',18]}],
- cutter:['볼트커터','starters',0,'전방을 강하게 물어 적을 둔화',{
+ cutter:['볼트커터','starters',0,'전방 물기와 둔화 · 일반 적 접촉 피해 35% 감소',{
    haste:['그라인더','주변을 빠르게 갈아 적이 받는 피해 +20%',4],
    power:['전기톱','전방을 연속으로 베며 출혈 부여',8]}],
- focus:['집광탄','starters',1,'첫 적에게 즉시 닿는 빔 · 연속 명중 시 피해 증가',{
+ focus:['집광탄','starters',1,'연속 명중 시 강해지는 빔 · 처치 시 다음 발사 간격 −25%',{
    area:['프리즘 확산광선','부채꼴로 갈라지는 관통 광선 5줄기',5],
    power:['집광 레이저','같은 적을 계속 비추면 강해지는 관통 광선',9]}],
  rend:['천 가르기','starters',2,'적 무리를 큰 가위로 두 번 자르기',{
@@ -66,10 +66,10 @@ const weaponBook={
    speed:['겹쳐 베기','한곳에 집중 투척 · 회수 시 피해 3배',26]}],
  shear:['큰가위 베기','abilities',7,'큰 가위를 닫아 앞쪽의 적을 베고 밀어내기',{
    area:['원형 재단','전방위 베기 · 밀쳐내는 거리 증가',22],
-   duration:['마름질','큰 가위가 화면을 왕복하며 적을 최대 2회 베기',27]}],
- needle:['재봉틀 박음질','abilities',8,'적 사이를 누비며 연속 박음질',{
+   haste:['마름질','큰 가위가 화면을 왕복하며 적을 최대 2회 베기',27]}],
+ needle:['재봉틀 박음질','abilities',8,'적 사이를 누비며 박음질 · 근처 약해진 적 우선',{
    pierce:['금실 자수','적 무리를 따라 쉬지 않고 지그재그로 박음질',23],
-   crit:['심장 꿰기','강적을 가로질러 왕복 · 피해 2.6배',28]}],
+   crit:['심장 꿰기','강적을 가로질러 왕복 · 일반 2.6배, 보스·정예 3.6배',28]}],
  snare:['가시 올가미','abilities',13,'적을 묶고 씨눈 1개 부여',{
    duration:['가시 감옥','가시밭에 들어온 적도 속박',24],
    pull:['뿌리 덫','주변 적을 중심으로 끌어당겨 속박',29]}],
@@ -220,7 +220,8 @@ function showBattleStats(sheet,g){
 function weaponDetails(id){
  const g=game,path=g.evolved[id],mod=g.mods[id],[size,base]=weaponStats(id,g.upgrade[id]);
  const power=attackDamage(base*mod.power*hitFactor(id,path));
- const damage=id==='glass'&&path==='crit'?'첫 타격':id==='spore'?'직격 피해':id==='boomerang'?'투척 피해':'타격 피해';
+ const damage=id==='glass'&&path==='crit'?'첫 타격':id==='needle'&&path==='crit'?'일반 피해':
+   id==='spore'?'직격 피해':id==='boomerang'?'투척 피해':'타격 피해';
  let delay=id===g.primary?basicInterval(g):skillInterval(id),timing='사용 간격';
  let count=size+mod.count,measure='발사 수',unit='발';
  const radius=size*(1+passiveRate('area'))*mod.area;
@@ -249,7 +250,7 @@ function weaponDetails(id){
      }else{measure='반경';unit='';count=radius*(path==='pull'?1.52:1)}
      break;
    case 'shear':
-     if(path==='duration')return [[damage,statValue(power)],['베기 폭',statValue(tailorRadius(radius)*2)],['왕복 간격',seconds(delay)]];
+     if(path==='haste')return [[damage,statValue(power)],['베기 폭',statValue(tailorRadius(radius)*2)],['왕복 간격',seconds(delay)]];
      measure='반경';unit='';count=radius;break;
    case 'mine':case 'flask':case 'snare':
      measure='반경';unit='';

@@ -496,7 +496,9 @@ function enemyStep(m,dt){
  if(market)market.resolve(g.shops,m);
  if(distance(g,m)<m.r+8&&g.immune<=0&&!stoppedByClock(g,m)){
    const damage=enemyAttack(m);
-   if(!hurt(m.dash>0?damage.rush:m.big?ENEMY_DAMAGE.heavy:damage.contact,m))return;
+   let amount=m.dash>0?damage.rush:m.big?ENEMY_DAMAGE.heavy:damage.contact;
+   if(g.primary==='cutter'&&!g.evolved.cutter&&k==='mob'&&!charging)amount*=.65;
+   if(!hurt(amount,m))return;
    if(m.variant?.sheet==='iron.webp'){applyStatus(g,'bleed',3);g.bleedTick=g.t+.6}
    if(m.variant?.sheet==='hatch.webp')applyStatus(g,'slow',1.2);
    if(m.variant?.sheet==='grate.webp')applyStatus(g,'slow',1.6);

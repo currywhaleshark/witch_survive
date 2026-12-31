@@ -1,6 +1,7 @@
 'use strict';
 // Only the downstroke deals damage. Gold embroidery has no burst limit.
 const SEAM_LIFE=1.2;
+const STITCH_STEP=58;
 function embroideryPeriod(){
  // A count bonus speeds up the continuous needle by the same proportion.
  const [size]=weaponStats('needle',game.upgrade.needle);
@@ -43,10 +44,15 @@ function pickStitch(g,s){
  // Cross the pack before doubling back. Keep the same destination for
  // intermediate stitches so a moving crowd can't reverse the needle mid-run.
  if(pool.every(m=>s.visited.has(m)))s.visited.clear();
+ // A short detour can finish a wounded enemy even if we just visited it.
+ const finishDamage=2*attackDamage(s.damage);
  let best=Infinity;
  for(const m of pool){
-   if(s.visited.has(m))continue;
    const d=distance(s,m);
+   if(!s.path&&m.hp<m.max&&m.hp<=finishDamage&&d<=STITCH_STEP){
+     s.target=m;return true;
+   }
+   if(s.visited.has(m))continue;
    const cost=s.path==='pierce'?Math.abs(d-37):Math.abs(d-(i?128:92));
    if(cost<best){best=cost;s.target=m}
  }
@@ -73,7 +79,8 @@ function stitchImpact(g,s){
  let left=s.capacity;
  function punch(m){
    m.stitches=Math.min(8,m.stitches+1);
-   hit(m,s.damage,'thread',s.source,false);
+   const strong=s.path==='crit'&&(m===g.boss||m===g.elite);
+   hit(m,s.damage*(strong?3.6:hitFactor('needle',s.path)),'thread',s.source,false);
    left--;
  }
  // The locked enemy gets the first hit even in a pile of smaller enemies.
@@ -113,7 +120,7 @@ function advanceMachine(g,dt){
    x+=Math.cos(i*2.4)*14;y+=Math.sin(i*2.4)*14;
  }
  const dx=x-s.from.x,dy=y-s.from.y;
- const stride=Math.min(1,(s.path==='pierce'?44:58)/(hypot(dx,dy)||1));
+ const stride=Math.min(1,(s.path==='pierce'?44:STITCH_STEP)/(hypot(dx,dy)||1));
  s.phase+=dt/s.period;
  const t=.5-.5*Math.cos(PI*Math.min(1,s.phase));
  s.x=s.from.x+dx*stride*t;s.y=s.from.y+dy*stride*t;
