@@ -112,7 +112,7 @@ function witchState(){
    firearm:primary==='gear'?{bearing:0,range:160,spin:0,speed:0}:null,
    sewing:primary==='thread'?{swing:null,side:1,stacks:0,lastHit:-Infinity}:null,
    casts:[],focusTarget:null,focusHits:0,
-   specialShots:[],sweep:0,streak:0,machine:null,stormRadius:0,stormBlades:[],slashRadius:0};
+   specialShots:[],sweep:0,shear:null,tailor:null,tailorAngle:.38,machine:null,stormRadius:0,stormBlades:[]};
 }
 function weaponStats(id,n){
  switch(id){
@@ -198,8 +198,23 @@ function startCut(g,damage){
  const s=g.sewing,dual=g.evolved.thread==='haste',heavy=g.evolved.thread==='power';
  const duration=Math.min(dual?.29:.39,g.fire);
  s.side=dual?-s.side:1;
- s.swing={start:g.t,aim:g.aim,dual,heavy,side:s.side,duration,reach:scissorsReach(g),source:weaponSource('thread'),
+ s.swing={start:g.t,aim:g.aim,dual,heavy,side:s.side,duration,half:1.22,reach:scissorsReach(g),source:weaponSource('thread'),
    damage:damage*hitFactor('thread',g.evolved.thread),contact:duration*(dual?.34:.43),struck:false};
+}
+// The two blades share one hit check. A full-circle cut has no angle limit.
+function strikeCut(g,p){
+ p.struck=true;
+ const limit=Math.cos(p.half);
+ let connected=false;
+ for(const m of g.mobs){
+   if(m.hp<=0||distance(g,m)>=p.reach+m.r)continue;
+   const a=angle(g,m);
+   if(!p.dual&&!p.circle&&Math.cos(a-p.aim)<limit)continue;
+   hit(m,p.damage,'thread',p.source);
+   if(p.push)displace(m,a,p.push);
+   connected=true;
+ }
+ return connected;
 }
 function advanceCut(g){
  const s=g.sewing,p=s.swing;
@@ -207,21 +222,78 @@ function advanceCut(g){
  if(!p)return;
  const age=g.t-p.start;
  if(!p.struck&&age>=p.contact){
-   p.struck=true;
    sfx('thread',p.dual?.76:1);
    g.shot=.12;
-   let connected=false;
-   for(const m of g.mobs){
-     if(m.hp<=0||distance(g,m)>=p.reach+m.r)continue;
-     if(!p.dual&&Math.cos(angle(g,m)-p.aim)<Math.cos(1.22))continue;
-     hit(m,p.damage,'thread',p.source);connected=true;
-   }
+   const connected=strikeCut(g,p);
    // Charge once per connected swing, independent of crowd size.
    if(p.dual&&connected){
      s.stacks=Math.min(8,s.stacks+1);s.lastHit=g.t;
    }
  }
  if(age>=p.duration)s.swing=null;
+}
+function advanceShear(g){
+ const p=g.shear,age=g.t-p.start;
+ if(!p.struck&&age>=p.contact){
+   sfx('shear');
+   strikeCut(g,p);
+ }
+ if(age>=p.duration)g.shear=null;
+}
+function tailorRadius(r){return r*.2}
+// Pick a new cutting line through a visible enemy each trip. Store its ends
+// relative to the camera so the scissors stay in view while the witch runs.
+function startTailor(g,r,damage,source){
+ const width=tailorRadius(r),scale=Math.min(1.25,r/128),pad=70*scale;
+ const side=W/2-pad,top=96+pad-H*HERO_Y,bottom=H*(1-HERO_Y)-90-pad;
+ let aim=g.tailorAngle;
+ const probe={x:g.x-78*Math.sin(aim),y:g.y+78*Math.cos(aim)};
+ let x,y,best=Infinity;
+ for(const m of g.mobs){
+   if(m.hp<=0)continue;
+   const d=distance(m,probe);
+   if(d>=best)continue;
+   const dx=m.x-g.x,dy=m.y-g.y;
+   const px=Math.max(-side,Math.min(side,dx)),py=Math.max(top,Math.min(bottom,dy));
+   if(hypot(dx-px,dy-py)>=width+m.r)continue;
+   best=d;x=px;y=py;
+ }
+ if(best===Infinity)return false;
+ g.tailorAngle=(aim+2.4)%TAU;
+ // A line grazing a corner would turn almost immediately. Cut inwards instead.
+ function end(sign){
+   const dx=sign*Math.cos(aim),dy=sign*Math.sin(aim);
+   const t=Math.min(dx?((dx>0?side:-side)-x)/dx:Infinity,dy?((dy>0?bottom:top)-y)/dy:Infinity);
+   return {x:x+dx*t,y:y+dy*t};
+ }
+ let from=end(-1),to=end(1);
+ if(distance(from,to)<Math.min(side*1.5,(bottom-top)*.8)){
+   aim=Math.atan2(-y,-x);from=end(-1);to=end(1);
+ }
+ g.tailor={from,to,x:g.x+from.x,y:g.y+from.y,aim,damage,source,width,scale,
+   age:0,turn:0,duration:skillInterval('shear')*.94,hits:new Set(),returning:false};
+ sfx('shear');
+ return true;
+}
+function moveTailor(g,dt){
+ const p=g.tailor;
+ p.age+=dt;
+ const t=Math.min(1,p.age/p.duration);
+ // Pause at the far end to turn the blades. Each pass can cut each foe once.
+ p.turn=Math.min(1,Math.max(0,(t-.45)/.1));
+ if(t>=.55&&!p.returning){
+   p.returning=true;p.hits.clear();sfx('shear');
+ }
+ const u=Math.min(1,(p.returning?1-t:t)/.45);
+ const f=u-.055*Math.sin(TAU*u);
+ const next={x:g.x+p.from.x+(p.to.x-p.from.x)*f,y:g.y+p.from.y+(p.to.y-p.from.y)*f};
+ for(const m of g.mobs){
+   if(m.hp<=0||p.hits.has(m)||!onAttackLine(m,p,next,p.width))continue;
+   p.hits.add(m);
+   hit(m,p.damage,'thread',p.source);
+ }
+ p.x=next.x;p.y=next.y;
+ if(t>=1)g.tailor=null;
 }
 function witchFire(target){
  if(game.primary!==game.hero)return fireStarter(game,target);
@@ -487,15 +559,16 @@ function castSkill(id,lv){
      break;
    }
    case 'shear':{
+     if(path==='duration'){
+       if(!startTailor(g,r,damage,source))return targetRetry[id];
+       break;
+     }
      const target=nearest(g,r+15);
      if(!target)return targetRetry[id];
-     sfx('shear');
-     g.streak=.27;g.cut=angle(g,target);g.slashRadius=r;
-     for(const m of g.mobs)if(distance(m,g)<r+m.r&&(path==='area'||Math.cos(angle(g,m)-g.cut)>-.3)){
-       hit(m,damage,'thread',source);
-       if(path==='duration')m.boundUntil=g.t+1.8*g.duration;
-       displace(m,angle(g,m),path==='area'?47:22);
-     }
+     const circle=path==='area';
+     g.shear={start:g.t,aim:angle(g,target),circle,reach:r,half:Math.acos(-.3),damage,source,
+       duration:circle?.27:.34,contact:circle?0:.15,push:circle?47:22,struck:false};
+     if(circle)advanceShear(g);
      break;
    }
    case 'needle':
@@ -537,7 +610,8 @@ function castSkill(id,lv){
 function witchSkills(dt){
  const g=game;
  moveFlasks(dt);
- g.streak-=dt;g.sweep=g.t*3;
+ g.sweep=g.t*3;
+ if(g.shear)advanceShear(g);
  for(const id of g.weapons){
    if(id===g.primary)continue;
    if(id==='needle'&&g.machine?.path==='pierce'&&!g.machine.done)continue;
@@ -549,6 +623,7 @@ function witchSkills(dt){
    }
  }
  if(g.machine)advanceMachine(g,dt);
+ if(g.tailor)moveTailor(g,dt);
  if(g.stormBlades.length)moveStormBlades(g,dt);
  groundMagic(dt);
  moveSpecials(dt);

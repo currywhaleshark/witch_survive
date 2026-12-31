@@ -136,14 +136,14 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
    }
    showOffers(['duration','area','power']);
   });
-  assert.match(await routes('duration').first().textContent(),/큰가위 베기 → 시침 가위/);
+  assert.match(await routes('duration').first().textContent(),/큰가위 베기 → 마름질/);
   assert.match(await routes('area').first().textContent(),/큰가위 베기 → 원형 재단/);
   assert.doesNotMatch(await p.textContent('#options'),/Lv\.|필요|단계 남음|진화 조건|무기 \d\/7/);
   assert.equal(await routes('area').locator('.unlockStar').count(),0);
   await layouts('passive');
   await tap('#actions button:nth-child(2)');
   assert.equal(await selectedTab(),'passivesTab');
-  assert.match(await p.textContent('#passiveGuide [data-recipe=shear-duration]'),/큰가위 베기.*시침 가위/);
+  assert.match(await p.textContent('#passiveGuide [data-recipe=shear-duration]'),/큰가위 베기.*마름질/);
   for(const [width,height,kind] of [[320,568,'small'],[568,320,'short'],[844,390,'wide'],[1280,900,'desktop']]){
    await p.setViewportSize({width,height});
    for(const tab of ['passives','pairs','weapons']){
@@ -167,7 +167,7 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
   });
   assert.equal(await routes('duration').count(),2);
   assert.equal(await routes('duration').locator('.unlockStar').count(),2);
-  assert.doesNotMatch(await p.textContent('#options'),/큰가위 베기|시침 가위/);
+  assert.doesNotMatch(await p.textContent('#options'),/큰가위 베기|마름질/);
   await tap('#actions button:nth-child(2)');
   assert.equal(await p.locator('#passiveGuide [data-recipe=shear-area] .guideCheck').count(),1);
   assert.equal(await p.locator('#passiveGuide [data-recipe=shear-duration].unavailable').count(),1);
@@ -177,7 +177,7 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
    for(let i=0;i<6;i++)upgradeSkill('shear');
    showOffers(['shear']);
   });
-  assert.deepEqual(await routes('shear').allTextContents(),['범위 → 원형 재단','지속 → 시침 가위']);
+  assert.deepEqual(await routes('shear').allTextContents(),['범위 → 원형 재단','지속 → 마름질']);
   await p.evaluate(()=>{
    upgradeSkill('duration');upgradeSkill('duration');
    showOffers(['shear']);

@@ -31,7 +31,7 @@ const weaponBook={
  glass:['유리 조각','abilities',0,'적 사이를 튕기는 유리 파편',{
    pierce:['연쇄 파편','튕김 +4회 · 다음 표적 탐색 거리 증가',10],
    crit:['집광 파편','강적 집중 사격 · 첫 타격 피해 2.4배',15]}],
- thread:['가위 베기','cutting',0,'가위로 전방 140° 베기',{
+ thread:['가위 베기','cutting',0,'양쪽 가윗날을 맞물려 전방 140° 베기',{
    haste:['쌍날 베기','전방위 연속 베기 · 명중 시 공격 간격 −5% (최대 8중첩)',20],
    power:['일격 재단','베기 거리 +35% · 피해 2배',25]}],
  spore:['가시 씨앗','abilities',12,'씨눈 3개가 쌓이면 연쇄 폭발',{
@@ -64,9 +64,9 @@ const weaponBook={
  boomerang:['부메랑 가위','abilities',6,'투척·회수 시 각각 1회 타격',{
    area:['넓은 재단','가위 +3개 · 투척 각도 확대',21],
    speed:['겹쳐 베기','한곳에 집중 투척 · 회수 시 피해 3배',26]}],
- shear:['큰가위 베기','abilities',7,'가까운 적을 베고 밀어내기',{
+ shear:['큰가위 베기','abilities',7,'큰 가위를 닫아 앞쪽의 적을 베고 밀어내기',{
    area:['원형 재단','전방위 베기 · 밀쳐내는 거리 증가',22],
-   duration:['시침 가위','베기에 맞은 적 1.8초 속박',27]}],
+   duration:['마름질','큰 가위가 화면을 왕복하며 적을 최대 2회 베기',27]}],
  needle:['재봉틀 박음질','abilities',8,'적 사이를 누비며 연속 박음질',{
    pierce:['금실 자수','적 무리를 따라 쉬지 않고 지그재그로 박음질',23],
    crit:['심장 꿰기','강적을 가로질러 왕복 · 피해 2.6배',28]}],
@@ -248,7 +248,10 @@ function weaponDetails(id){
        timing='재타격 간격';measure='유리날 수';count=stormCount(g.upgrade.storm);unit='개';
      }else{measure='반경';unit='';count=radius*(path==='pull'?1.52:1)}
      break;
-   case 'shear':case 'mine':case 'flask':case 'snare':
+   case 'shear':
+     if(path==='duration')return [[damage,statValue(power)],['베기 폭',statValue(tailorRadius(radius)*2)],['왕복 간격',seconds(delay)]];
+     measure='반경';unit='';count=radius;break;
+   case 'mine':case 'flask':case 'snare':
      measure='반경';unit='';
      count=radius*(id==='snare'&&path==='pull'?1.65:1);break;
  }
@@ -650,6 +653,7 @@ function offerEvolution(page=0){
    const b=choice(name,'',text,skillIcon(id,passive),()=>{
      g.evolved[id]=passive;g.evolutionGains.shift();
      if(id==='needle')g.machine=null;
+     if(id==='shear')g.shear=null;
      if(id===g.primary)g.fire=0;else g.clocks[id]=0;
      drawSlots($('slots'));market?.cue(g,'level');sfx(id==='lens'&&passive==='power'?'sun':'evolve');
      if(g.evolutionBoxes){offerEvolution();return}

@@ -362,7 +362,7 @@ function beatBoss(){
    g.victory={time:g.t,end:g.t+VICTORY_SECONDS,collected:false};
    clearDistrict(g);
    g.immune=0;
-   g.doll=g.machine=null;
+   g.doll=g.machine=g.shear=g.tailor=null;
    if(g.sewing)g.sewing.swing=null;
    for(const list of [g.mobs,g.shots,g.specialShots,g.marks,g.guns,g.mines,g.flasks,
        g.comboCasts,g.fields,g.threads,g.rings,g.zones,g.arcs,g.stormBlades])list.length=0;

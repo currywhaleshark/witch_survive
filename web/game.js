@@ -992,6 +992,8 @@ function draw(){
    ctx.globalAlpha=strength;
    market.foreground(ctx,g,ally,market.reduceMotion);
    ctx.restore();
+   // Keep the moving blades above overlapping hit sparks but below enemy tells.
+   if(ally&&g.tailor)market.drawTailor(ctx,g.tailor,market.reduceMotion,ally*(dangerNear?.64:1));
    if(battleFX.damage)market.drawDamage(ctx,g,market.reduceMotion,ox,oy,W,dangerNear);
    market.drawWindups(ctx,g,market.reduceMotion);
  }else drawBasicEffects(g,ally);

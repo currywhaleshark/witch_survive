@@ -136,30 +136,126 @@ function scissors(c,b){
   glint(c,10,3,5,.9);c.restore();
 }
 
-// The two crescents follow opposite blades of the authored left/right clips.
-// Draw behind the combatants so the witch's hands and enemy tells stay clear.
-function melee(c,g,p,reduced){
+// The pivot sits behind the point that cuts the cloth. The two loops stay
+// apart when the cutting edges meet, like the handles of dressmaking shears.
+export function drawTailor(c,p,reduced,alpha){
+  const t=p.age/p.duration,turn=p.turn;
+  const open=reduced?.32:.03+.41*Math.sin(t*Math.PI*6)**2;
+  const ink='#421442',gold='#ffbe55';
+  c.save();c.translate(p.x,p.y-7);c.rotate(p.aim);
+  c.globalAlpha*=alpha*Math.min(1,t*18,(1-t)*18);
+  if(!reduced){
+    c.save();if(p.returning)c.rotate(Math.PI);
+    const trail=c.createLinearGradient(-148,0,0,0);
+    trail.addColorStop(0,'#ff389000');trail.addColorStop(.7,'#ff398cc9');trail.addColorStop(1,'#ffe9f9');
+    c.globalAlpha*=1-Math.sin(turn*Math.PI);
+    stroke(c,-148,0,0,0,trail,5);
+    c.setLineDash([6,5]);stroke(c,-127,0,0,0,'#fff4e4',1.5);c.setLineDash([]);
+    for(const s of [-1,1]){
+      stroke(c,-114,s*5,-15,s*14,trail,1.8);
+      glint(c,-80,s*8,4,.86);
+    }
+    c.restore();
+  }
+  c.rotate(Math.PI*(reduced?Number(p.returning):turn*turn*(3-2*turn)));
+  c.scale(p.scale,p.scale);c.translate(-19,0);
+  c.lineCap=c.lineJoin='round';
+  glow(c,9,0,62,'#ee247c',.48);
+  const steel=c.createLinearGradient(0,0,65,0);
+  for(const [at,color] of [[0,'#ab417e'],[.23,'#e88acc'],[.53,'#fff8ff'],[.7,'#bfb3ec'],[1,'#fffbf0']])
+    steel.addColorStop(at,color);
+  for(const side of [-1,1]){
+    c.save();c.scale(1,side);c.rotate(open);
+    c.beginPath();c.moveTo(-1,0);c.quadraticCurveTo(-16,0,-20,-6);
+    c.ellipse(-32,-11,13,8,.16,0,TAU);
+    for(const [w,color] of [[9,ink],[6,gold],[3.5,'#be277f'],[1.3,'#ffe2a8']]){
+      c.strokeStyle=color;c.lineWidth=w;c.stroke();
+    }
+    c.beginPath();c.moveTo(-10,-3);c.lineTo(10,-1);c.lineTo(65,0);
+    c.quadraticCurveTo(41,11,7,10);c.lineTo(-9,3);c.closePath();
+    c.lineWidth=2.7;c.strokeStyle=ink;c.stroke();c.fillStyle=steel;c.fill();
+    c.beginPath();c.moveTo(7,9);c.quadraticCurveTo(42,10,64,0);c.lineTo(13,5);
+    c.fillStyle='#9e376b';c.fill();
+    stroke(c,6,0,65,0,'#fffffa',2.1);stroke(c,11,8,49,4,'#ffa5ce',1.1);
+    if(!reduced)glint(c,64,0,open<.1?12:5,.94);
+    c.restore();
+  }
+  c.beginPath();c.arc(0,0,7,0,TAU);c.fillStyle=gold;c.fill();
+  c.lineWidth=2;c.strokeStyle=ink;c.stroke();
+  c.beginPath();c.arc(0,0,4,0,TAU);c.fillStyle='#b41d5c';c.fill();glint(c,-1,-1,4,1);
+  c.restore();
+}
+
+// Mirror a single blade and its arc about the aim line. Both tips touch at
+// the same instant the attack resolves, then the trails recede into the cut.
+function closingCut(c,g,p,reduced){
+  if(reduced&&!p.struck)return;
+  const age=g.t-p.start,r=p.reach,heavy=p.heavy;
+  const close=Math.min(1,age/p.contact),fade=Math.max(0,(age-p.contact)/(p.duration-p.contact));
+  const tip=reduced?0:p.half*(1-close**1.65);
+  const tail=p.half*(1-fade**1.4);
+  const tint=heavy?'#ff385e':'#ff4aa6',light=heavy?'#ffdb89':'#ffb9ec';
+  const width=heavy?22:15;
+  c.save();c.translate(0,-8);c.rotate(p.aim);
+  c.globalAlpha*=(reduced?.5:.96)*Math.min(1,.35+close*3,1.5*(1-fade));
+  const arc=c.createRadialGradient(0,0,r-width,0,0,r);
+  arc.addColorStop(0,tint+'00');arc.addColorStop(.84,tint+'a8');arc.addColorStop(1,light);
+  const steel=c.createLinearGradient(12,0,r,0);
+  steel.addColorStop(0,tint+'00');steel.addColorStop(.42,light);steel.addColorStop(.82,'#fff');steel.addColorStop(1,light);
+  for(const side of [-1,1]){
+    c.save();c.scale(1,side);
+    if(p===g.shear){
+      c.setLineDash([5,5]);c.lineWidth=1.5;c.strokeStyle=light;
+      c.beginPath();c.arc(0,0,r+7,tip,tail);c.stroke();c.setLineDash([]);
+    }
+    c.beginPath();c.arc(0,0,r,tip,tail);c.lineTo(0,0);c.fillStyle=arc;c.fill();
+    c.beginPath();c.arc(0,0,r,tip,tail);
+    c.lineWidth=heavy?10:7;c.strokeStyle=tint+'61';c.stroke();
+    c.lineWidth=2;c.strokeStyle='#fff6fd';c.stroke();
+    if(!reduced)for(let i=1;i<=4;i++){
+      const a=tip+(tail-tip)*i/5,d=r+4*Math.sin(i*5);
+      glint(c,d*Math.cos(a),d*Math.sin(a),6-i,.82);
+    }
+    c.rotate(tip);
+    c.beginPath();c.moveTo(10,0);c.lineTo(r,0);c.quadraticCurveTo(r*.62,width*1.16,10,2);
+    c.fillStyle=steel;c.fill();
+    stroke(c,12,0,r,0,'#fffbee',2);
+    if(!reduced&&!p.struck){
+      glow(c,r,0,23,tint,.86);glint(c,r,0,10,1);
+    }
+    c.restore();
+  }
+  if(p.struck&&!reduced){
+    const burst=(heavy?33:22)*(1-fade);
+    glow(c,r,0,burst*1.65,tint,.94);
+    for(const s of [-1,1])stroke(c,r-8,0,r+burst*.76,s*burst*.42,light,1.6);
+    glint(c,r,0,burst,1);
+  }
+  c.restore();
+}
+
+// The dual evolution still uses alternating left/right attack clips.
+function dualCut(c,g,p,reduced){
   const age=g.t-p.start,t=age/p.duration;
   const u=Math.min(1,Math.max(0,(age-p.contact)/p.duration+.22)*1.9);
   if(!u||reduced&&!p.struck)return;
-  const r=p.reach,half=p.dual?Math.PI/2:1.22;
+  const r=p.reach,half=Math.PI/2;
   const end=reduced?half:half*(1-2*(1-u)**2);
   const start=reduced?-half:-half+half*Math.max(0,t-.42)*2.5;
   const fade=Math.min(1,(1-t)*2.8);
-  c.save();c.translate(0,-8);c.rotate(p.aim+(p.dual?.44*p.side:0));c.scale(1,p.side);
+  c.save();c.translate(0,-8);c.rotate(p.aim+.44*p.side);c.scale(1,p.side);
   c.globalAlpha*=fade*(reduced?.58:.95);
-  for(let side=0;side<(p.dual?2:1);side++){
+  for(let side=0;side<2;side++){
     if(side)c.rotate(Math.PI);
-    fx(c,p.heavy?'slash':'crescent',r*.47*Math.cos(end),r*.47*Math.sin(end),
-      r*1.16,r*1.52,end,p.heavy?.96:.74);
-    const color=side?'#ffba62':p.heavy?'#ff497a':'#ff67bb';
+    fx(c,'crescent',r*.47*Math.cos(end),r*.47*Math.sin(end),r*1.16,r*1.52,end,.74);
+    const color=side?'#ffba62':'#ff67bb';
     const shine=side?'#fff2bb':'#ffe6fb';
-    const edge=r*(.94+.06*u),width=p.heavy?28:18;
+    const edge=r*(.94+.06*u),width=18;
     const fill=c.createRadialGradient(0,0,edge-width,0,0,edge);
     fill.addColorStop(0,color+'00');fill.addColorStop(.85,color+'af');fill.addColorStop(1,shine);
     c.beginPath();c.arc(0,0,edge,start,end);c.lineTo(0,0);c.fillStyle=fill;c.fill();
     c.beginPath();c.arc(0,0,edge,start,end);
-    c.strokeStyle=color+'66';c.lineWidth=p.heavy?11:7;c.stroke();
+    c.strokeStyle=color+'66';c.lineWidth=7;c.stroke();
     c.strokeStyle=shine;c.lineWidth=2.2;c.stroke();
     const x=edge*Math.cos(end),y=edge*Math.sin(end);
     if(!reduced){
@@ -179,11 +275,11 @@ function melee(c,g,p,reduced){
   }
   c.restore();
 }
-function cut(c,g){
-  const f=1-g.streak/.27,r=g.slashRadius;
+function circularCut(c,g){
+  const p=g.shear,f=(g.t-p.start)/p.duration,r=p.reach;
   const end=-1.88+3.76*Math.min(1,.42+f*1.95);
-  c.save();c.rotate(g.cut);
-  c.globalAlpha*=Math.min(1,g.streak*7);
+  c.save();c.rotate(p.aim);
+  c.globalAlpha*=Math.min(1,(1-f)*p.duration*7);
   fx(c,'cut',r*.35,0,r*1.38,r*1.62,f*.36,.78);
   fx(c,'crescent',r*.34,0,r*1.37,r*1.96,end*.2,.84);
   // An outer line of stitches follows the advancing blade.
@@ -350,12 +446,14 @@ export function magic(c,g,reduced){
   const t=g.t,rank=g.upgrade;
   lightning(c,g);
   c.save();c.translate(g.x,g.y);
-  if(g.sewing?.swing)melee(c,g,g.sewing.swing,reduced);
-  if(g.streak>0){
-    cut(c,g);
-    if(g.evolved.shear==='area'){
-      c.save();c.rotate(Math.PI);cut(c,g);c.restore();
-    }
+  const swing=g.sewing?.swing;
+  if(swing?.dual)dualCut(c,g,swing,reduced);
+  else if(swing)closingCut(c,g,swing,reduced);
+  if(g.shear?.circle){
+    circularCut(c,g);
+    c.save();c.rotate(Math.PI);circularCut(c,g);c.restore();
+  }else if(g.shear){
+    closingCut(c,g,g.shear,reduced);
   }
   if(rank.lens)for(let side=0;side<(g.evolved.lens==='area'?2:1);side++){
     c.save();c.rotate(g.sweep+side*Math.PI);
