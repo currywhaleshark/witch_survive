@@ -19,7 +19,7 @@ function starterTarget(g){
  const id=g.primary,path=g.evolved[id],r=starterReach(g);
  if(id==='rend'||id==='tea'&&path==='pull')return cluster(215*g.mods[id].area);
  const last=g.focusTarget;
- if(id==='focus'&&last?.hp>0&&distance(g,last)<r+last.r&&g.mobs.includes(last))return last;
+ if(id==='focus'&&canHit(last)&&distance(g,last)<r+last.r&&g.mobs.includes(last))return last;
  return nearest(g,r,true);
 }
 function focusDamage(g,m,damage){
@@ -34,7 +34,7 @@ function fireFocusBeam(g,p,target){
  p.r=distance(p,target);
  // Resolve the nearest intersection at release. The afterglow cannot hit again.
  for(const m of g.mobs){
-   if(m===target||m.hp<=0)continue;
+   if(m===target||!canHit(m))continue;
    const x=m.x-p.x,y=m.y-p.y,along=x*dx+y*dy;
    if(along<=0||along>=p.r||Math.abs(x*dy-y*dx)>m.r+2||distance(g,m)>reach+m.r)continue;
    first=m;p.r=along;
@@ -48,7 +48,7 @@ function fireFocusBeam(g,p,target){
  p.life=Math.min(.28,g.fire);
 }
 function cutWound(g,m,p){
- if(m.hp<=0)return;
+ if(!canHit(m))return;
  // A fresh cut extends bleeding without postponing its next damage tick.
  m.wound={next:m.wound?.next??g.t+.4,left:3,damage:p.damage*.42,source:p.source};
 }
@@ -56,7 +56,7 @@ function tickWound(g,m){
  const w=m.wound;
  if(g.t<w.next)return;
  hit(m,w.damage,g.hero,w.source);
- burst(m,'#f84e62',3);
+ if(!m.phased)burst(m,'#f84e62',3);
  w.next+=.4;
  if(!--w.left)m.wound=null;
 }
@@ -83,7 +83,7 @@ function fireStarter(g,target){
        until:g.t+(path?g.fire+.08:period)};
      p.life=Math.min(g.fire,(grind||saw) ? .19 : .32);
      p.half=grind?PI:saw ? .79 : 1.2;
-     for(const m of g.mobs)if(m.hp>0&&inStarterArc(g,m,p,p.half)){
+     for(const m of g.mobs)if(canHit(m)&&inStarterArc(g,m,p,p.half)){
        hit(m,damage,'gear',p.source);
        if(grind)m.exposedUntil=g.t+1.5;
        else if(saw)cutWound(g,m,p);
@@ -98,7 +98,7 @@ function fireStarter(g,target){
      p.life=prism ? .28 : g.fire+.02;
      p.rays=prism?[-.56,-.28,0,.28,.56]:[0];
      for(const m of g.mobs){
-       if(m.hp<=0||distance(g,m)>p.r+m.r)continue;
+       if(!canHit(m)||distance(g,m)>p.r+m.r)continue;
        const delta=angle(g,m)-p.a,d=distance(g,m);
        const connects=p.rays.some(a=>Math.cos(delta-a)>0&&Math.abs(Math.sin(delta-a))*d<=m.r+(prism?5:10));
        if(connects)hit(m,!prism&&m===target?focusDamage(g,m,damage):damage,'glass',p.source);
@@ -123,7 +123,7 @@ function fireStarter(g,target){
        const pressure=path==='power';
        p.life=.36;p.half=pressure ? .39 : 1.04;
        let steeped=false;
-       for(const m of g.mobs)if(m.hp>0&&inStarterArc(g,m,p,p.half)){
+       for(const m of g.mobs)if(canHit(m)&&inStarterArc(g,m,p,p.half)){
          if(m.seeds)steeped=true;
          hit(m,damage,'spore',p.source);
          if(pressure)displace(m,p.a,43);
@@ -144,11 +144,11 @@ function advanceStarters(g,dt){
      if(p.impact){p.a=angle(g,p.impact);p.r=distance(g,p.impact)}
    }else if(p.id==='rend'&&p.left&&p.age>=p.next){
      if(p.path==='haste'){
-       if(p.target.hp<=0)p.target=nearest(p,p.r*1.6)||p.target;
-       if(p.target.hp>0){p.x=p.target.x;p.y=p.target.y}
+       if(!canHit(p.target))p.target=nearest(p,p.r*1.6)||p.target;
+       if(canHit(p.target)){p.x=p.target.x;p.y=p.target.y}
      }
      p.a+=PI/2;p.last=p.next;p.next+=p.every;p.left--;
-     for(const m of g.mobs)if(m.hp>0&&distance(m,p)<=m.r+p.r){
+     for(const m of g.mobs)if(canHit(m)&&distance(m,p)<=m.r+p.r){
        hit(m,p.damage,'thread',p.source);
        if(p.path==='area')cutWound(g,m,p);
      }
@@ -157,12 +157,12 @@ function advanceStarters(g,dt){
      if(p.age<p.boom){
        for(const m of g.mobs){
          const d=distance(p,m);
-         if(m.hp>0&&d<p.r*1.5+m.r&&d>8)displace(m,angle(m,p),Math.min(d-8,dt*460));
+         if(canHit(m)&&d<p.r*1.5+m.r&&d>8)displace(m,angle(m,p),Math.min(d-8,dt*460));
        }
      }else{
        p.exploded=true;
        let steeped=false;
-       for(const m of g.mobs)if(m.hp>0&&distance(p,m)<p.r+m.r){
+       for(const m of g.mobs)if(canHit(m)&&distance(p,m)<p.r+m.r){
          if(m.seeds)steeped=true;
          hit(m,p.damage,'spore',p.source);
        }

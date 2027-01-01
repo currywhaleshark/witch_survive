@@ -324,8 +324,8 @@ function startBoss(spec){
  const g=game;
  prepareBossArt(g,spec);
  g.bossWarning=g.horde=null;
- g.elite=g.breach=g.vent=g.encirclement=g.districtEvent=null;g.bombs=[];g.cans=[];
- g.mobs=g.mobs.filter(m=>m.kind==='mob'&&!m.formation).slice(0,12);
+ g.elite=g.breach=g.vent=g.encirclement=g.districtEvent=null;g.bombs=[];g.cartBlasts=[];g.cans=[];
+ g.mobs=g.mobs.filter(m=>m.kind==='mob'&&!m.formation&&!m.anchored).slice(0,12);
  g.specialists=[];g.warps=[];
  for(const m of g.mobs)m.hasteUntil=0;
  const radius=Math.min(215,H*.25);
@@ -343,7 +343,7 @@ function beatBoss(){
  const g=game,b=g.boss;
  g.bossArt=null;
  $('bossPortrait').querySelector('canvas')?.remove();
- g.boss=null;g.deadline=null;g.cleared++;g.cans=[];g.bombs=[];applyStatus(g,'immune',Math.max(2,g.immune));
+ g.boss=null;g.deadline=null;g.cleared++;g.cans=[];g.bombs=[];g.cartBlasts=[];applyStatus(g,'immune',Math.max(2,g.immune));
  g.mobs=g.mobs.filter(m=>!m.summoned);
  g.bleedUntil=g.slowUntil=0;
  const box={x:b.x,y:b.y,type:'royal',final:g.cleared===bosses.length};
@@ -505,6 +505,7 @@ function preparePattern(m){
  case 'fuse':mines(1,0);break;
  case 'plaster':m.tint='#ffeec0';fan(3,.21);break;
  case 'roster':m.tint='#89c2ff';m.shotSpeed=178;fan(3,.31,m.cycle%2?.14:-.14);if(!m.spec)m.cycle++;break;
+ case 'scrap':m.tint='#ff9348';m.shotSpeed=176;fan(3,.34);break;
  case 'brass':m.tint='#ffcb46';fan(5,.29);break;
  case 'counter':m.tint='#ffe094';fan(6,.25);m.shotSpeed=176;break;
  case 'flood':m.tint='#56e5ff';fan(rage?16:12,TAU/(rage?16:12));break;
@@ -516,7 +517,7 @@ function preparePattern(m){
  case 'goldRing':m.tint='#ffbb41';fan(18,TAU/18);m.shotSpeed=178;break;
  }
 }
-const attackCue={lamps:'plaster',buoy:'flood',cinder:'vent',torch:'fire',dial:'gold',
+const attackCue={scrap:'counter',lamps:'plaster',buoy:'flood',cinder:'vent',torch:'fire',dial:'gold',
  can:'can',plaster:'plaster',roster:'plaster',brass:'counter',counter:'counter',
  flood:'flood',tide:'flood',fire:'fire',steam:'vent',gold:'gold',goldRing:'gold',vault:'slam'};
 function firePattern(m){

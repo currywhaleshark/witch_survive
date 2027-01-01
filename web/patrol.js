@@ -128,6 +128,11 @@ function drawPatrolBuffs(g,m){
    ctx.restore();
  }
 }
+function drawArmorSymbol(color){
+ ctx.fillStyle=color;
+ ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(4.5,-3.5);
+ ctx.quadraticCurveTo(5,3,0,5.5);ctx.quadraticCurveTo(-5,3,-4.5,-3.5);ctx.fill();
+}
 function drawPatrolSigns(g){
  ctx.save();ctx.lineJoin=ctx.lineCap='round';
  for(const m of g.specialists){
@@ -151,9 +156,7 @@ function drawPatrolSigns(g){
        segment(-4,y+3,0,y,color,2);segment(4,y+3,0,y,color,2);
      }
    }else if(m.kind==='buoy'){
-     ctx.fillStyle=color;
-     ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(4.5,-3.5);
-     ctx.quadraticCurveTo(5,3,0,5.5);ctx.quadraticCurveTo(-5,3,-4.5,-3.5);ctx.fill();
+     drawArmorSymbol(color);
    }else if(m.kind==='welder'){
      segment(-4,0,4,0,color,3);segment(0,-4,0,4,color,3);
    }else{

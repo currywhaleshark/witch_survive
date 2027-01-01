@@ -146,7 +146,7 @@ function weaponUpgradeText(id,n){
 }
 function strongest(range){
  let best=null;
- for(const m of game.mobs)if(m.hp>0&&distance(game,m)<=range&&(!best||m.max>best.max))best=m;
+ for(const m of game.mobs)if(canHit(m)&&distance(game,m)<=range&&(!best||m.max>best.max))best=m;
  return best;
 }
 // Both the projected model and the pellet fan start at this muzzle. Keep
@@ -207,7 +207,7 @@ function strikeCut(g,p){
  const limit=Math.cos(p.half);
  let connected=false;
  for(const m of g.mobs){
-   if(m.hp<=0||distance(g,m)>=p.reach+m.r)continue;
+   if(!canHit(m)||distance(g,m)>=p.reach+m.r)continue;
    const a=angle(g,m);
    if(!p.dual&&!p.circle&&Math.cos(a-p.aim)<limit)continue;
    hit(m,p.damage,'thread',p.source);
@@ -250,7 +250,7 @@ function startTailor(g,r,damage,source){
  const probe={x:g.x-78*Math.sin(aim),y:g.y+78*Math.cos(aim)};
  let x,y,best=Infinity;
  for(const m of g.mobs){
-   if(m.hp<=0)continue;
+   if(!canHit(m))continue;
    const d=distance(m,probe);
    if(d>=best)continue;
    const dx=m.x-g.x,dy=m.y-g.y;
@@ -288,7 +288,7 @@ function moveTailor(g,dt){
  const f=u-.055*Math.sin(TAU*u);
  const next={x:g.x+p.from.x+(p.to.x-p.from.x)*f,y:g.y+p.from.y+(p.to.y-p.from.y)*f};
  for(const m of g.mobs){
-   if(m.hp<=0||p.hits.has(m)||!onAttackLine(m,p,next,p.width))continue;
+   if(!canHit(m)||p.hits.has(m)||!onAttackLine(m,p,next,p.width))continue;
    p.hits.add(m);
    hit(m,p.damage,'thread',p.source);
  }
@@ -317,7 +317,7 @@ function witchFire(target){
  for(let i=0;i<n;i++){
    let a=g.aim+(i-Math.floor(n/2))*spacing;
    if(hero==='glass'&&!focus&&i){
-     const next=g.mobs.find(m=>m.hp>0&&m!==target&&distance(m,g)<220*mod.area&&Math.abs(Math.sin(angle(g,m)-a))<.3);
+     const next=g.mobs.find(m=>canHit(m)&&m!==target&&distance(m,g)<220*mod.area&&Math.abs(Math.sin(angle(g,m)-a))<.3);
      if(next)a=angle(g,next);
    }
    g.specialShots.push({type:hero,x:g.x,y:g.y,dx:Math.cos(a),dy:Math.sin(a),damage,time:0,hits:[],returning:false,source:weaponSource(hero)});
@@ -341,7 +341,7 @@ function moveSpecials(dt){
    const advance=dt*(b.returning?625:490);
    b.x+=b.dx*advance;b.y+=b.dy*advance;
    for(const m of g.mobs){
-     if(m.hp<=0||distance(m,b)>m.r+(scissors?11:5)||b.hits.includes(m))continue;
+     if(!canHit(m)||distance(m,b)>m.r+(scissors?11:5)||b.hits.includes(m))continue;
      b.hits.push(m);
      if(scissors){
        hit(m,b.damage*(b.returning&&e.boomerang==='speed'?3:1),'thread',b.source);
@@ -350,7 +350,7 @@ function moveSpecials(dt){
        if(!canPierce(b.hits.length-1-g.mods.glass.pierce-(e.glass==='pierce'?4:0))){b.dead=true;break}
        let close=null,range=(e.glass==='pierce'?245:150)*g.mods.glass.area;
        for(const other of g.mobs){
-         if(other.hp<=0||b.hits.includes(other))continue;
+         if(!canHit(other)||b.hits.includes(other))continue;
          const d=distance(other,b);if(d<range){close=other;range=d}
        }
        if(!close)b.dead=true;else{redirect(b,close);sfx('reflect')}
@@ -374,7 +374,8 @@ function moveSpecials(dt){
  });
 }
 function displace(m,a,step){
- if(m.wind||m.dash||m.kind==='boss'||stoppedByClock(game,m))return;
+ if(m.phased||m.anchored||m.wind>0||m.dash>0||m.kind==='boss'||stoppedByClock(game,m))return;
+ if(m.foe===localFoes.brute)step*=.25;
  m.x+=step*Math.cos(a);m.y+=step*Math.sin(a);market?.resolve(game.shops,m);
 }
 function zone(type,pos,r,damage,life,tick=0){
@@ -384,7 +385,7 @@ function groundMagic(dt){
  const g=game;
  for(const p of g.mines){
    p.life-=dt;
-   if(p.life>0&&!g.mobs.some(m=>m.hp>0&&distance(p,m)<m.r+30))continue;
+   if(p.life>0&&!g.mobs.some(m=>canHit(m)&&distance(p,m)<m.r+30))continue;
    p.life=0;
    for(const m of g.mobs){
      const d=distance(p,m);
@@ -400,7 +401,7 @@ function groundMagic(dt){
    p.life-=dt;p.tick-=dt;
    if(p.tick>0)continue;
    p.tick=.48;
-   for(const m of g.mobs)if(m.hp>0&&distance(p,m)<p.r+m.r){
+   for(const m of g.mobs)if(canHit(m)&&distance(p,m)<p.r+m.r){
      if(p.type==='root')m.boundUntil=Math.max(m.boundUntil||0,g.t+.68);
      hit(m,p.damage,p.source==='combo'?'glass':p.type==='fire'?'gear':'spore',p.source);
    }
@@ -423,7 +424,7 @@ function castCoil(n,damage,path){
    hit(to,damage*hitFactor('coil',path),'glass',source);
    if(sky){if(to.hp<=0)to=strongest(270*mod.area);continue}
    seen.add(to);from=to;to=null;let near=152*mod.area;
-   for(const m of g.mobs)if(m.hp>0&&!seen.has(m)){
+   for(const m of g.mobs)if(canHit(m)&&!seen.has(m)){
      const d=distance(from,m);if(d<near){to=m;near=d}
    }
  }
@@ -438,7 +439,7 @@ function moveFlasks(dt){
    p.age+=dt;
    if(!airborne||p.age<p.flight)continue;
    sfx('smash');
-   for(const m of g.mobs)if(m.hp>0&&distance(p,m)<p.r+m.r){
+   for(const m of g.mobs)if(canHit(m)&&distance(p,m)<p.r+m.r){
      for(let i=0;i<(p.path==='power'?3:1);i++)seed(m,0,p.source);
      hit(m,p.damage,'spore',p.source);
    }
@@ -477,7 +478,7 @@ function moveStormBlades(g,dt){
        b.path.push(from);
        b.x+=b.dx*step;b.y+=b.dy*step;
        for(const m of g.mobs){
-         if(m.hp>0&&!(m.bladeUntil>g.t)&&onAttackLine(m,from,b,b.r)){
+         if(canHit(m)&&!(m.bladeUntil>g.t)&&onAttackLine(m,from,b,b.r)){
            m.bladeUntil=g.t+cooldown;
            hit(m,b.damage,'glass',b.source);
          }
@@ -529,7 +530,7 @@ function castSkill(id,lv){
      }
      if(!g.stormRadius)sfx('scatter');
      g.stormRadius=r*(path==='pull'?1.52:1);
-     for(const m of g.mobs)if(distance(m,g)<g.stormRadius+m.r){
+     for(const m of g.mobs)if(canHit(m)&&distance(m,g)<g.stormRadius+m.r){
        if(path==='pull')m.slow=.65;
        hit(m,damage,'glass',source);
      }
@@ -540,7 +541,7 @@ function castSkill(id,lv){
      const hot=path==='power';
      for(const m of g.mobs){
        const ang=angle(g,m)-g.sweep,d=distance(g,m);
-       if(d<r&&(path==='area'||Math.cos(ang)>0)&&Math.abs(Math.sin(ang))*d<m.r+(hot?24:13)&&!(m.laser>g.t)){
+       if(canHit(m)&&d<r&&(path==='area'||Math.cos(ang)>0)&&Math.abs(Math.sin(ang))*d<m.r+(hot?24:13)&&!(m.laser>g.t)){
          hit(m,damage,'glass',source);m.laser=g.t+lensHitInterval(g);
        }
      }
@@ -595,7 +596,7 @@ function castSkill(id,lv){
      sfx('vine');
      ring(p,'#a6ef71',r);
      burst(p,'#a6ef71',15);
-     for(const m of g.mobs)if(m.hp>0&&distance(p,m)<(path==='pull'?1.65*r:r)+m.r){
+     for(const m of g.mobs)if(canHit(m)&&distance(p,m)<(path==='pull'?1.65*r:r)+m.r){
        if(path==='pull')displace(m,angle(m,p),distance(m,p)*.76);
        m.boundUntil=g.t+(1.5+.24*lv)*g.duration;
        seed(m,0,p.source);

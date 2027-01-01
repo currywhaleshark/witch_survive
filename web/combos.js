@@ -71,9 +71,9 @@ function beginCombo(g,target){
  sfx(skill.cue);
  const aim=angle(g,target);
  const point=(a,d)=>({x:c.x+Math.cos(a)*d,y:c.y+Math.sin(a)*d});
- const nearby=g.mobs.filter(m=>m.hp>0&&distance(m,c)<r+m.r);
+ const nearby=g.mobs.filter(m=>canHit(m)&&distance(m,c)<r+m.r);
  if(key==='kegs'){
-   const foes=g.mobs.filter(m=>m.hp>0&&distance(m,c)<125).sort((a,b)=>distance(a,c)-distance(b,c));
+   const foes=g.mobs.filter(m=>canHit(m)&&distance(m,c)<125).sort((a,b)=>distance(a,c)-distance(b,c));
    for(let i=0;i<count;i++){
      const p=point(aim+i*TAU/count,58);
      if(foes[i])Object.assign(p,{x:foes[i].x,y:foes[i].y,foe:foes[i]});
@@ -84,7 +84,7 @@ function beginCombo(g,target){
  }else if(key==='panes'||key==='seam'){
    for(let i=0;i<count;i++)c.points.push(point(aim,(i-(count-1)/2)*58));
    if(key==='seam')for(const m of g.mobs){
-     if(m.hp>0&&onAttackLine(m,c.points[0],c.points[3],30)){comboBind(m,1.8);hit(m,c.power*.3,'thread','combo')}
+     if(canHit(m)&&onAttackLine(m,c.points[0],c.points[3],30)){comboBind(m,1.8);hit(m,c.power*.3,'thread','combo')}
    }
  }else if(key==='lens'){
    for(const m of nearby){comboBind(m,2);hit(m,c.power*.3,'spore','combo')}
@@ -100,7 +100,7 @@ function comboImpact(c,i){
  if(key==='lens')zone('fire',{x:p.x,y:p.y,source:'combo'},r,c.power*.2,3,.48);
  if(!market?.reduceMotion)burst(key==='mirrors'?to:p,key==='panes'?'#aff7ff':'#ffda91',12);
  for(const m of game.mobs){
-   if(m.hp<=0)continue;
+   if(!canHit(m))continue;
    if(key==='mirrors'?!onAttackLine(m,from,to,r):distance(m,p)>=r+m.r)continue;
    switch(key){
    case 'lens':hit(m,c.power,'glass','combo');c.wounds.add(m);break;
@@ -132,16 +132,16 @@ function advanceCombo(g,c){
  const t=g.t-c.start,{key,count,delay,step,r}=c.skill;
  if(key==='kegs')for(let i=c.beat;i<count;i++){
    const p=c.points[i];
-   if(p.foe?.hp>0){p.x=p.foe.x;p.y=p.foe.y}
+   if(canHit(p.foe)){p.x=p.foe.x;p.y=p.foe.y}
  }
  while(c.beat<count&&t>=delay+c.beat*step)comboImpact(c,c.beat++);
  if(key==='dust'&&t>=delay&&t<delay+4){
-   for(const m of g.mobs)if(distance(m,c)<r+m.r)comboSlow(m,.15);
+   for(const m of g.mobs)if(canHit(m)&&distance(m,c)<r+m.r)comboSlow(m,.15);
  }
  // Burns and bleeds follow struck enemies and do not overwrite poison.
  while(c.ticks<3&&t>=c.last+c.ticks+1){
    c.ticks++;
-   for(const m of c.wounds)if(m.hp>0&&g.mobs.includes(m)){
+   for(const m of c.wounds)if(canHit(m)&&g.mobs.includes(m)){
      const burn=key==='lens';
      hit(m,c.power*(burn?.3:.1),burn?'spore':'thread','combo');
      if(!market?.reduceMotion)burst(m,burn?'#ffb849':'#ff7386',4);

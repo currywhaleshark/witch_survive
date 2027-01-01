@@ -9,7 +9,7 @@ const districtSeal=['summon','summon','surf','crater','time'];
 
 export function nearThreat(g){
   const near=p=>Math.abs(p.x-g.x)<190&&Math.abs(p.y-g.y)<220;
-  return !!(g.breach||g.boss?.follow||g.boss?.strikes?.length||g.vent&&near(g.vent)||g.bombs.some(near)||g.cans.some(near)||
+  return !!(g.breach||g.boss?.follow||g.boss?.strikes?.length||g.vent&&near(g.vent)||g.bombs.some(near)||g.cartBlasts.some(near)||g.cans.some(near)||
     g.mobs.some(m=>m.wind>0||m.dash>0));
 }
 

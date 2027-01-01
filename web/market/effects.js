@@ -64,7 +64,7 @@ function placeDamage(p,g,count,ox,oy,width,rise,avoid){
 export function drawDamage(c,g,reduced,ox,oy,width,dangerNear){
   const list=g.damageNumbers;
   if(!list?.length)return;
-  const avoid=dangerNear?g.bombs.slice():null;
+  const avoid=dangerNear?g.bombs.concat(g.cartBlasts):null;
   if(avoid){
     if(g.breach)avoid.push(g.breach);
     if(g.vent)avoid.push(g.vent);

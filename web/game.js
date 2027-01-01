@@ -554,7 +554,7 @@ window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 function nearest(origin,range,edge=false){
  let target=null;
  for(const m of game.mobs){
-   if(m.hp<=0)continue;
+   if(!canHit(m))continue;
    const d=distance(m,origin)-(edge?m.r:0);
    if(d<range){target=m;range=d}
  }
@@ -588,9 +588,9 @@ function weaponSource(id){
  return path?id+':'+path:id;
 }
 function hit(m,power,style=game.hero,source=weaponSource(game.primary),impact=true){
- if(m.hp<=0)return;
+ if(!canHit(m))return;
  const chance=criticalChance(),critical=chance>0&&rand()<chance;
- const damage=attackDamage(power)*(critical?2:1)*(m.exposedUntil>game.t?1.2:1)*(armoredByBuoy(game,m)?.65:1);
+ const damage=attackDamage(power)*(critical?2:1)*(m.exposedUntil>game.t?1.2:1)*(armoredByBuoy(game,m)?.65:1)*(mimicArmored(m)?.1:1);
  const totals=game.damageBySkill;
  totals.set(source,(totals.get(source)||0)+Math.min(m.hp,damage));
  m.hp-=damage;m.flash=.075;
@@ -603,6 +603,7 @@ function hit(m,power,style=game.hero,source=weaponSource(game.primary),impact=tr
 }
 function defeatEnemy(m){
  if(skillLab){game.kills++;burst(m,'#ffc26c',7);return}
+ if(m.foe===localFoes.cart)game.cartBlasts.push({x:m.x,y:m.y,at:game.t+CART_BLAST.delay});
  game.kills++;loot(m);burst(m,'#ffc26c',7);
  game.stars.push({x:m.x,y:m.y,value:m.big?3:m.kind==='mob'?1:2,age:0});
 }
@@ -646,7 +647,7 @@ function explode(p,r,damage,cue='boom'){
 function runDoll(g,dt){
  const p=g.doll;
  p.age+=dt;
- if(p.target?.hp<=0||!g.mobs.includes(p.target))p.target=nearest(p,260);
+ if(!canHit(p.target)||!g.mobs.includes(p.target))p.target=nearest(p,260);
  if(p.target&&p.age>.14){
    p.aim=angle(p,p.target);
    if(market)p.aim=market.chase(g.shops,p,p.target,p.aim);
@@ -677,14 +678,14 @@ function machinery(dt){
    const bonus=fortGrowth(gun);
    if(gun.fort){
      const r=fortRadius(gun);
-     for(const o of g.mobs)if(distance(o,gun)<r)o.slow=.6;
+     for(const o of g.mobs)if(canHit(o)&&distance(o,gun)<r)o.slow=.6;
    }
    if(distance(gun,g)<260)sfx('turret');
    spray(gun,gun.aim,gun.count+bonus,.18,{turret:true,source:gun.source,damage:gun.damage,life:.59*mod.area,pierce:mod.pierce});
  }
  g.guns=g.guns.filter(o=>o.life>0);
  for(const p of g.marks){
-   if(p.track?.hp>0){p.x=p.track.x;p.y=p.track.y}
+   if(canHit(p.track)){p.x=p.track.x;p.y=p.track.y}
    p.life-=dt;if(p.life>0)continue;
    explode(p,p.r,p.damage);
  }
@@ -695,7 +696,7 @@ function moveShots(dt){
  for(const b of g.shots){
    b.x+=b.dx*480*dt;b.y+=b.dy*480*dt;b.life-=dt;
    for(const m of g.mobs){
-     if(m.hp<=0||Math.abs(b.x-m.x)>m.r+4||distance(b,m)>m.r+4||b.hits.includes(m))continue;
+     if(!canHit(m)||Math.abs(b.x-m.x)>m.r+4||distance(b,m)>m.r+4||b.hits.includes(m))continue;
      if(b.needle)m.stitches=Math.min(8,m.stitches+1);
      hit(m,b.needle||b.damage||2,b.needle?'thread':'gear',b.source);
      if(b.shatter&&!b.hits.length)spray(m,Math.atan2(b.dy,b.dx),4,PI,{damage:b.damage*.7,fragment:true,lift:b.lift,source:b.source});
@@ -752,15 +753,15 @@ function combatStep(g,dt){
    const m=g.mobs[i];
    if(m.hp<=0)continue;
    enemyStep(m,dt);
-   if(m.dash>0||m.wind>0||m.hp<=0||m.formation||stoppedByClock(g,m))continue;
+   if(m.dash>0||m.wind>0||!canHit(m)||m.formation||stoppedByClock(g,m))continue;
    for(let j=0;j<i;j++){
      const o=g.mobs[j],x=m.x-o.x,y=m.y-o.y,r=(m.r+o.r)*.78;
      if(Math.abs(x)>r||Math.abs(y)>r||o.dash>0||o.wind>0)continue;
      const len=hypot(x,y)||.01;
-     if(len<r&&o.hp>0&&!stoppedByClock(g,o)){
+     if(len<r&&canHit(o)&&!stoppedByClock(g,o)){
        const push=(r-len)*.23/len;
-       if(m.kind!=='boss'){m.x+=x*push;m.y+=y*push}
-       if(o.kind!=='boss'&&!o.formation){o.x-=x*push;o.y-=y*push}
+       if(m.kind!=='boss'&&!m.anchored){m.x+=x*push;m.y+=y*push}
+       if(o.kind!=='boss'&&!o.anchored&&!o.formation){o.x-=x*push;o.y-=y*push}
      }
    }
  }

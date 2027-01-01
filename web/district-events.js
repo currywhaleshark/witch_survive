@@ -97,7 +97,7 @@ function runTrain(g,p){
  const event=g.districtEvent;
  if(!event.hit&&onTrack(g)){event.hit=true;hurt(16,p)}
  for(const m of g.mobs){
-   if(m.hp<=0||m.kind==='boss'||m.kind==='elite'||!onTrack(m))continue;
+   if(!canHit(m)||m.kind==='boss'||m.kind==='elite'||!onTrack(m))continue;
    m.hp=0;defeatEnemy(m);
  }
 }
@@ -117,7 +117,7 @@ function pullToTide(g,p,dt,release){
    pull(g,42);
    market?.resolve(g.shops,g,market.PLAYER_R);
    for(const m of g.mobs){
-     if(m.kind==='elite'||m.kind==='boss'||m.formation||m.wind>0||m.dash>0)continue;
+     if(m.anchored||m.phased||m.kind==='elite'||m.kind==='boss'||m.formation||m.wind>0||m.dash>0)continue;
      pull(m,112);
    }
  }

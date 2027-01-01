@@ -8,7 +8,7 @@ function embroideryPeriod(){
  return skillInterval('needle',.075)*size/(size+game.mods.needle.count);
 }
 function inSewingRange(g,s,m){
- return m.hp>0&&Math.abs(m.x-g.x)<W/2-6&&m.y>g.y-H*HERO_Y+28&&
+ return canHit(m)&&Math.abs(m.x-g.x)<W/2-6&&m.y>g.y-H*HERO_Y+28&&
    m.y<g.y+H*(1-HERO_Y)-8&&distance(g,m)<=s.reach;
 }
 function embroideryGroup(mobs,head){
@@ -86,7 +86,7 @@ function stitchImpact(g,s){
  // The locked enemy gets the first hit even in a pile of smaller enemies.
  if(distance(s.target,s)<=s.target.r+s.radius)punch(s.target);
  for(const m of g.mobs){
-   if(m===s.target||m.hp<=0||distance(m,s)>m.r+s.radius)continue;
+   if(m===s.target||!canHit(m)||distance(m,s)>m.r+s.radius)continue;
    if(left<=0&&!canPierce(1-left))break;
    punch(m);
  }
@@ -182,7 +182,7 @@ function drawMachine(g,opacity){
      ctx.strokeStyle=ink;ctx.lineWidth=3.8;ctx.stroke();
      ctx.strokeStyle=tint;ctx.lineWidth=2;ctx.stroke();
    }
-   if(heart&&s.target?.hp>0){
+   if(heart&&canHit(s.target)){
      ctx.save();ctx.translate(s.target.x-s.target.r-7,s.target.y-s.target.r-6);
      ctx.beginPath();ctx.moveTo(0,7);
      ctx.bezierCurveTo(-17,-3,-5,-11,0,-5);

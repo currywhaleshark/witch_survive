@@ -40,6 +40,10 @@ const SPECIALS={
 // Local creatures replace ordinary bodies. Specialists occupy patrol slots.
 // Both use the existing contact, telegraph, projectile and drop rules.
 const localFoes={
+ brute:{name:'철문 아귀',sheet:'brute.webp',size:112,lift:15,stats:[17,22,29]},
+ rag:{name:'넝마귀',sheet:'rag.webp',size:49,lift:7,stats:[1,10,54]},
+ wraith:{name:'수로 망령',sheet:'wraith.webp',size:78,lift:21,stats:[7,14,58]},
+ mimic:{name:'컨테이너 미믹',sheet:'mimic.webp',size:79,lift:11,stats:[15,21,0]},
  cart:{name:'폭주 손수레',sheet:'cart.webp',size:85,lift:7,attack:'rush',reach:134,pace:1.04},
  caller:{name:'보안등 부름귀',sheet:'caller.webp',size:74,lift:21,attack:'lamps',stats:[7,15,53]},
  gull:{name:'철조망 갈매기',sheet:'gull.webp',size:92,lift:18,attack:'rush',reach:165,pace:1.22},
@@ -186,7 +190,7 @@ function initialEncounter(){
    districtEvent:null,lastPattern:null,districtTurns:0,specialists:[],warps:[],
   comboSkill:null,comboNext:0,comboPeriod:0,comboCasts:[],
   velocity:0,turn:0,houndIndex:0,ringIndex:0,eliteIndex:0,elite:null,encirclement:null,
-  hordeIndex:0,horde:null,
+  hordeIndex:0,horde:null,cartBlasts:[],
   special:Object.fromEntries(Object.entries(SPECIALS).map(([kind,s])=>[kind,s.start])),
   shares:{},localCount:0,patrolSeen:false,nextMagnet:23,nextHeart:42+rand()*15,banner:0,toast:0,restUntil:0,shellReady:0};
 }
@@ -208,26 +212,30 @@ function chooseVariant(kind){
 }
 function spawn(a,r,kind='mob',role=''){
  const g=game,stage=Math.min(g.stage,4);
- const big=role==='breach'||(!role&&kind==='mob'&&g.t>30&&rand()<.09);
- const fast=!role&&kind==='mob'&&!big&&g.t>18&&rand()<.18;
- const variant=fast?null:chooseVariant(kind);
+ const big=role==='brute'||role==='breach'||(!role&&kind==='mob'&&g.t>30&&rand()<.09);
+ const fast=role==='rag'||(!role&&kind==='mob'&&!big&&g.t>18&&rand()<.18);
+ const assigned=localFoes[role];
+ const variant=fast||assigned?null:chooseVariant(kind);
  const regional=kind==='mob'&&g.district.local&&!role&&!variant&&!big&&!fast&&!g.boss&&g.localCount++%5<2;
- const foe=localFoes[regional?g.district.local:kind];
+ const foe=assigned||localFoes[regional?g.district.local:kind];
  const [hp,radius,speed]=foe?.stats||{
    hound:[12+stage*3,16,90+stage*5],
    mob:[big?7+stage*2:fast?2:1+Math.floor((stage+1)*.8),big?23:fast?11:15,(big?26:fast?76:37)+stage*6+rand()*10],
    chalk:[5+stage,14,64],vendor:[11+stage,17,48],fuse:[14+stage,18,48],boss:[850,BOSS_RADIUS,81],elite:[1,25,85],
    ring:[4+stage*2,17,42],breach:[9+stage,24,52]
- }[role||kind];
- const health=enemyHealth(foe?.stats?hp+stage:hp,variant,g.t,big)*g.district.hp;
+ }[assigned?kind:role||kind];
+ const base=role==='rag'?hp+Math.floor(stage/2):foe?.stats?hp+stage:hp;
+ const health=enemyHealth(base,variant,g.t,big)*g.district.hp;
  const m={kind,variant,foe,x:g.x+Math.cos(a)*r,y:g.y+Math.sin(a)*r,hp:health,max:health,r:radius,speed:speed*(foe?.pace||1),phase:rand()*8,flash:0,big,fast,
     cool:.5+rand()*.65,wind:0,dash:0,recover:0,slow:0,poison:0,seeds:0,stitches:0,cycle:0};
+ if(foe===localFoes.wraith)m.shiftIn=2.4+rand()*.8;
+ if(foe===localFoes.mimic){m.anchored=true;m.lid=0;m.lock=angle(m,g);m.cool=0}
  market?.resolve(g.shops,m);
  if(patrolSkills[kind])g.specialists.push(m);
  g.mobs.push(m);return m;
 }
-function edgeSpawn(kind,a=rand()*TAU){
- return spawn(a,Math.min((W*.5+36)/Math.abs(Math.cos(a)),(H*.54+36)/Math.abs(Math.sin(a))),kind);
+function edgeSpawn(kind,a=rand()*TAU,role=''){
+ return spawn(a,Math.min((W*.5+36)/Math.abs(Math.cos(a)),(H*.54+36)/Math.abs(Math.sin(a))),kind,role);
 }
 function intercept(side){
  const g=game,wind=.8,run=150,lead=wind+run/HOUND_SPEED;
@@ -306,7 +314,7 @@ function hordeWave(g,elapsed){
    const column=Math.floor(i/rows),height=Math.min(rows,count-column*rows);
    const dx=wave.side*(W/2+65+column*33+rand()*9);
    const dy=(i%rows-(height-1)/2)*42+(column%2?10:-10)+rand()*10-5;
-   const m=spawn(Math.atan2(dy,dx),hypot(dx,dy));
+   const m=spawn(Math.atan2(dy,dx),hypot(dx,dy),'mob',i%3===2?'':'rag');
    m.speed+=42;
  }
  if(count>0)sfx('wave');
@@ -346,7 +354,10 @@ function prepareEncounterArt(g){
    g.foeImages[sheet]=battleImage(sheet);
  }
  const patrol=squad.map(id=>localFoes[id]).filter(Boolean).map(({sheet})=>({sheet,at:g.reinforce}));
- g.upcomingArt=patrol.concat(variantArt).sort((a,b)=>a.at-b.at);
+ g.reinforcements=g.district.reinforcements.map(id=>({id,next:reinforcementTimes[id].at}));
+ const extras=g.reinforcements.map(({id,next})=>({sheet:localFoes[id].sheet,at:next}));
+ extras.push({sheet:localFoes.rag.sheet,at:HORDE_WAVES[0].at});
+ g.upcomingArt=patrol.concat(variantArt,extras).sort((a,b)=>a.at-b.at);
 }
 function warmEncounterArt(g){
  while(g.upcomingArt.length&&g.t+ART_LEAD>=g.upcomingArt[0].at){
@@ -414,7 +425,7 @@ function waves(dt){
    else if(g.t<g.restUntil)g.spawn=1;
    else g.spawn+=1/(streetRate(g.t,stage)*g.district.rate);
    // Leave slots for the announced pack.
-   if(!g.encirclement&&g.mobs.length<streetLimit(g)-(g.horde?.count||0))edgeSpawn('mob');
+   if(!g.encirclement&&g.mobs.length<streetLimit(g)-(g.horde?.count||0))spawnStreetMob(g);
  }
 }
 function applyStatus(g,key,duration){
@@ -440,9 +451,7 @@ function hurt(amount,source=game){
  g.hurtAt=g.t;market?.cue(g,'hurt',source);sfx('hurt');
  if(g.hp>0&&previous>g.maxHP*LOW_HEALTH_RATIO&&g.hp<=g.maxHP*LOW_HEALTH_RATIO)soundtrack.partner('hp');
  for(const o of g.mobs){
-   if(o.kind==='boss'||o.wind>0||o.dash>0||o.formation||distance(g,o)>64||stoppedByClock(g,o))continue;
-   const a=angle(g,o);o.x+=Math.cos(a)*36;o.y+=Math.sin(a)*36;
-   market?.resolve(g.shops,o);
+   if(!o.formation&&distance(g,o)<=64)displace(o,angle(g,o),36);
  }
  return true;
 }
@@ -450,10 +459,12 @@ function enemyStep(m,dt){
  const g=game,k=m.kind,boss=k==='boss',elite=k==='elite',d=distance(g,m),a=angle(m,g);
  m.flash-=dt;m.slow-=dt;
  if(d>Math.max(H*.9,580)&&!boss&&!elite){m.hp=0;return}
+ if(m.foe===localFoes.wraith&&!stoppedByClock(g,m))stepWraith(m,dt);
  if(m.wound){tickWound(g,m);if(m.hp<=0)return}
  if(m.poison>0){m.poison-=dt;m.dot-=dt;if(m.dot<=0){m.dot=.6;hit(m,1,g.hero,m.poisonSource);if(m.hp<=0)return}}
  if(stoppedByClock(g,m))return;
  m.recover-=dt;
+ if(m.foe===localFoes.mimic)return stepMimic(g,m,dt,d,a);
  if((k==='caller'||k==='welder')&&d<240&&m.wind<=0&&m.recover<=0)tryPatrolSupport(g,m);
  let speed=m.speed*(m.slow>0?.48:m.comboSlowUntil>g.t?.7:1)*(m.hasteUntil>g.t?1.3:1),dir=a;
  const rushSpeed=boss?410:k==='hound'?HOUND_SPEED:360;
@@ -530,7 +541,7 @@ function enemyStep(m,dt){
  }
  m.x+=Math.cos(dir)*step;m.y+=Math.sin(dir)*step;
  if(market)market.resolve(g.shops,m);
- if(distance(g,m)<m.r+8&&g.immune<=0&&!stoppedByClock(g,m)){
+ if(!m.phased&&!(m.touchDelay>0)&&distance(g,m)<m.r+8&&g.immune<=0&&!stoppedByClock(g,m)){
    const damage=enemyAttack(m);
    let amount=m.dash>0?damage.rush:m.big?ENEMY_DAMAGE.heavy:damage.contact;
    if(g.primary==='cutter'&&!g.evolved.cutter&&k==='mob'&&!charging)amount*=.65;
@@ -543,6 +554,7 @@ function enemyStep(m,dt){
 }
 function hazards(dt){
  const g=game;
+ if(g.cartBlasts.length)stepCartBlasts(g);
  if(g.warps.length||g.districtEvent?.kind==='dial')stepTimeWarps(g);
  if(g.boss?.hp>0&&g.boss.strikes?.length)resolveBossStrikes(g,g.boss);
  if(g.boss?.hp>0&&g.boss.follow)advanceBossFollowup(g,g.boss);
@@ -618,9 +630,9 @@ function cluster(range){
  if(g.boss?.hp>0&&distance(g,g.boss)<range)return g.boss;
  let best=0,mark;
  for(const m of g.mobs){
-   if(m.hp<=0||distance(g,m)>range)continue;
+   if(!canHit(m)||distance(g,m)>range)continue;
    let count=0;
-   for(const other of g.mobs)if((m.x-other.x)**2+(m.y-other.y)**2<65*65)count++;
+   for(const other of g.mobs)if(canHit(other)&&(m.x-other.x)**2+(m.y-other.y)**2<65*65)count++;
    if(count>best){best=count;mark=m}
  }
  return mark;
@@ -629,7 +641,7 @@ function ring(m,color,r){
  game.rings.push({x:m.x,y:m.y,color,r,life:.33});
 }
 function seed(m,depth,source){
- if(m.hp<=0)return;
+ if(!canHit(m))return;
  m.poisonSource=source;
  m.seeds=Math.min(3,m.seeds+1);m.poison=3*game.duration;m.dot=.4;
  if(depth>=3||m.seeds<3||!game.upgrade.spore&&!game.upgrade.flask&&!game.team.some(p=>p.id==='spore'&&p.link))return;
@@ -637,7 +649,7 @@ function seed(m,depth,source){
  const burstSource=source==='ally:spore'?'link:spore':source;
  m.seeds=0;ring(m,'#aceb72',radius);sfx('seedBurst');
  for(const other of game.mobs){
-   if(other.hp>0&&distance(m,other)<radius+other.r){
+   if(canHit(other)&&distance(m,other)<radius+other.r){
      hit(other,game.primary==='spore'?5+Math.floor(game.upgrade.spore/3):6,'spore',burstSource);
      if(other!==m)seed(other,depth+1,burstSource);
    }
@@ -675,7 +687,7 @@ function support(dt){
    p.pull-=dt;
    if(p.pull<=0){
      let count=0;
-     for(const m of g.mobs)if(m.stitches>0){
+     for(const m of g.mobs)if(canHit(m)&&m.stitches>0){
        g.threads.push({x:m.x,y:m.y,life:.24});hit(m,m.stitches*3,g.hero,'link:thread');m.stitches=0;count++;
      }
      if(count){sfx('stitch');healPlayer(Math.min(2,count))}
@@ -685,7 +697,7 @@ function support(dt){
    f.life-=dt;f.tick-=dt;const glass=f.type==='glass';
    if(f.tick<=0){
      f.tick=glass?.55:.8;
-     for(const m of g.mobs)if(distance(m,f)<f.r+m.r){
+     for(const m of g.mobs)if(canHit(m)&&distance(m,f)<f.r+m.r){
        if(glass){m.slow=.65;hit(m,f.owner.lv,g.hero,'ally:glass')}
        else{seed(m,0,'ally:spore');hit(m,f.owner.lv*.7,g.hero,'ally:spore')}
      }
@@ -734,6 +746,7 @@ function terrainFX(g){
  for(const p of g.threads)segment(p.x,p.y,g.x,g.y,'#ff9dc7',2);
 }
 function danger(g){
+ if(g.cartBlasts.length)drawCartBlasts(g);
  if(market)market.drawThreats(ctx,g,ENEMY_MINE,STEAM,market.reduceMotion);
  else{
    if(g.vent)circle(g.vent.x,g.vent.y,STEAM.radius,'#ee441c65','#ff6638',2);
@@ -753,20 +766,27 @@ function drawEnemy(m,g){
  if(boss&&m!==g.boss)return; // The defeated boss can remain in the list until the next tick.
  const v=m.variant;
  const size=m.foe?.size||(regular?m.r*2.8:boss?m.spec.size:elite?115:m.kind==='hound'?84:m.kind==='chalk'?76:m.kind==='fuse'?88:77)*(v?.scale||1);
- shadow(m,m.r);
- if(g.specialists.length||m.hasteUntil>g.t)drawPatrolBuffs(g,m);
+ if(m.phased){
+   circle(m.x,m.y+3,m.r+2,null,'#71eeffad',1.5);
+   circle(m.x,m.y+3,(m.r+2)*(1-m.shiftIn/WRAITH.phase),null,'#b0ffff',1);
+ }else shadow(m,m.r);
+ if(m.foe===localFoes.mimic)circle(m.x,m.y+4,m.r,null,mimicArmored(m)?'#9ad8ff':'#ff8259',2);
+ if(!m.phased&&(g.specialists.length||m.hasteUntil>g.t))drawPatrolBuffs(g,m);
  if(boss&&g.t-m.arrived<BOSS_ENTRANCE)market?.bossEntrance(ctx,m,(g.t-m.arrived)/BOSS_ENTRANCE,market.reduceMotion);
  if(elite)market?.eliteSeal(ctx,m,market.reduceMotion?0:g.t);
  if(m.formation)circle(m.x,m.y,m.r+2,'#ffad4f25','#ffad4f',1.5);
  if(m.kind==='hound')circle(m.x,m.y,19,'#ff488428','#ff76ac',2);
  if(m.big||m.fast||boss)circle(m.x,m.y+4,m.r,null,boss?'#ff645c':m.big?'#ffa65b':'#ed858a99',boss?3:1.4);
- if(m.flash>0)ctx.globalAlpha=.57;
+ if(m.phased)ctx.globalAlpha=.33;
+ else if(m.shiftIn<.3)ctx.globalAlpha=.52+1.6*m.shiftIn;
+ else if(m.flash>0)ctx.globalAlpha=.57;
  const posed=!regular||m.foe;
  const sweep=m.follow?.type==='sweep'?m.follow:null;
  const frozen=clockAt(g,m);
  const frameTime=frozen?frozen.trigger:g.t;
- const frame=sweep?(sweep.active?9:8):posed&&m.wind>0?8:posed&&(m.dash>0||m.recover>0)?9:Math.floor(m.phase+frameTime*(m.fast?16:10))%8;
- const facing=sweep?sweep.angle:m.wind>0||m.dash>0?m.lock:angle(m,m.formation||frozen||g);
+ const frame=m.foe===localFoes.mimic&&m.wind<=0&&m.recover<=0?Math.round(m.lid*7):
+   sweep?(sweep.active?9:8):posed&&m.wind>0?8:posed&&(m.dash>0||m.recover>0)?9:Math.floor(m.phase+frameTime*(m.fast?16:10))%8;
+ const facing=sweep?sweep.angle:m.wind>0||m.dash>0||m.anchored?m.lock:angle(m,m.formation||frozen||g);
  const lift=m.foe===localFoes.gull&&m.dash>0?5:m.foe?m.foe.lift:regular?4:m.kind==='hound'?8:size*.23;
  const art=elite?m.spec.art:v||m.foe;
  const sheet=boss?g.bossArt.image:art?g.foeImages[art.sheet]:img[m.kind];
@@ -774,15 +794,19 @@ function drawEnemy(m,g){
  if(sheet?.complete&&sheet.naturalHeight)sprite(sheet,frame,m,size,facing,-lift);
  else sprite(img[m.kind]||img.vendor,frame%8,m,size,facing,-lift);
  ctx.globalAlpha=1;
- const y=m.y-(regular?34:size*.56);
+ const y=m.y-(m.foe===localFoes.mimic||m.foe===localFoes.brute?48:regular?34:size*.56);
  if(frozen){
    circle(m.x,y-7,7,'#28204e','#f6de9a');
    ctx.fillStyle='#ffedaf';ctx.fillRect(m.x-3,y-10,2,6);ctx.fillRect(m.x+1,y-10,2,6);
  }
+ if(!frozen&&mimicArmored(m)){
+   ctx.save();ctx.translate(m.x,y-8);
+   circle(0,0,9,'#141427','#9ad8ff',1.6);drawArmorSymbol('#9ad8ff');ctx.restore();
+ }
  if(elite)market?.eliteBadge(ctx,m);
- if(m.big||v&&m.hp<m.max){
+ if(m.big||(v||m.anchored)&&m.hp<m.max){
    ctx.fillStyle='#101622';ctx.fillRect(m.x-15,y,30,3);
-   ctx.fillStyle=v?.color||'#ff985b';ctx.fillRect(m.x-15,y,30*m.hp/m.max,3);
+   ctx.fillStyle=mimicArmored(m)?'#9ad8ff':v?.color||'#ff985b';ctx.fillRect(m.x-15,y,30*m.hp/m.max,3);
  }
  if(m.boundUntil>g.t)circle(m.x,m.y+3,m.r+2,null,'#8af08f',2);
  if(m.seeds)for(let j=0;j<m.seeds;j++)circle(m.x-5+5*j,y-4,2.5,'#a6fe76');

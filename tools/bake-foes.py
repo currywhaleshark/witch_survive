@@ -11,9 +11,11 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--actors', type=Path, default=root.parent/'witch/game/assets/actors')
 parser.add_argument('--godot', default=os.environ.get('GODOT','godot'))
 parser.add_argument('--pack-only', action='store_true')
-parser.add_argument('--bosses', action='store_true')
+group = parser.add_mutually_exclusive_group()
+group.add_argument('--bosses', action='store_true')
+group.add_argument('--extras', action='store_true')
 args = parser.parse_args()
-stage = root / ('check/district-bosses' if args.bosses else 'check/district-foes')
+stage = root / ('check/extra-foes' if args.extras else 'check/district-bosses' if args.bosses else 'check/district-foes')
 stage.mkdir(exist_ok=True, parents=True)
 if not args.pack_only:
     (stage/'project.godot').write_text('''config_version=5
@@ -32,18 +34,18 @@ shader_compiler/shader_cache/enabled=false
     subprocess.run([args.godot,'--path',str(stage),'--log-file',str(stage/'render.log'),
                     '--audio-driver','Dummy','--resolution','64x64','--disable-vsync',
                     '--fixed-fps','60','--script','res://foes.gd','--',str(args.actors.resolve()),
-                    *(['--bosses'] if args.bosses else [])],
+                    *(['--extras'] if args.extras else ['--bosses'] if args.bosses else [])],
                    startupinfo=info,check=True,timeout=240)
 
 log = (stage/'render.log').read_text(encoding='utf8')
 keys = [line.split()[1] for line in log.splitlines() if line.startswith('Rendered ')]
-if len(keys)!=(16 if args.bosses else 8) or 'SCRIPT ERROR:' in log:
+if len(keys)!=(4 if args.extras else 16 if args.bosses else 8) or 'SCRIPT ERROR:' in log:
     raise RuntimeError(log)
 preview = Image.new('RGB',(8*142,len(keys)*142),'#1b263b')
 sheets = {}
 bad = []
 for i,key in enumerate(keys):
-    size = 144 if args.bosses else 96
+    size = 144 if args.bosses or key=='brute' else 96
     sheet = sheets[key] = Image.new('RGBA',(10*size,8*size))
     frames = {}
     extent = 0

@@ -10,6 +10,12 @@ const ACTORS := {
 	"winder": ["act4_wave2_v1/a4_winder", .4, 1.98, "attack", "attack"],
 	"warper": ["act4_mid_v1/a4_warper", 1.06, 3.2, "a4_slow", "a4_slow"]
 }
+const EXTRAS := {
+	"brute": ["brute_v2/brute_v2", .87, 3.65, "attack", "attack"],
+	"rag": ["rag_v2/rag_v2", .79, 2.85, "attack", "attack"],
+	"wraith": ["act3_junction_v1/a3_piper/a3_piper_v1", .9, 2.48, "attack", "attack"],
+	"mimic": ["act2_avenue_v1/a2_mimic/a2_mimic", .96, 4.4, "lob", "attack"]
+}
 # Bosses use the same eight bearings and two action columns as street enemies.
 const BOSSES := {
 	"crossing": ["signal_v2/crossing_keeper/crossing_keeper_v2", "signal", "attack"],
@@ -57,7 +63,7 @@ func bake():
 		sun.rotation_degrees = Vector3(-23,-36 if side < 0 else 146,0)
 		sun.light_color = Color(1,.91,.8) if side < 0 else Color(.55,.83,1)
 		sun.light_energy = 2.0 if side < 0 else 2.8
-	var actors := BOSSES if bosses else ACTORS
+	var actors := EXTRAS if OS.get_cmdline_user_args().has("--extras") else BOSSES if bosses else ACTORS
 	for key in actors:
 		var spec: Array = actors[key]
 		var doc := GLTFDocument.new()
@@ -88,13 +94,18 @@ func bake():
 		for frame in 10:
 			if key=="gull" and frame==9: focus.y=1.3
 			var clip: String = "move" if frame<8 else spec[frame-7 if bosses else frame-5]
+			var progress := frame/8.0 if frame<8 else .27 if frame==8 else .52
+			# The container never walks. Use columns 0..7 for its lid instead.
+			if key=="mimic" and frame<8:
+				clip = "closed" if frame==0 else "idle" if frame==7 else "open"
+				progress = frame/7.0
 			if not player.has_animation(clip):
 				push_error(path+" missing "+clip)
 				quit(1)
 				return
 			player.play(clip)
 			player.pause()
-			player.seek(player.current_animation_length*(frame/8.0 if frame<8 else .27 if frame==8 else .52),true)
+			player.seek(player.current_animation_length*progress,true)
 			for d in 8:
 				var a := (d+2)*PI/4.0
 				camera.position = focus + Vector3(sin(a),tan(deg_to_rad(28)),cos(a))*(18.0 if bosses else 7.0)
