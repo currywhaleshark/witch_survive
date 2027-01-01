@@ -424,7 +424,7 @@
  border:1px solid #bcad7f;border-radius:4px;background:#0e2929;color:#ead6ad;
  font:700 clamp(15px,4.55cqw,23px)/1.2 var(--serif);
 }
-#desk .drawTabs [aria-pressed=true]{
+.drawTabs [aria-pressed=true]{
  background:linear-gradient(#fff2cc,#efc578);color:#4d2818;border-color:#fff0ae;
  box-shadow:inset 0 0 0 2px #ffe4a7,inset 0 0 0 3px #a47539,0 0 7px #ffda873d;
 }
@@ -1260,4 +1260,71 @@
  #office[data-staff=kang] .reward canvas{width:23px}
  #office[data-staff=kang] .threat span{font-size:11px}
  #office[data-staff=kang] .threat b{font-size:14px}
+}
+
+/* Ella's synthesis ledger. The recipe never includes a socketed copy. */
+#desk .pieceBag .bagBar{gap:2cqw}
+#openSynthesis{
+ position:relative;isolation:isolate;min-width:54px;min-height:44px;padding:0 3cqw;
+ color:#fff0cc;font:700 clamp(13px,3.75cqw,18px) var(--serif);
+}
+#openSynthesis:before{
+ content:"";position:absolute;inset:5px 0;z-index:-1;border-radius:4px;
+ background:linear-gradient(#346857,#103c37);box-shadow:inset 0 0 0 1px #14352c,inset 0 0 0 3px #dfbd764d;
+}
+#openSynthesis:focus-visible{outline:2px solid var(--red);outline-offset:-2px}
+#synthesis[open]{
+ display:grid;gap:clamp(6px,1.4cqh,15px);grid-template-columns:minmax(0,1fr);
+ padding:clamp(10px,2.1cqh,22px) 3.6cqw;
+}
+#synthesis #synthesisTitle{margin:0;font-size:clamp(21px,min(6.8cqw,4cqh),32px)}
+#synthesisPage{padding:5px 3cqw 7px}
+#synthesisPage .bagBar{padding-left:2cqw}
+#synthesis .lootIcon{width:clamp(32px,10.7cqw,52px);border-radius:50%}
+#synthesis canvas{position:static}
+.synthesisRow{
+ display:grid;grid-template-columns:auto minmax(0,1fr) 44px 22px 44px;align-items:center;
+ padding:clamp(1px,.65cqh,8px) 0 clamp(1px,.65cqh,8px) 1cqw;
+ font:700 clamp(13px,4.1cqw,19px)/1.3 var(--serif);font-variant-numeric:tabular-nums;
+}
+.synthesisRow+.synthesisRow{border-top:1px solid var(--rule)}
+.synthesisRow.picked{background:linear-gradient(95deg,#e5b24661,#ffecaa4d);box-shadow:inset 3px 0 var(--red)}
+.synthesisRow>div{margin-left:1.6cqw;overflow-wrap:anywhere}
+.synthesisRow small{display:block;font:500 clamp(11.5px,3.55cqw,16px)/1.25 "Malgun Gothic",sans-serif;color:#644d38}
+.synthesisRow>b{text-align:center;font:700 clamp(18px,5cqw,23px) Georgia;color:var(--red)}
+.synthesisRow button{
+ min-height:44px;color:#ffeac0;font:700 22px/1 Arial;
+ background:radial-gradient(circle,#1f5346 48%,#e3bf82 50% 52%,#24483c 54% 57%,transparent 59%);
+}
+#synthesisPage button:disabled{opacity:.46;cursor:default}
+#synthesisPage button:focus-visible{outline:2px solid var(--red);outline-offset:-2px}
+#synthesisResult{
+ display:flex;gap:1.25cqw;justify-content:center;align-items:center;min-height:clamp(52px,8.5cqh,84px);padding-block:2px;
+ font:700 clamp(13px,4cqw,20px)/1.25 var(--serif);color:#ffde9d;
+}
+#synthesisResult>div{margin-inline:1cqw}
+#synthesisResult small{display:block;color:var(--paper);margin-top:3px;font:500 clamp(11.5px,3.5cqw,16px)/1.2 "Malgun Gothic",sans-serif}
+.possiblePiece{display:flex;flex-direction:column;align-items:center}
+#synthesis .possiblePiece .lootIcon{width:clamp(30px,9.8cqw,46px)}
+#synthesis .modeActions button{font-size:clamp(15px,4.5cqw,21px);padding:0}
+#combinePieces:disabled{background:#193735;color:#ebd8b2;box-shadow:none;text-shadow:none}
+@media(prefers-reduced-motion:no-preference){
+ #synthesisResult>.lootIcon{animation:rise .2s ease-out}
+}
+@media(max-height:510px) and (min-width:550px){
+ #synthesis[open]{
+  width:min(96vw,720px);padding:9px 12px;grid-template-columns:1.08fr 1fr;
+  grid-template-rows:auto auto 1fr auto;gap:6px 12px;
+ }
+ #synthesisPage{grid-area:1/1/5/2;padding:4px 8px}
+ #synthesisPage .bagBar{min-height:44px}
+ #synthesis .synthesisRow{padding-block:0;grid-template-columns:auto minmax(0,1fr) 44px 18px 44px;font-size:13px}
+ #synthesis .synthesisRow small{font-size:11px;letter-spacing:-.04em}
+ #synthesis .lootIcon{width:32px}
+ #synthesis .possiblePiece .lootIcon{width:28px}
+ #synthesisRanks{grid-area:auto;gap:5px}
+ #synthesisRanks button{font-size:14px}
+ #synthesisResult{font-size:13px;gap:2px}
+ #synthesisResult>div{margin-inline:1px}
+ #synthesisResult small{font-size:11px}
 }

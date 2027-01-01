@@ -160,6 +160,7 @@ function switchTo(next){
  if($('witchSheet').open)$('witchSheet').close();
  if($('leaveDialog').open)$('leaveDialog').close();
  if($('modeDialog').open)$('modeDialog').close();
+ if($('synthesis').open)$('synthesis').close();
  $('actions').replaceChildren();
  $('overlay').firstElementChild.scrollTop=0;
  $('treasure').hidden=true;
@@ -196,7 +197,9 @@ function updateStatus(g){
  let empty=true;
  for(const icon of statusIcons){
    const key=icon.dataset.status,left=key==='immune'?g.immune:g[key+'Until']-g.t;
-   updateRing(icon,left,g.statusPeriods[key]);
+   const warp=key==='slow'?warpRemaining(g):0;
+   if(warp>0&&warp>left)updateRing(icon,warp,patrolSkills.warper.duration);
+   else updateRing(icon,left,g.statusPeriods[key]);
    if(!icon.hidden)empty=false;
  }
  const bar=$('statusBar');
@@ -528,7 +531,7 @@ field.onpointermove=e=>{
 };
 field.onpointerup=field.onpointercancel=field.onlostpointercapture=e=>{if(stick?.id===e.pointerId)stick=null};
 window.addEventListener('keydown',e=>{
- if($('guide').open||$('witchSheet').open||$('settingsPanel').open||$('leaveDialog').open||$('modeDialog').open)return;
+ if(document.querySelector('dialog[open]'))return;
  const key=e.key.toLowerCase();
  if(e.repeat)return;
  if(key==='escape'){state==='office'?home():state==='pause'?resume():pause();return}
@@ -582,7 +585,7 @@ function weaponSource(id){
 function hit(m,power,style=game.hero,source=weaponSource(game.primary),impact=true){
  if(m.hp<=0)return;
  const chance=criticalChance(),critical=chance>0&&rand()<chance;
- const damage=attackDamage(power)*(critical?2:1)*(m.exposedUntil>game.t?1.2:1);
+ const damage=attackDamage(power)*(critical?2:1)*(m.exposedUntil>game.t?1.2:1)*(armoredByBuoy(game,m)?.65:1);
  const totals=game.damageBySkill;
  totals.set(source,(totals.get(source)||0)+Math.min(m.hp,damage));
  m.hp-=damage;m.flash=.075;
@@ -772,6 +775,7 @@ function combatStep(g,dt){
  machinery(dt);
  moveShots(dt);
  g.mobs=g.mobs.filter(m=>m.hp>0);
+ if(g.specialists.length)g.specialists=g.specialists.filter(m=>m.hp>0);
  if(g.boss?.hp<=0)beatBoss();
 }
 function collectStars(g,dt){
@@ -968,11 +972,13 @@ function draw(){
      for(let y=Math.floor(-oy/512)*512;y<H-oy;y+=512)ctx.drawImage(street,x,y,512.1,512.1);
  }
  const event=g.districtEvent;
- const dangerNear=market?.nearThreat(g)||event?.kind==='train'||event?.kind==='furnace'&&!event.active;
+ const dangerNear=market?.nearThreat(g)||event?.kind==='train'||event?.kind==='furnace'&&!event.active||
+   g.warps.some(p=>Math.abs(p.x-g.x)<W/2+patrolSkills.warper.radius&&Math.abs(p.y-g.y)<H*.54+patrolSkills.warper.radius);
  drawAllyFloor(g,ally*(dangerNear?.54:1));
  if(g.districtEvent)drawDistrictEvent(g);
  // The healing boundary still matters when allied attacks are hidden.
  if(!g.victory)drawCenser(g);
+ if(g.specialists.length||g.warps.length)drawPatrolFloor(g);
  market?.threatFloor(ctx,g,ENEMY_MINE,STEAM,market.reduceMotion);
  ctx.globalAlpha=ally;
  if(ally&&g.mines.length)market?.drawBarrels(ctx,g,img.mechanics,market.active,market.reduceMotion);
@@ -990,6 +996,7 @@ function draw(){
    drawEnemy(m,g);
  }
  if(g.elite)drawEnemy(g.elite,g);
+ if(g.specialists.length)drawPatrolSigns(g);
  if(ally&&!g.victory&&g.primary==='focus'){
    for(const p of g.casts)if(!p.path)drawFocusBeam(p,ally*(dangerNear?.54:1));
  }

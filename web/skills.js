@@ -17,7 +17,10 @@ function passiveRate(id){return game.upgrade[id]*passiveStep[id]/100}
 function weaponIntervalScale(){return (1-passiveRate('haste'))*game.tempo}
 function attackDamage(power){return power*game.power*(1+passiveRate('power'))}
 function criticalChance(){return passiveRate('crit')+game.gear.ring/100}
-function movementScale(){return (1+(game.kit.speed||0)+passiveRate('speed')+game.gear.shoes/100)*(game.t<game.slowUntil?.7:1)}
+function movementScale(){
+ const slowed=game.t<game.slowUntil||warpRemaining(game)>0;
+ return (1+(game.kit.speed||0)+passiveRate('speed')+game.gear.shoes/100)*(slowed?.7:1);
+}
 // Each pair of ranks guarantees one extra hit. Roll only at the fractional limit.
 function canPierce(extra){
  const ranks=game.upgrade.pierce;

@@ -333,6 +333,8 @@ function startBoss(spec){
  g.bossWarning=g.horde=null;
  g.elite=g.breach=g.vent=g.encirclement=g.districtEvent=null;g.bombs=[];g.cans=[];
  g.mobs=g.mobs.filter(m=>m.kind==='mob'&&!m.formation).slice(0,12);
+ g.specialists=[];g.warps=[];
+ for(const m of g.mobs)m.hasteUntil=0;
  const radius=Math.min(215,H*.25);
  const boss=g.boss=spawn(bossEntryAngle(g,spec,radius),radius,'boss');
  // Later endless laps share the final base HP, but only the finale gets the district bonus.
@@ -523,6 +525,10 @@ const attackCue={lamps:'plaster',buoy:'flood',cinder:'vent',torch:'fire',dial:'g
  can:'can',plaster:'plaster',roster:'plaster',brass:'counter',counter:'counter',
  flood:'flood',tide:'flood',fire:'fire',steam:'vent',gold:'gold',goldRing:'gold',vault:'slam'};
 function firePattern(m){
+ if(m.attack==='warp'){
+   game.warps.push({x:m.tx,y:m.ty,end:game.t+patrolSkills.warper.duration});
+   sfx('clockwork');return;
+ }
  const damage=enemyAttack(m).ranged;
  for(const a of m.rays)game.cans.push({x:m.x,y:m.y,a,attack:m.attack,damage,life:3,speed:m.shotSpeed,
    tint:m.attack==='can'?null:m.tint,chill:['flood','tide','roster','dial'].includes(m.attack)});

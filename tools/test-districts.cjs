@@ -16,7 +16,7 @@ const {pathToFileURL}=require('node:url');
       let seed=47;
       Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
     });
-    await p.goto(pathToFileURL('night-shift.html').href);
+    await p.goto(process.argv[2]||pathToFileURL('night-shift.html').href,{timeout:60000});
     await p.waitForSelector('#start:enabled');
     for(const i of [0,1,2,3,4,0]){
       const result=await p.evaluate(i=>{
@@ -39,7 +39,7 @@ const {pathToFileURL}=require('node:url');
         g.t=34;g.banner=0;$('wave').hidden=true;
         // Freeze the same camera and formation for both renderers.
         const actors=i?[patrol[0],locals[0],common[0],locals[1],common[1],common[2]]:common.slice(0,6);
-        g.mobs=actors;
+        g.mobs=actors;g.specialists=g.specialists.filter(m=>actors.includes(m));
         [[78,-127],[-89,78],[-51,-69],[95,19],[-32,214],[-108,298]].forEach(([x,y],j)=>{
           Object.assign(actors[j],{x,y,phase:j});
         });
@@ -74,6 +74,15 @@ const {pathToFileURL}=require('node:url');
             continue;
           }
           const [attack,shots,mines]=tests[m.kind==='mob'?g.district.local:m.kind];
+          const castWarp=()=>{
+            enemyStep(m,.01);
+            ok(m.attack==='warp'&&m.wind===1&&!m.rays.length&&!m.targets.length,'time warp warning');
+            const count=g.warps.length;
+            enemyStep(m,m.wind+.001);
+            ok(g.warps.length===count+1,'time warp field');
+            m.cool=m.recover=0;
+          };
+          if(attack==='dial')castWarp();
           enemyStep(m,.01);
           ok(m.attack===attack&&m.wind>0&&m.rays.length===shots&&m.targets.length===mines,'telegraph');
           const rays=m.rays.slice(),targets=m.targets.slice(),length=m.length;
@@ -84,7 +93,7 @@ const {pathToFileURL}=require('node:url');
           ok(g.bombs.length===mines&&g.bombs.every((b,j)=>b.x===targets[j].x&&b.y===targets[j].y),'mines');
           if(attack==='rush')ok(m.dash>0&&m.remaining===length&&m.lock===PI,'dash');
           if(attack==='dial'){
-            m.cool=m.recover=0;enemyStep(m,.01);
+            m.cool=m.recover=0;castWarp();enemyStep(m,.01);
             ok(Math.abs(m.rays[0]-rays[0]-PI/4)<1e-6,'rotated volley');
           }
         }

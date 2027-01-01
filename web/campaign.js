@@ -34,6 +34,27 @@ function combatDistrict(route,modes,laps=0){
    damage:d.damage*(hard?1.25:1)*(1+.2*laps),rate:d.rate*(hard?1.2:1)};
 }
 const pieceRanks=['그을음','불씨','청염'];
+const synthesisCount=5;
+function piecesAtRank(rank){return Object.keys(namePieces).filter(id=>namePieces[id].rank===rank)}
+function pieceSupply(rank){
+ return piecesAtRank(rank).reduce((sum,id)=>sum+profile.campaign.stock[id],0);
+}
+function synthesizePieces(rank,chosen){
+ // Only loose copies are in stock. Validate the entire selection before spending any.
+ if(!Number.isInteger(rank)||rank<0||rank>=pieceRanks.length-1||!chosen)return null;
+ const {stock}=profile.campaign,materials=Object.entries(chosen);
+ let total=0;
+ for(const [id,n] of materials){
+   if(namePieces[id]?.rank!==rank||!Number.isSafeInteger(n)||n<=0||n>stock[id])return null;
+   total+=n;
+ }
+ if(total!==synthesisCount)return null;
+ const result=randomFrom(piecesAtRank(rank+1));
+ for(const [id,n] of materials)stock[id]-=n;
+ stock[result]++;
+ saveProfile();
+ return result;
+}
 const gearStats={
  medium:['공격 피해',6,2],head:['수집 반경',10,3],outfit:['최대 체력',12,4],
  gloves:['공격 속도',3,1],shoes:['이동 속도',3,1],brooch:['피해 감소',3,1],ring:['치명타 확률',3,1]
@@ -227,7 +248,7 @@ function recruit(kind,n){
    if(gear)results.push(giveGear(rollRank(gearOdds),selected));
    else{
      const rank=rollRank(pieceOdds);
-     const id=randomFrom(Object.keys(namePieces).filter(k=>namePieces[k].rank===rank));
+     const id=randomFrom(piecesAtRank(rank));
      profile.campaign.stock[id]++;results.push(id);
    }
  }
@@ -256,7 +277,8 @@ function patrolWave(g){
  const limit=streetLimit(g);
  if(!g.patrolSeen&&g.mobs.length<limit){
    g.patrolSeen=true;
-   announce(localFoes[d.squad[0]].name+' 출현');
+   const kind=d.squad[0];
+   announce(localFoes[kind].name+' · '+patrolSkills[kind].name);
  }
  for(const [i,kind] of d.squad.entries()){
    if(g.mobs.length>=limit)break;

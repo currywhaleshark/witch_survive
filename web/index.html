@@ -178,6 +178,22 @@
     </div>
     <div class="modeActions"><button id="cancelModes">취소</button><button id="applyModes" class="goldAction">적용</button></div>
   </dialog>
+  <dialog id="synthesis" class="settingsDialog" aria-labelledby="synthesisTitle">
+    <h2 id="synthesisTitle">이름조각 합성</h2>
+    <div id="synthesisRanks" class="pair drawTabs" role="group" aria-label="합성 등급"></div>
+    <div id="synthesisPage" class="bookPage">
+      <div class="bagBar">
+        <span id="synthesisCount" role="status"></span>
+        <button id="synthesisFill" class="textAction"></button>
+      </div>
+      <div id="synthesisList"></div>
+    </div>
+    <div id="synthesisResult" role="status" aria-atomic="true"></div>
+    <div class="modeActions">
+      <button id="closeSynthesis">닫기</button>
+      <button id="combinePieces" class="goldAction" disabled>합성하기</button>
+    </div>
+  </dialog>
   <dialog id="witchSheet" class="settingsDialog" aria-labelledby="witchSheetName">
     <header>
       <span id="witchPortrait" aria-hidden="true"></span>
@@ -366,6 +382,7 @@
 <script src="market.bundle.js"></script>
 <script src="melee-frames.js"></script>
 <script src="encounter.js"></script>
+<script src="patrol.js"></script>
 <script src="combos.js"></script>
 <script src="skills.js"></script>
 <script src="stitch.js"></script>

@@ -320,6 +320,11 @@ function drawResultRow(stage,kind,x,previous){
  const {bag,stock,sockets}=profile.campaign;
  if(kind==='piece'){
    const skill=!stock[x]&&Object.keys(sockets).find(id=>sockets[id]===x);
+   if(previous&&!stock[x]&&!skill){
+     const row=lootRow(stage,x,null,'합성에 사용');
+     row.classList.add('spent');
+     return;
+   }
    lootRow(stage,x,()=>{
      if(weaponOwner[skill])selected=weaponOwner[skill];
      resonance(skill||chosenWeapon(selected),x);
@@ -725,6 +730,8 @@ function ellaLine(skill,focus){
  }
  if(old)return '들리세요? '+namePieces[old].name+'이 가만히 울리고 있어요. 다른 조각으로 바꿔도 괜찮아요.';
  if(!Object.values(stock).some(Boolean))return '어서 오세요, 작은 마녀님. 포르타에게서 이름조각을 받아 오시면 제가 조율해 드릴게요.';
+ if(pieceSupply(0)>=synthesisCount||pieceSupply(1)>=synthesisCount)
+   return '조각 다섯 개를 모으셨네요. 같은 등급이면 글자가 달라도 합성할 수 있어요.';
  if(!weaponOwner[skill])return '이 기술은 네 분이 함께 쓰시죠? 한 번만 조율해 두면 누구에게나 같은 소리로 울려요.';
  return '작은 마녀님, 잠깐 숨 좀 고르세요. 가방 속에서 조각들이 저마다 다른 소리로 울리고 있네요.';
 }
@@ -749,6 +756,13 @@ function resonance(skill=chosenWeapon(selected),focus=null){
  remove.id='unsocket';
  const bag=ui(desk,'div','pieceBag gearBag bookPage');
  const bar=ui(bag,'div','bagBar'),count=ui(bar,'span'),used=ui(bar,'span');
+ const combine=press(bar,'','합성',()=>openSynthesis(id=>{
+   focus=id;
+   render(namePieces[id].name+'의 울림이 들리세요? 가방 맨 위에 넣어 두었어요.');
+   rows.scrollTop=0;
+ }));
+ combine.id='openSynthesis';
+ combine.setAttribute('aria-haspopup','dialog');combine.setAttribute('aria-controls','synthesis');
  const rows=ui(bag,'div','lootList');
  const common=Object.keys(weaponBook).filter(id=>!weaponOwner[id]);
 
@@ -846,4 +860,102 @@ function resonance(skill=chosenWeapon(selected),focus=null){
    rows.scrollTop=scroll;
  }
  render();
+}
+
+// Draft counts stay in the dialog. Only the explicit synthesis action changes the bag.
+function openSynthesis(onMade){
+ const dialog=$('synthesis'),tabs=$('synthesisRanks'),list=$('synthesisList'),result=$('synthesisResult');
+ const fill=$('synthesisFill'),combine=$('combinePieces'),{stock}=profile.campaign;
+ const recipes=pieceRanks.slice(0,-1);
+ const syllable=id=>namePieces[id].name.replace(' 조각','');
+ let rank,chosen,rows;
+ tabs.replaceChildren();
+ recipes.forEach((name,i)=>{
+   const b=press(tabs,'',name+' → '+pieceRanks[i+1],()=>{if(rank!==i)chooseRank(i)});
+   b.dataset.rank=i;
+ });
+ function chooseRank(i){
+   rank=i;chosen={};
+   for(const b of tabs.children)b.setAttribute('aria-pressed',Number(b.dataset.rank)===i);
+   list.replaceChildren();
+   rows=piecesAtRank(i).map(id=>{
+     const row=ui(list,'div','synthesisRow'),name=namePieces[id].name;
+     row.dataset.material=id;
+     stockIcon(row,id);
+     const info=ui(row,'div'),label=ui(info,'b');
+     ui(info,'small','',pieceEffect(id).label);
+     const minus=press(row,'','−',()=>{
+       if(--chosen[id]===0)delete chosen[id];
+       refresh();
+     });
+     const amount=ui(row,'b');
+     const plus=press(row,'','+',()=>{chosen[id]=(chosen[id]||0)+1;refresh()});
+     minus.setAttribute('aria-label',name+' 빼기');
+     plus.setAttribute('aria-label',name+' 추가');
+     return {row,id,minus,plus,label,amount};
+   });
+   refresh();
+ }
+ function refresh(made){
+   const total=Object.values(chosen).reduce((sum,n)=>sum+n,0);
+   const full=total===synthesisCount,missing=synthesisCount-pieceSupply(rank);
+   $('synthesisCount').textContent='선택 '+total+' / '+synthesisCount;
+   fill.textContent=total?'선택 해제':'자동 선택';
+   fill.disabled=!total&&missing>0;
+   combine.disabled=!full;
+   combine.textContent=missing>0?pieceRanks[rank]+' '+missing+'개 부족':full?synthesisCount+'개 합성하기':'합성하기';
+   for(const {row,id,minus,plus,label,amount} of rows){
+     const n=chosen[id]||0;
+     label.textContent=syllable(id)+' ×'+stock[id];
+     amount.textContent=n;
+     row.classList.toggle('picked',n>0);
+     minus.disabled=!n;plus.disabled=full||n>=stock[id];
+   }
+   // Keep the preview and its canvases in place while editing quantities.
+   if(!made&&result.dataset.preview===String(rank))return;
+   result.dataset.preview=made?'':String(rank);
+   result.replaceChildren();
+   const next=pieceRanks[rank+1];
+   if(made){
+     stockIcon(result,made);
+     const info=ui(result,'div');
+     ui(info,'b','',next+' '+namePieces[made].name+' 획득');
+     ui(info,'small','',pieceEffect(made).label);
+   }else{
+     const info=ui(result,'div'),pool=piecesAtRank(rank+1);
+     ui(info,'b','',next+' 1개');
+     ui(info,'small','','각 '+100/pool.length+'%');
+     for(const id of pool){
+       const item=ui(result,'span','possiblePiece');
+       stockIcon(item,id);
+       ui(item,'small','',syllable(id));
+       item.title=pieceText(id);
+     }
+   }
+ }
+ fill.onclick=()=>{
+   if(Object.keys(chosen).length)chosen={};
+   else{
+     // Spend surplus copies first so rare syllables can be kept for equipment.
+     const ids=piecesAtRank(rank),left=id=>stock[id]-(chosen[id]||0);
+     for(let i=0;i<synthesisCount;i++){
+       const id=ids.reduce((a,b)=>left(a)>=left(b)?a:b);
+       chosen[id]=(chosen[id]||0)+1;
+     }
+   }
+   refresh();
+ };
+ combine.onclick=()=>{
+   if(!dialog.open)return;
+   const made=synthesizePieces(rank,chosen);
+   chosen={};refresh(made);
+   if(!made)return;
+   sfx('promote');onMade(made);
+   $('closeSynthesis').focus({preventScroll:true});
+ };
+ $('closeSynthesis').onclick=()=>dialog.close();
+ const ready=recipes.findIndex((_,i)=>pieceSupply(i)>=synthesisCount);
+ chooseRank(ready<0?0:ready);
+ dialog.showModal();dialog.scrollTop=0;
+ tabs.children[rank].focus({preventScroll:true});
 }

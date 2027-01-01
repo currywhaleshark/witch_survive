@@ -183,7 +183,7 @@ function partners(){
 }
 function initialEncounter(){
  return {stage:0,team:[],speaker:0,nextHpLine:0,nextComment:0,drops:[],fields:[],cans:[],bombs:[],threads:[],rings:[],nextBreach:15,
-   districtEvent:null,lastPattern:null,districtTurns:0,
+   districtEvent:null,lastPattern:null,districtTurns:0,specialists:[],warps:[],
   comboSkill:null,comboNext:0,comboPeriod:0,comboCasts:[],
   velocity:0,turn:0,houndIndex:0,ringIndex:0,eliteIndex:0,elite:null,encirclement:null,
   hordeIndex:0,horde:null,
@@ -223,6 +223,7 @@ function spawn(a,r,kind='mob',role=''){
  const m={kind,variant,foe,x:g.x+Math.cos(a)*r,y:g.y+Math.sin(a)*r,hp:health,max:health,r:radius,speed:speed*(foe?.pace||1),phase:rand()*8,flash:0,big,fast,
     cool:.5+rand()*.65,wind:0,dash:0,recover:0,slow:0,poison:0,seeds:0,stitches:0,cycle:0};
  market?.resolve(g.shops,m);
+ if(patrolSkills[kind])g.specialists.push(m);
  g.mobs.push(m);return m;
 }
 function edgeSpawn(kind,a=rand()*TAU){
@@ -426,7 +427,8 @@ function enemyStep(m,dt){
  if(m.poison>0){m.poison-=dt;m.dot-=dt;if(m.dot<=0){m.dot=.6;hit(m,1,g.hero,m.poisonSource);if(m.hp<=0)return}}
  if(stoppedByClock(g,m))return;
  m.recover-=dt;
- let speed=m.speed*(m.slow>0?.48:m.comboSlowUntil>g.t?.7:1),dir=a;
+ if((k==='caller'||k==='welder')&&d<240&&m.wind<=0&&m.recover<=0)tryPatrolSupport(g,m);
+ let speed=m.speed*(m.slow>0?.48:m.comboSlowUntil>g.t?.7:1)*(m.hasteUntil>g.t?1.3:1),dir=a;
  const rushSpeed=boss?410:k==='hound'?HOUND_SPEED:360;
  if(m.formation&&m.formation!==g.encirclement)m.formation=null;
  const charging=m.dash>0;
@@ -471,14 +473,17 @@ function enemyStep(m,dt){
    dir+=Math.sin(g.t*4+m.phase)*.52;
  }else if(k!=='mob'&&k!=='hound'){
    m.cool-=dt;
-   const range=boss||elite?205:k==='chalk'?192:185;
+   // Only volleys advance the ray angle. Give the slower ground cast extra reach.
+   const warp=k==='warper'&&m.attack!=='warp';
+   const range=warp?patrolSkills.warper.reach:boss||elite?205:k==='chalk'?192:185;
    if((boss||elite)&&d>225)speed=Math.min(256,110+(d-225)*1.7);
    if(m.follow?.type==='sweep')speed=0;
    else if(d<range&&m.cool<=0){
-     m.attack=m.foe?m.foe.attack:m.spec?m.spec.attacks[m.cycle++%m.spec.attacks.length]:
-       m.variant?m.variant.sheet.split('.')[0]:k==='chalk'?'rush':k==='fuse'?'fuse':'can';
+     if(m.foe)m.attack=warp?'warp':m.foe.attack;
+     else if(m.spec)m.attack=m.spec.attacks[m.cycle++%m.spec.attacks.length];
+     else m.attack=m.variant?m.variant.sheet.split('.')[0]:k==='chalk'?'rush':k==='fuse'?'fuse':'can';
      aimAtPlayer(m,g,a,d);
-     m.wind=m.total=m.attack==='rush'?(boss?1.15:.89):boss?.92:.65;
+     m.wind=m.total=warp?1:m.attack==='rush'?(boss?1.15:.89):boss?.92:.65;
      preparePattern(m);
      speed=0;
    }else if(k!=='chalk'&&d<(boss?110:145))speed=0;
@@ -511,6 +516,7 @@ function enemyStep(m,dt){
 }
 function hazards(dt){
  const g=game;
+ if(g.warps.length||g.districtEvent?.kind==='dial')stepTimeWarps(g);
  if(g.boss?.hp>0&&g.boss.strikes?.length)resolveBossStrikes(g,g.boss);
  if(g.boss?.hp>0&&g.boss.follow)advanceBossFollowup(g,g.boss);
  if(g.t<g.bleedUntil&&g.t>=g.bleedTick){takeDamage(g,ENEMY_DAMAGE.bleed,true);g.bleedTick=g.t+.6}
@@ -720,6 +726,7 @@ function drawEnemy(m,g){
  const v=m.variant;
  const size=m.foe?.size||(regular?m.r*2.8:boss?m.spec.size:elite?115:m.kind==='hound'?84:m.kind==='chalk'?76:m.kind==='fuse'?88:77)*(v?.scale||1);
  shadow(m,m.r);
+ if(g.specialists.length||m.hasteUntil>g.t)drawPatrolBuffs(g,m);
  if(boss&&g.t-m.arrived<BOSS_ENTRANCE)market?.bossEntrance(ctx,m,(g.t-m.arrived)/BOSS_ENTRANCE,market.reduceMotion);
  if(elite)market?.eliteSeal(ctx,m,market.reduceMotion?0:g.t);
  if(m.formation)circle(m.x,m.y,m.r+2,'#ffad4f25','#ffad4f',1.5);
