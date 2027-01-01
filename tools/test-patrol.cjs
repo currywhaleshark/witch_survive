@@ -85,8 +85,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
    }
   });
   fs.mkdirSync('check/patrol',{recursive:true});
-  await p.evaluate(()=>{
+  await p.evaluate(async()=>{
    const g=fixture(),warper=addFoe('warper',-95,-97);
+   warmEncounterArt(g);
+   await Promise.all(Object.values(g.foeImages).map(im=>im.decode()));
    addFoe('buoy',-104,135);
    const welder=addFoe('welder',107,135),caller=addFoe('caller',112,-107);
    for(const [x,y] of [[60,-72],[137,-22],[-36,77],[-143,76],[-50,164],[48,198]]){

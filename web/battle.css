@@ -745,7 +745,7 @@
  position:absolute;inset:0;overflow:hidden;z-index:-1;
  border-bottom:3px solid #b28349;
 }
-.clearScene{background:linear-gradient(90deg,#0d101785,#160b080b),var(--districts) 50% var(--location) / auto 508% no-repeat,#191514}
+.clearScene{background:linear-gradient(90deg,#0d101785,#160b080b),var(--district-view) center / auto 100% no-repeat,#191514}
 .clearScene img{
  position:absolute;width:107%;left:78%;top:50%;transform:translate(-63%,-38%);
  mask:linear-gradient(90deg,transparent 34%,#000 53%);height:auto;

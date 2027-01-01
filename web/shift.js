@@ -303,20 +303,11 @@ const districtBosses=[bosses,...[
 ].map(row=>row.map(([name,sheet,glow,size,attacks,trail],i)=>({
  name,sheet,glow,size,attacks,trail,at:bosses[i].at,hp:bosses[i].hp
 })))];
-// Only retain decoded sprites for the current district and the original set.
-function loadDistrictBosses(lineup){
- for(const row of districtBosses.slice(1))for(const spec of row){
-   const key=spec.sheet.split('.')[0];
-   if(row!==lineup){
-     delete img[key];delete spec.image;delete spec.portrait;
-   }else if(!spec.image){
-     load(spec.sheet).catch(err=>console.warn(err));
-     spec.image=img[key];
-   }
- }
-}
-function bossArt(g,b){
- return b.spec.image?.naturalHeight?b.spec:bosses[g.cleared];
+// A single boss sheet and its HUD portrait are enough, including on endless laps.
+function prepareBossArt(g,spec){
+ if(g.bossArt?.spec===spec)return;
+ $('bossPortrait').querySelector('canvas')?.remove();
+ g.bossArt={spec,image:battleImage(spec.sheet)};
 }
 // Keep the usual distance, but don't introduce the boss under the equipment
 // row on short screens or push it into the witch when a counter is in the way.
@@ -331,6 +322,7 @@ function bossEntryAngle(g,spec,r){
 }
 function startBoss(spec){
  const g=game;
+ prepareBossArt(g,spec);
  g.bossWarning=g.horde=null;
  g.elite=g.breach=g.vent=g.encirclement=g.districtEvent=null;g.bombs=[];g.cans=[];
  g.mobs=g.mobs.filter(m=>m.kind==='mob'&&!m.formation).slice(0,12);
@@ -349,6 +341,8 @@ function startBoss(spec){
 const VICTORY_SECONDS=5;
 function beatBoss(){
  const g=game,b=g.boss;
+ g.bossArt=null;
+ $('bossPortrait').querySelector('canvas')?.remove();
  g.boss=null;g.deadline=null;g.cleared++;g.cans=[];g.bombs=[];applyStatus(g,'immune',Math.max(2,g.immune));
  g.mobs=g.mobs.filter(m=>!m.summoned);
  g.bleedUntil=g.slowUntil=0;

@@ -435,7 +435,9 @@
 
 새 적 8종은 본편의 전투 모델로 각 방향마다 이동 8프레임과 공격 준비·실행 2프레임을 그렸다. 다시 가져오려면 Godot 4.6.2와 Vulkan 그래픽 장치, Pillow가 있는 환경에서 `python tools/bake-foes.py --actors ../witch/game/assets/actors --godot godot`을 실행한다. 도구가 640프레임의 잘림을 검사하고 `check/district-foes/preview.png`에 비교용 이미지를 만든다.
 
-`web/market/districts.js`가 바닥과 조명 색을 정하고 `web/market/landmarks.js`가 3D 시설물을 만든다. 시설물이나 간판을 수정하면 esbuild, Three.js, Playwright와 Chrome이 있는 환경에서 `node tools/bake-scenery.cjs`로 2D용 `web/scenery.webp`를 갱신한다. `python tools/share.py`로 빌드한 다음 `node tools/test-districts.cjs`로 구역 전환과 출현 순서, 공격 예고와 발사 방향을 검사한다. 구역별 화면은 `check/districts/`에 기록된다. `node tools/test-patrol.cjs`는 지원대의 강화, 수리, 장판과 상태 표시를 검사하고 `check/patrol/`에 예고 및 발동 화면을 저장한다.
+`web/market/districts.js`가 바닥과 조명 색을 정하고 `web/market/landmarks.js`가 3D 시설물을 만든다. 시설물이나 간판을 수정하면 esbuild, Three.js, Playwright와 Chrome이 있는 환경에서 `node tools/bake-scenery.cjs`로 2D 원본 `design/scenery.webp`를 갱신한다. 이 파일이나 구역 풍경 원본 `design/districts.webp`를 수정한 뒤에는 ImageMagick 7로 `sh tools/pack-districts.sh`를 실행해 구역별 WebP를 다시 만든다. 평소 빌드에는 저장소의 분할 이미지를 그대로 쓴다.
+
+ `python tools/share.py`로 빌드한 다음 `node tools/test-districts.cjs`로 구역 전환과 출현 순서, 공격 예고와 발사 방향을 검사한다. 구역별 화면은 `check/districts/`에 기록된다. `node tools/test-patrol.cjs`는 지원대의 강화, 수리, 장판과 상태 표시를 검사하고 `check/patrol/`에 예고 및 발동 화면을 저장한다.
 
 ### 기계장치 모델
 
@@ -489,7 +491,20 @@
 
 `main`에 푸시하면 [GitHub Actions](https://github.com/currywhaleshark/witch_survive/actions/workflows/pages.yml)가 웹 버전과 [오프라인 버전][offline]을 함께 빌드해 GitHub Pages에 배포한다. 웹에서는 이미지와 음원을 개별 파일로 제공하고, 다운로드용 `night-shift.zip`에는 `night-shift.html` 한 파일만 담는다. 기존 ChatGPT Sites와 GitHub Pages는 도메인이 달라 저장 데이터를 공유하지 않는다.
 
-게임용 음원은 `web/audio/`에 있다. 구역별 전투곡은 `web/campaign.js`의 `music`에서 지정한다. 2~5구역 곡은 직접 합성한 소리와 TimGM6mb 악기를 사용한 오리지널 연주곡이다. `web/sound.js`는 구역 전투곡 중 현재 재생할 한 곡만 디코딩해 보관하고, 공통 보스곡 `boss.mp3`는 미리 준비한다.
+웹 버전에서 구역 자료를 불러오는 시점은 아래와 같다. 오프라인 HTML에는 모든 자료가 들어 있고, 같은 시점에 필요한 그림과 소리를 꺼내 쓴다.
+
+| 시점 | 불러오는 자료 |
+| --- | --- |
+| 출동 준비에서 구역 선택 | 해당 구역의 풍경 한 장. 일시정지와 클리어 화면에서도 같은 이미지를 쓴다. |
+| 출동 | 선택 구역의 기본 적과 전투곡. 2D 화면에서는 해당 구역의 시설물도 불러온다. |
+| 지원대·변종·정예의 첫 출현 20초 전 | 출현할 적의 이미지. 정예와 변종이 같은 그림을 쓰면 먼저 등장하는 쪽에 맞춘다. |
+| 각 보스 등장 20초 전 | 해당 보스의 그림과 아직 준비되지 않은 공통 보스곡. 보스를 처치하면 해당 그림과 초상화를 해제한다. |
+
+위 시간은 전투 시간 기준이다. 배속에서는 실제 시간으로 10초 전에 준비한다. 음악을 끄면 전투곡을 요청하지 않는다. 설정에서 음악을 미리 들을 때는 현재 구역의 곡을 사용한다.
+
+빌드 후 `python3 -m http.server 8000 --bind 127.0.0.1`로 로컬 서버를 열고 `node tools/test-district-loading.cjs`로 구역별 요청 시점, 이미지 실패 시 대체 표시, 구역 전환 중 음원 요청 취소와 음소거를 확인한다.
+
+게임용 음원은 `web/audio/`에 있다. 구역별 전투곡은 `web/campaign.js`의 `music`에서 지정한다. 2~5구역 곡은 직접 합성한 소리와 TimGM6mb 악기를 사용한 오리지널 연주곡이다. `web/sound.js`는 구역 전투곡 중 현재 재생할 한 곡만 디코딩해 보관하고, 공통 보스곡 `boss.mp3`는 첫 보스가 등장하기 20초 전에 준비한다.
 
 본편에서 가져온 효과음 104개는 `original.mp3`, 한국어 대사 54개는 `voices.mp3`에 들어 있다. 플라스크 투척음 `toss.wav`와 파열음 `smash.wav`는 별도 파일이다. 기존 `spells.mp3`에서는 경험치, 진화, 승리, 패배 소리를 사용한다.
 

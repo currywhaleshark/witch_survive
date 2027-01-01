@@ -42,24 +42,29 @@ function paintArt(canvas,paint){
 function paintTile(canvas,sheet,x,y,size){
  paintArt(canvas,c=>c.drawImage(sheet,x,y,size,size,0,0,canvas.width,canvas.height));
 }
+// The offline build embeds the same files. CSS only resolves a URL when the artwork is visible.
+function assetURL(src){return typeof assets==='undefined'?src:assets[src]}
+function setArtwork(element,key,src){
+ element.style.setProperty('--'+key,'url("'+assetURL(src)+'")');
+}
 function load(src){
  const im=new Image();img[src.split('.')[0]]=im;
- return new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(Error(src));im.src=src});
+ return new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(Error(src));im.src=assetURL(src)});
 }
-const variants=Object.values(VARIANTS).flat();
-const districtSheets=['scenery.webp','ordnance.webp','arcana.webp',...Object.values(localFoes).map(v=>v.sheet)];
+// Optional sheets belong to a single run. A late load can never replace another run's art.
+function battleImage(src){
+ const image=new Image();
+ image.decoding='async';
+ image.onerror=()=>console.warn('이미지 로드 실패',src);
+ image.src=assetURL(src);
+ return image;
+}
 const meleeSheets=['toolwalk.webp','toolhit.webp','toolmove.webp','strides.webp','snipmove.webp'];
 readProfile();
-// Preload the pause and result illustrations without blocking play.
-for(const src of ['districts.webp','seal.webp','overtime.webp']){
- load(src).catch(err=>console.warn(err));
- const name=src.split('.')[0];
- $('frame').style.setProperty('--'+name,'url("'+img[name].src+'")');
-}
-Promise.all([...meleeSheets,...districtSheets,'stock.webp','porta.webp','kalla.webp','ella.webp','kang.webp','hero.webp','jieun.webp','minji.webp','minjicut.webp','cutting.png','sujin.webp','abilities.webp','survival.png','starters.png','evolutions.webp','passives.webp','repair.webp','engravings.webp',...Object.values(witches).map(w=>w.art),...pairSkills.map(s=>s.icon),...variants.map(v=>v.sheet),'mob.webp','hound.webp','chalk.webp','vendor.webp','fuse.webp',...bosses.map(b=>b.sheet),'coin.png','mare.webp','stamp.webp','portraits.webp','mechanics.webp','turret.webp','firearm.png','automation.png','street.jpg'].map(load)).then(()=>{
+setArtwork($('frame'),'seal','seal.webp');
+setArtwork($('frame'),'overtime','overtime.webp');
+Promise.all([...meleeSheets,'ordnance.webp','arcana.webp','stock.webp','porta.webp','kalla.webp','ella.webp','kang.webp','hero.webp','jieun.webp','minji.webp','minjicut.webp','cutting.png','sujin.webp','abilities.webp','survival.png','starters.png','evolutions.webp','passives.webp','repair.webp','engravings.webp',...Object.values(witches).map(w=>w.art),...pairSkills.map(s=>s.icon),'mob.webp','hound.webp','chalk.webp','vendor.webp','fuse.webp','coin.png','mare.webp','stamp.webp','portraits.webp','mechanics.webp','turret.webp','firearm.png','automation.png','street.jpg'].map(load)).then(()=>{
  market?.setVFX(img.ordnance,img.arcana);
- for(const v of [...variants,...Object.values(localFoes)])v.image=img[v.sheet.split('.')[0]];
- for(const b of bosses)b.image=img[b.sheet.split('.')[0]];
  document.documentElement.style.setProperty('--coin','url("'+img.coin.src+'")');
  // Match the HUD without applying a filter to every dropped coin each frame.
  img.coinDrop=document.createElement('canvas');
@@ -180,7 +185,7 @@ function start(){
    level:1,nextLevel:0,xp:0,need:xpNeeded(1),kills:0,spawn:.4,damageBySkill:new Map(),moveHint:!profile.dispatched,
    get evolutionBoxes(){return this.evolutionGains.length},
    doll:null,barrage:0,mobs:[],shots:[],stars:[],parts:[],guns:[],marks:[],effects:[]};
- loadDistrictBosses(game.bosses);
+ prepareEncounterArt(game);
  $('time').classList.toggle('endlessClock',game.endless);
  $('time').setAttribute('aria-label',game.endless?'무한 모드 경과 시간':'남은 시간');
  profile.dispatched=true;saveProfile();
@@ -226,14 +231,14 @@ function updateBossBar(g,write){
    timer.style.setProperty('--left',Math.round(360*left/(horde?HORDE_WARNING:BOSS_WARNING))+'deg');
    return;
  }
- const {spec}=b,art=bossArt(g,b),portrait=$('bossPortrait');
- if(!art.portrait){
+ const {spec}=b,art=g.bossArt,portrait=$('bossPortrait');
+ if(!art.portrait&&art.image.complete&&art.image.naturalHeight){
    const cell=art.image.naturalHeight/8;
    const tile=art.portrait=document.createElement('canvas');
    tile.width=tile.height=96;
    paintTile(tile,art.image,0,cell*2,cell);
  }
- if(!portrait.contains(art.portrait)){
+ if(art.portrait&&!portrait.contains(art.portrait)){
    portrait.querySelector('canvas')?.remove();
    portrait.append(art.portrait);
    vitals.style.setProperty('--aura',spec.glow);
@@ -325,7 +330,7 @@ function resume(){wakeAudio();switchTo('play')}
 function districtScene(parent,g){
  const scene=ui(parent,'span','clearScene');
  scene.setAttribute('aria-hidden','true');
- scene.style.setProperty('--location',g.route*25+'%');
+ setArtwork(scene,'district-view',g.district.view);
  const figure=$('figure-'+g.hero).cloneNode();
  figure.removeAttribute('id');
  scene.append(figure);
@@ -966,7 +971,10 @@ function draw(){
  }
  ctx.setTransform(scale,0,0,scale,0,0);
  ctx.save();ctx.translate(ox,oy);
- if(market&&!market.active)market.flatStreet(ctx,g,street,W,H,ox,oy,img.scenery);
+ if(market&&!market.active){
+   if(g.district.scenery&&!g.scenery)g.scenery=battleImage(g.district.scenery);
+   market.flatStreet(ctx,g,street,W,H,ox,oy,g.scenery);
+ }
  else if(!market){
    for(let x=Math.floor(-ox/512)*512;x<W-ox;x+=512)
      for(let y=Math.floor(-oy/512)*512;y<H-oy;y+=512)ctx.drawImage(street,x,y,512.1,512.1);

@@ -10,7 +10,8 @@ const soundCuts={
  smash:[.5,.30,[[0,.420]]]
 };
 const soundtrack=(()=>{
- let ctx,master,music,fx,otherFx,speech,current,pickupVoice,started=false;
+ let ctx,master,music,fx,otherFx,speech,current,pickupVoice;
+ const loading=new Map();
  let line=null,pending=null;
  const tracks={},lastCue={},takeIndex={},voices=new Set();
  const separate=new Set(['xp','toss','smash']);
@@ -87,11 +88,30 @@ const soundtrack=(()=>{
    if(!enabled||!volume.voice||line&&line.screen!==state||pending&&pending.screen!==state)stopLine();
    const district=game?.district??districts[profile.campaign.route];
    const next=enabled&&volume.music&&(playing||preview)?(game?.boss&&state!=='end'?'boss':district.music):null;
+   if(enabled&&volume.fx){
+     loadTrack('original');
+     if(playing)for(const name of ['spells',...separate])loadTrack(name);
+   }
+   if(enabled&&volume.voice)loadTrack('voices');
+   // Don't fetch a boss loop in the office or for an early defeat.
+   if(next==='boss'||(next&&playing&&game?.bossArt))loadTrack('boss');
+   else if(!sound||!volume.music||!game?.bossArt||state==='end')loading.get('boss')?.abort();
+   if(next&&next!=='boss'){
+     if(next!==districtSong){
+       loading.get(districtSong)?.abort();
+       delete tracks[districtSong];
+       districtSong=next;
+     }
+     loadTrack(next,true);
+   }else if(!sound||!volume.music||(!next&&!playing&&state!=='pause')){
+     loading.get(districtSong)?.abort();
+   }
    smooth(master,enabled?1.16:0,.009);
    smooth(music,volume.music*.01*(state==='level'?.36:1),.07);
    smooth(fx,!preview&&state==='pause'?0:volume.fx*.01,.012);
    smooth(speech,volume.voice*.01,.012);
-   if(current?.name===next)return;
+   // If the warning was skipped on a slow network, continue the field song until the boss loop is ready.
+   if(current?.name===next||(next==='boss'&&!tracks.boss))return;
    const now=ctx.currentTime;
    if(current){
      const {name,source,gain,start,offset}=current;
@@ -101,12 +121,6 @@ const soundtrack=(()=>{
      current=null;
    }
    if(!next)return;
-   // Keep just one district decoded on mobile. The boss loop stays ready for combat.
-   if(next!=='boss'&&next!==districtSong){
-     delete tracks[districtSong];
-     districtSong=next;
-     loadTrack(next,true);
-   }
    if(!tracks[next])return;
    const source=ctx.createBufferSource(),gain=ctx.createGain();
    source.buffer=tracks[next];source.loop=true;
@@ -118,11 +132,14 @@ const soundtrack=(()=>{
    current={source,gain,name:next,start:now,offset};
  }
  async function loadTrack(name,isDistrict=false){
+   if(tracks[name]||loading.has(name)&&!loading.get(name).signal.aborted)return;
+   const request=new AbortController();
+   loading.set(name,request);
    const file='audio/'+name+(separate.has(name)?'.wav':'.mp3');
    try{
      let bytes;
      if(typeof assets==='undefined'){
-       const response=await fetch(file);
+       const response=await fetch(file,{signal:request.signal});
        if(!response.ok)throw Error('audio unavailable');
        bytes=await response.arrayBuffer();
      }else{
@@ -135,16 +152,17 @@ const soundtrack=(()=>{
          bytes=array.buffer;
        }
      }
-     if(isDistrict&&name!==districtSong)return;
+     if(request.signal.aborted)return;
      const buffer=await ctx.decodeAudioData(bytes);
-     if(isDistrict&&name!==districtSong)return;
+     if(request.signal.aborted)return;
      tracks[name]=buffer;
      if(name==='voices')playPending();
      if(isDistrict||name==='boss')sync();
    }catch{
-     if(isDistrict&&name!==districtSong)return;
-     if(isDistrict)districtSong=null;
+     if(request.signal.aborted)return;
      $('audioNotice').hidden=false;
+   }finally{
+     if(loading.get(name)===request)loading.delete(name);
    }
  }
  function wake(){
@@ -162,10 +180,6 @@ const soundtrack=(()=>{
        master.connect(limiter);limiter.connect(ctx.destination);
      }
      if(ctx.state!=='running')ctx.resume().then(playPending).catch(()=>{});
-     if(!started){
-       started=true;
-       for(const name of ['original','voices','spells',...separate,'boss'])loadTrack(name);
-     }
      sync();
    }catch{$('audioNotice').hidden=false}
  }

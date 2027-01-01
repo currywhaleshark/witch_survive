@@ -14,7 +14,8 @@ fs.mkdirSync('check',{recursive:true});
  page.on('pageerror',e=>{console.log(e.stack);errors.push(e.message)});
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  const snap=async name=>page.screenshot({path:'check/'+name+'.png'});
- const url=process.argv[2]==='phone'?fs.readFileSync('check/phone.txt','utf8').trim():pathToFileURL('night-shift.html').href;
+ const url=process.argv[2]==='phone'?fs.readFileSync('check/phone.txt','utf8').trim():
+   process.argv.find(arg=>arg.startsWith('http'))||pathToFileURL('night-shift.html').href;
  await page.goto(url);await page.waitForSelector('#start:enabled',{timeout:6000});await snap('title');
  for(const id of ['glass','thread','spore','gear']){
    await page.tap('#pick-'+id);await snap(id+'Title');
@@ -62,7 +63,12 @@ fs.mkdirSync('check',{recursive:true});
  assert.ok(await page.evaluate(()=>game.hp===100&&game.level===1&&game.guns.length===0));
  assert.deepEqual(await page.evaluate(()=>Array.from({length:8},(_,i)=>direction(i*Math.PI/4))),[0,1,2,3,4,5,6,7]);
  assert.deepEqual(await page.evaluate(()=>[img.hero,img.mob,img.turret].map(i=>i.width/(i.height/8))),[9,8,1]);
- assert.deepEqual(await page.evaluate(()=>[img.chalk,img.vendor,img.fuse,img.boss].map(i=>i.width/(i.height/8))),[10,10,10,10]);
+ assert.deepEqual(await page.evaluate(async()=>{
+   prepareBossArt(game,bosses[0]);
+   const sheet=game.bossArt.image;
+   await sheet.decode();
+   return [img.chalk,img.vendor,img.fuse,sheet].map(i=>i.width/(i.height/8));
+ }),[10,10,10,10]);
  await page.evaluate(()=>{
    sound=false;start();game.t=250;game.stage=4;game.mobs=[];game.team=[{id:'glass',link:true},{id:'thread',link:true}];showTeam();
    const m=spawn(-1.05,165,'chalk');m.cool=0;enemyStep(m,.02);
@@ -230,7 +236,7 @@ fs.mkdirSync('check',{recursive:true});
        row[m.kind]++;
        const v=m.variant;
        if(v){
-         ok(g.t>=v.start&&v.image.naturalWidth/v.image.naturalHeight===(m.kind==='mob'?1:1.25),'variant timing and frames');
+         ok(g.t>=v.start&&g.foeImages[v.sheet],'variant timing and preload');
          seen.add(v.sheet);row.tough++;
        }
        if(g.stage===12&&m.kind==='mob'&&!m.big&&!m.fast&&!m.formation)(v?variantHP:baseHP).push(m.max);
@@ -279,9 +285,15 @@ fs.mkdirSync('check',{recursive:true});
    return counts;
  });
  console.table(progression);
- await page.evaluate(()=>{
-   start();const g=game;g.t=276;g.stage=4;g.mobs=[];
+ await page.evaluate(async()=>{
+   start();const g=game;g.t=276;g.stage=4;g.mobs=[];state='capture';
+   warmEncounterArt(g);
+   await Promise.all(Object.values(g.foeImages).map(im=>im.decode()));
    for(const [kind,list] of Object.entries(VARIANTS)){
+     for(const v of list){
+       const image=g.foeImages[v.sheet];
+       if(image.naturalWidth/image.naturalHeight!==(kind==='mob'?1:1.25))throw Error('variant frames '+v.sheet);
+     }
      const y={mob:-200,chalk:-95,hound:105,vendor:210}[kind];
      for(let i=0;i<=list.length;i++){
        const m=spawn(0,0,kind);
@@ -408,17 +420,20 @@ fs.mkdirSync('check',{recursive:true});
    }
  });
  console.log('seven variant attacks, regular loot and four boss patterns OK');
- await page.evaluate(()=>{
+ await page.evaluate(async()=>{
    const ok=(v,msg)=>{if(!v)throw Error(msg)};
    for(let i=0;i<ELITE_WAVES.length;i++){
      start();
      const g=game,wave=ELITE_WAVES[i];
      g.mobs=[];g.t=wave.at;g.cleared=Math.floor(i/2);
+     state='capture';warmEncounterArt(g);
+     const image=g.foeImages[wave.spec.art.sheet];
+     await image.decode();
      scheduledWaves();scheduledWaves();
      const m=g.elite;
      ok(m&&g.mobs.filter(o=>o.kind==='elite').length===1&&m.max===m.hp,'one elite per wave');
      ok(m.hp===[145,295,515,858,1352,1829,2498,3276][i],'elite starting HP '+wave.at);
-     ok(m.spec.art.image.complete&&distance(g,m)>120,'loaded elite and safe entry');
+     ok(image.complete&&distance(g,m)>120,'loaded elite and safe entry');
      for(const attack of m.spec.attacks){
        g.cans=[];g.bombs=[];
        Object.assign(m,{x:g.x+120,y:g.y,cool:0,wind:0,dash:0,recover:0});

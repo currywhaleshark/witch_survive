@@ -309,9 +309,6 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
     saveProfile();refresh();draw();finish(true);
    },{hero,route,rank,base});
   }
-  // The fixture jumps past the briefing and a full 19-minute shift.
-  // All artwork must already be requested before opening the first report.
-  await p.evaluate(()=>Promise.all([img.seal.decode(),img.districts.decode(),img.overtime.decode()]));
   const panels=new Set();
   for(const hero of ['gear','glass','thread','spore']){
    const timeout=hero==='glass'||hero==='spore';
@@ -334,7 +331,7 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
    assert.equal(await p.locator('.overtime').locator('.seal,.wonItem,.clearScene').count(),0);
    const panel=await p.evaluate(()=>{
     const style=getComputedStyle(document.querySelector('.overtimeScene'),'::before');
-    if(!style.backgroundImage.includes(img.overtime.src))throw Error('missing defeat background');
+    if(!style.backgroundImage.includes(assetURL('overtime.webp')))throw Error('missing defeat background');
     return style.backgroundPosition;
    });
    panels.add(panel);
@@ -353,8 +350,8 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
   }
   assert.equal(panels.size,4);
   await win('gear',0,0,'rubber_boots');
-  assert.ok(await p.evaluate(()=>getComputedStyle(document.querySelector('.cleared .seal')).backgroundImage.includes(img.seal.src)
-     &&getComputedStyle(document.querySelector('.cleared .clearScene')).backgroundImage.includes(img.districts.src)));
+  assert.ok(await p.evaluate(()=>getComputedStyle(document.querySelector('.cleared .seal')).backgroundImage.includes(assetURL('seal.webp'))
+     &&getComputedStyle(document.querySelector('.cleared .clearScene')).backgroundImage.includes(assetURL(game.district.view))));
   assert.match(await p.textContent('.wonItem'),/이동 속도 \+4% → \+8%/);
   assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.cleared .seal')).animationName),'none');
   await layouts('clear');

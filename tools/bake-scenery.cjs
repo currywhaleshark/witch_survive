@@ -29,6 +29,6 @@ const script=require('esbuild').buildSync({
       scene.dispose();
       return out.toDataURL('image/webp',.93);
     });
-    fs.writeFileSync('web/scenery.webp',Buffer.from(url.split(',')[1],'base64'));
+    fs.writeFileSync('design/scenery.webp',Buffer.from(url.split(',')[1],'base64'));
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -29,21 +29,22 @@ const {pathToFileURL}=require('node:url');
     g.spawn=1e5;g.shops=[];g.mobs=[];g.guard=0;
     g.team=['glass','thread'].map(id=>({id,lv:1,cool:1,volleys:0}));
     showTeam();market.set3D(route%2===0);market.reduceMotion=route===3;
-    await Promise.all(g.bosses.map(b=>b.image.decode()));
-    for(const row of districtBosses.slice(1))if(row!==g.bosses)check(row.every(s=>!s.image),'old sheets');
+    check(!g.bossArt,'boss fetched at dispatch');
    },route);
    for(let i=0;i<4;i++){
-    await p.evaluate(i=>{
+    await p.evaluate(async i=>{
      const g=game,s=g.bosses[i];
      g.drops=[];
      check(s.at===bosses[i].at&&s.hp===bosses[i].hp,'schedule');
      g.t=s.at-5;waves(1/60);refresh();
      check(g.bossWarning===s&&$('bossAlert').textContent.includes('최종')===(i===3),'warning');
+     check(g.bossArt.spec===s,'wrong boss sheet');
+     await g.bossArt.image.decode();
      g.t=s.at;waves(1/60);refresh();draw();
      const b=g.boss;
      const expected=i===3?[12200,14884,23241,31769,41890][g.route]:Math.round(s.hp*g.district.hp);
      check(b?.spec===s&&b.hp===expected&&b.max===expected,'spawn '+s.name);
-     check($('bossName').textContent===s.name&&$('bossPortrait').contains(s.portrait),'vitals');
+     check($('bossName').textContent===s.name&&$('bossPortrait').contains(g.bossArt.portrait),'vitals');
      check(g.deadline===s.at+(i===3?60:90),'deadline');
      g.t+=2;g.x=g.y=0;g.immune=0;
      Object.assign(b,{cool:0,x:0,y:-145});
@@ -112,6 +113,7 @@ const {pathToFileURL}=require('node:url');
        }
      }
      b.hp=0;beatBoss();refresh();draw();
+     check(!g.bossArt&&!$('bossPortrait').querySelector('canvas'),'old boss art');
      const box=g.drops.at(-1);
      check(!g.boss&&!g.bombs.length&&!g.cans.length&&box.type==='royal'&&box.final===(i===3),'reward');
      g.t+=2.1;g.immune=0;hazards(1/60);

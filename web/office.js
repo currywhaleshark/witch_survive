@@ -258,6 +258,7 @@ function briefing(i=profile.campaign.route){
    rules.textContent=active.length?names:'제한 시간 '+LIMIT/60+'분　·　보스 '+bosses.length+'명';
    for(const b of stages.children)b.setAttribute('aria-pressed',Number(b.dataset.route)===i);
    area.dataset.district=i;
+   setArtwork(area,'district-view',d.view);
    area.style.setProperty('--zone',d.tint);
    record.textContent='제'+(i+1)+'구역'+(c.clears[i]?'　·　클리어 '+c.clears[i]+'회':'');
    name.textContent=d.name;

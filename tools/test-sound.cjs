@@ -61,10 +61,13 @@ const fs=require('node:fs');
    assert.deepEqual(await page.evaluate(()=>[$('musicVolume').value,$('fxVolume').value]),['46','74']);
    await page.tap('#start');
    await page.waitForFunction(()=>audit.starts.some(e=>matchesLine(e,'kang')));
-   await page.waitForFunction(()=>audit.files.length===7&&peak()>.001);
+   await page.waitForFunction(()=>audit.files.length===2&&peak()>.001);
    await page.tap('#dispatch');
    await page.evaluate(()=>{game.need=1e6;game.immune=1e6});
-   await page.waitForFunction(()=>audit.files.length===8&&audit.ctx.state==='running'&&peak()>.001,null,{timeout:15000});
+   await page.waitForFunction(()=>audit.files.length===7&&audit.ctx.state==='running'&&peak()>.001,null,{timeout:15000});
+   await page.evaluate(()=>{game.t=221;game.team=[{id:'thread',lv:1,cool:2,volleys:0},{id:'glass',lv:1,cool:1,volleys:0}]});
+   await page.waitForFunction(()=>audit.files.length===8);
+   assert.ok(await page.evaluate(()=>audit.loops.length===1&&!game.boss));
    const sizes=await page.evaluate(()=>audit.files.sort((a,b)=>a-b));
    assert.ok(sizes.every((s,i)=>Math.abs(s-[.42,.43,.6065,19.321,44,110.75,148.01,148.254][i])<.08));
    await page.waitForFunction(()=>audit.starts.some(x=>!x.loop));
@@ -119,7 +122,7 @@ const fs=require('node:fs');
    await page.tap('#pause');await page.tap('#settings');
    assert.deepEqual(await page.evaluate(()=>[$('musicVolume').value,$('fxVolume').value,$('voiceVolume').value]),['39','0','37']);
    await page.tap('#muteAll');
-   await page.waitForFunction(()=>audit.files.length===8&&peak()>.002);
+   await page.waitForFunction(()=>audit.files.length===2&&peak()>.002);
    await page.setViewportSize({width:320,height:568});
    await page.screenshot({path:'check/sound-settings-small.png',animations:'disabled'});
    await page.tap('#settingsPanel .primary');
@@ -134,9 +137,11 @@ const fs=require('node:fs');
    await page.tap('#muteAll');
    assert.deepEqual(await page.evaluate(()=>[$('musicVolume').value,$('fxVolume').value,$('voiceVolume').value]),['46','74','68']);
    await page.tap('#settingsPanel .primary');
+   // Disable automatic hits before waiting for the combat audio to decode.
+   await page.evaluate(()=>{start();game.mobs=[];game.spawn=game.fire=game.need=1e6});
+   await page.waitForFunction(()=>audit.files.length===7&&audit.loops.length);
    // Isolate one volley from automatic fire. Force a guaranteed crit in this test only.
    assert.ok(await page.evaluate(()=>{
-     start();game.mobs=[];game.spawn=game.fire=game.need=1e6;
      const m=spawn(0,130);m.hp=100;
      const n=audit.starts.length;
      hit(m,1);game.gear.ring=100;hit(m,1);
@@ -246,6 +251,10 @@ const fs=require('node:fs');
      assert.ok(!played.has(field.signature),songs[route]);
      played.add(field.signature);
      await page.waitForTimeout(220);
+     if(route===1){
+       await page.evaluate(()=>{game.t=221;game.team=[{id:'thread',lv:1,cool:2},{id:'glass',lv:1,cool:1}]});
+       await page.waitForFunction(()=>audit.files.some(n=>Math.abs(n-44)<.08));
+     }
      const [fight,back]=await page.evaluate(()=>{
        startBoss(game.bosses[0]);
        game.boss.hp=0;beatBoss();
@@ -255,7 +264,7 @@ const fs=require('node:fs');
      boss??=fight.signature;
      assert.equal(fight.signature,boss);
      assert.ok(back.signature===field.signature&&back.offset>0);
-     assert.equal(await page.evaluate(()=>audit.files.length),decoded+route);
+     assert.equal(await page.evaluate(()=>audit.files.length),decoded+route+1);
    }
    assert.equal(played.size,5);
    assert.ok(await page.locator('#audioNotice').isHidden());

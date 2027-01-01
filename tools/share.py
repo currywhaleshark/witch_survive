@@ -23,7 +23,6 @@ def build(output=None, *, lab=False):
         if path.suffix in ('.mp3','.wav'):
             name='audio/'+path.name
             table[name]=data(name)
-    js=js.replace('im.src=src','im.src=assets[src]')
     # Serve the same offline renderer from web/index.html and the standalone game.
     script=subprocess.check_output([
         'node','-e',"""require('esbuild').buildSync({

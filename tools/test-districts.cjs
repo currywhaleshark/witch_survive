@@ -19,7 +19,7 @@ const {pathToFileURL}=require('node:url');
     await p.goto(process.argv[2]||pathToFileURL('night-shift.html').href,{timeout:60000});
     await p.waitForSelector('#start:enabled');
     for(const i of [0,1,2,3,4,0]){
-      const result=await p.evaluate(i=>{
+      const result=await p.evaluate(async i=>{
         sound=false;profile.dispatched=true;profile.campaign.clears.fill(1);profile.campaign.route=i;
         home();selectWitch('gear');start();state='capture';
         const g=game,d=g.district;
@@ -28,7 +28,9 @@ const {pathToFileURL}=require('node:url');
         const locals=g.mobs.filter(m=>m.foe);
         ok(locals.length===(i?4:0)&&locals.every(m=>m.foe===localFoes[d.local]),'resident species');
         const common=g.mobs.filter(m=>!m.foe);
-        g.t=31.9;patrolWave(g);ok(g.mobs.length===10,'early patrol');
+        g.t=31.9;warmEncounterArt(g);
+        await Promise.all(Object.values(g.foeImages).map(im=>im.decode()));
+        patrolWave(g);ok(g.mobs.length===10,'early patrol');
         g.t=32;patrolWave(g);
         const patrol=g.mobs.slice(10);
         ok(patrol.length===(i?i+1:0),'patrol count');
@@ -47,9 +49,10 @@ const {pathToFileURL}=require('node:url');
         return d.name;
       },i);
       for(const mode of ['3d','2d']){
-        const ready=await p.evaluate(active=>{
+        const ready=await p.evaluate(async active=>{
           if(market.active!==active)market.set3D(active);
           draw();
+          if(!active&&game.route){await game.scenery.decode();draw()}
           return market.active===active&&(active||street.route===game.route);
         },mode==='3d');
         assert.ok(ready,result+' '+mode);
@@ -62,7 +65,7 @@ const {pathToFileURL}=require('node:url');
         const names=[];
         for(const m of g.mobs.slice(0,2)){
           if(!m.foe)continue;
-          const {name,image}=m.foe;
+          const {name,sheet}=m.foe,image=g.foeImages[sheet];
           const ok=(v,label)=>{if(!v)throw Error(name+' '+label)};
           names.push(name);
           ok(image.naturalWidth===960&&image.naturalHeight===768,'sheet');

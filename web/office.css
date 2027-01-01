@@ -160,13 +160,9 @@
  min-height:clamp(85px,13cqh - var(--safe)*.23,34cqw);padding:max(4px,9px - var(--safe)*.06) 5.5%;
  color:#fff3d7;text-shadow:0 1px 4px #000;
  background:linear-gradient(90deg,#081014de,#0a111557 55%,transparent 82%),
-   var(--districts) 76% var(--location,0%) / auto 508% no-repeat,#101b22;
+   var(--district-view) 76% center / auto 100% no-repeat,#101b22;
  border:1px solid #ffd992;border-bottom:3px double #f2c778;
 }
-.route[data-district="1"]{--location:25%}
-.route[data-district="2"]{--location:50%}
-.route[data-district="3"]{--location:75%}
-.route[data-district="4"]{--location:100%}
 .route .modePicker{
  position:absolute;right:4%;top:50%;translate:0 -50%;min-height:44px;padding:0 2.6cqw;
  font:700 clamp(12px,3.6cqw,17px) var(--serif);letter-spacing:.01em;

@@ -332,14 +332,41 @@ function scheduledWaves(){
  }
  hordeWave(g,elapsed);
 }
+// Give slow connections 20 game seconds (10 at double speed) before a debut.
+// Elite hunts can use a sheet before it enters the regular spawn pool.
+const ART_LEAD=20;
+const variantArt=Object.values(VARIANTS).flat().map(foe=>({
+ sheet:foe.sheet,at:Math.min(foe.start,...ELITE_WAVES.filter(w=>w.spec.art===foe).map(w=>w.at))
+}));
+function prepareEncounterArt(g){
+ const {local,squad=[]}=g.district;
+ g.foeImages={};
+ if(local){
+   const {sheet}=localFoes[local];
+   g.foeImages[sheet]=battleImage(sheet);
+ }
+ const patrol=squad.map(id=>localFoes[id]).filter(Boolean).map(({sheet})=>({sheet,at:g.reinforce}));
+ g.upcomingArt=patrol.concat(variantArt).sort((a,b)=>a.at-b.at);
+}
+function warmEncounterArt(g){
+ while(g.upcomingArt.length&&g.t+ART_LEAD>=g.upcomingArt[0].at){
+   const {sheet}=g.upcomingArt.shift();
+   g.foeImages[sheet]=battleImage(sheet);
+ }
+}
 function waves(dt){
  const g=game,stage=Math.min(19,Math.floor(g.t/60));
  if(stage!==g.stage){
    g.stage=stage;
    if(stage<4){announce(stages[stage]);sfx('wave')}
  }
+ warmEncounterArt(g);
  const next=g.bosses[g.cleared];
  if(!g.boss&&next){
+   if(g.t+ART_LEAD>=g.roundStart+next.at&&g.bossArt?.spec!==next){
+     prepareBossArt(g,next);
+     soundtrack.sync();
+   }
    if(g.t>=g.roundStart+next.at)startBoss(next);
    else if(g.t>=g.roundStart+next.at-BOSS_WARNING&&g.bossWarning!==next){
      g.bossWarning=next;sfx('warn');
@@ -723,6 +750,7 @@ function danger(g){
 }
 function drawEnemy(m,g){
  const boss=m.kind==='boss',regular=m.kind==='mob',elite=m.kind==='elite';
+ if(boss&&m!==g.boss)return; // The defeated boss can remain in the list until the next tick.
  const v=m.variant;
  const size=m.foe?.size||(regular?m.r*2.8:boss?m.spec.size:elite?115:m.kind==='hound'?84:m.kind==='chalk'?76:m.kind==='fuse'?88:77)*(v?.scale||1);
  shadow(m,m.r);
@@ -740,7 +768,11 @@ function drawEnemy(m,g){
  const frame=sweep?(sweep.active?9:8):posed&&m.wind>0?8:posed&&(m.dash>0||m.recover>0)?9:Math.floor(m.phase+frameTime*(m.fast?16:10))%8;
  const facing=sweep?sweep.angle:m.wind>0||m.dash>0?m.lock:angle(m,m.formation||frozen||g);
  const lift=m.foe===localFoes.gull&&m.dash>0?5:m.foe?m.foe.lift:regular?4:m.kind==='hound'?8:size*.23;
- sprite(boss?bossArt(g,m).image:elite?m.spec.art.image:v?v.image:m.foe?m.foe.image:img[m.kind],frame,m,size,facing,-lift);
+ const art=elite?m.spec.art:v||m.foe;
+ const sheet=boss?g.bossArt.image:art?g.foeImages[art.sheet]:img[m.kind];
+ // Keep a visible, animated body even when a regional sheet is late or unavailable.
+ if(sheet?.complete&&sheet.naturalHeight)sprite(sheet,frame,m,size,facing,-lift);
+ else sprite(img[m.kind]||img.vendor,frame%8,m,size,facing,-lift);
  ctx.globalAlpha=1;
  const y=m.y-(regular?34:size*.56);
  if(frozen){
