@@ -14,7 +14,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{pathToFileURL}
   async function reload(){
    await p.reload();await p.waitForSelector('#start:enabled');await p.evaluate(()=>{sound=false});
   }
-  await p.goto(pathToFileURL('night-shift.html').href);
+  await p.goto(process.argv[2]||pathToFileURL('night-shift.html').href);
   await p.evaluate(()=>localStorage.setItem(SAVE_KEY,JSON.stringify({coins:500,power:3,life:1})));
   await reload();
   assert.deepEqual(await p.evaluate(()=>[profile.coins,profile.power,profile.life,unlocked(),profile.campaign.bag.length]),[500,3,1,0,0]);
@@ -83,9 +83,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{pathToFileURL}
      g.t=34;g.mobs=[];patrolWave(g);ok(g.mobs.length===(d.squad?.length||0),'wave '+i);
      g.immune=0;g.hp=100;hurt(10);ok(Math.abs(g.hp-100+10*d.damage)<.001,'damage '+i);
      const n=c.bag.length;
-     for(const spec of bosses){
+     for(const spec of g.bosses){
        g.t=spec.at;startBoss(spec);
-       ok(g.boss.hp===Math.round(spec.hp*d.hp),'boss hp');
+       const scale=spec===g.bosses.at(-1)?d.finalBossScale:1;
+       ok(g.boss.hp===Math.round(spec.hp*d.hp*scale),'boss hp');
        g.boss.hp=0;beatBoss();
      }
      ok(state==='play'&&c.bag.length===n+1&&g.prize.rank>=d.min,'prize saved on defeat');

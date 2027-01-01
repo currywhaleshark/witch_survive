@@ -74,11 +74,14 @@ const ELITE_WAVES=[145,295,500,800,1180,1540,1980,2520].map((hp,i)=>({
  at:Math.floor(i/2)*300+(i%2?188:80),hp,spec:ELITES[i%2]
 }));
 function ramp(t,start,end){return Math.max(0,Math.min(1,(t-start)/(end-start)))}
-function enemyHealth(base,variant,t){
+function lateWaveScale(t,bonus){return 1+bonus*ramp(t,300,1080)}
+function enemyHealth(base,variant,t,big=false){
  // Scale the extra armor only. A ring, breach or large body keeps its own base.
  const armor=variant?variant.hp*(1+(variant.tier===2?5:3)*ramp(t,240,1080)):0;
  // A fresh witch can still one-shot an opening shell in the market.
- return Math.max(2,Math.round((base+armor)*1.25*(1+.8*ramp(t,300,1140))));
+ const hp=Math.max(2,Math.round((base+armor)*1.25*(1+.8*ramp(t,300,1140))));
+ // A heavy variant gets the late-wave bonus only once.
+ return big||variant?hp*lateWaveScale(t,.35):hp;
 }
 function streetRate(t,stage){
  const rate=[2.1,3.2,4.2,5.2][stage]??(5.1+.8*(stage%5)+.55*Math.floor(stage/5));
@@ -216,7 +219,7 @@ function spawn(a,r,kind='mob',role=''){
    chalk:[5+stage,14,64],vendor:[11+stage,17,48],fuse:[14+stage,18,48],boss:[850,BOSS_RADIUS,81],elite:[1,25,85],
    ring:[4+stage*2,17,42],breach:[9+stage,24,52]
  }[role||kind];
- const health=enemyHealth(foe?.stats?hp+stage:hp,variant,g.t)*g.district.hp;
+ const health=enemyHealth(foe?.stats?hp+stage:hp,variant,g.t,big)*g.district.hp;
  const m={kind,variant,foe,x:g.x+Math.cos(a)*r,y:g.y+Math.sin(a)*r,hp:health,max:health,r:radius,speed:speed*(foe?.pace||1),phase:rand()*8,flash:0,big,fast,
     cool:.5+rand()*.65,wind:0,dash:0,recover:0,slow:0,poison:0,seeds:0,stitches:0,cycle:0};
  market?.resolve(g.shops,m);
@@ -277,7 +280,8 @@ function spawnElite(wave){
  let a=wave.spec===ELITES[0] ? .56 : PI-.56;
  for(let i=0;i<8&&market&&market.clearLength(g.shops,g,a,183,25)<183;i++)a+=PI/4;
  const m=g.elite=spawn(a,183,'elite');
- const hp=Math.round((g.laps?ELITE_WAVES.at(-1).hp:wave.hp)*g.district.hp);
+ const base=g.laps?ELITE_WAVES.at(-1).hp:wave.hp;
+ const hp=Math.round(base*g.district.hp*lateWaveScale(g.t,.30));
  Object.assign(m,{spec:wave.spec,hp,max:hp,cool:1.6});
  announce('정예 · '+m.spec.name);sfx('elite');soundtrack.partner('strong');
 }

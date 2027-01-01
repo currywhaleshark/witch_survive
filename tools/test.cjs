@@ -255,13 +255,22 @@ fs.mkdirSync('check',{recursive:true});
    const [mid,high]=VARIANTS.mob;
    ok(enemyHealth(1,null,0)===2,'opening shell HP');
    ok(enemyHealth(5,null,1080)===11,'late unarmored HP');
-   ok(enemyHealth(5,mid,1080)===37&&enemyHealth(5,high,1080)===102,'late armored HP');
+   ok(enemyHealth(5,mid,1080)===37*1.35&&enemyHealth(5,high,1080)===102*1.35,'late armored HP');
+   for(const [t,scale] of [[300,1],[690,1.175],[1080,1.35],[1140,1.35]]){
+     ok(enemyHealth(15,null,t,true)===enemyHealth(15,null,t)*scale,'heavy HP at '+t);
+     ok(enemyHealth(15,mid,t,true)===enemyHealth(15,mid,t),'heavy variant bonus applied twice');
+   }
    for(const v of Object.values(VARIANTS).flat()){
      ok(enemyHealth(5,v,240)===Math.round((5+v.hp)*1.25),'base armor in first act');
      const early=enemyHealth(5,v,300),middle=enemyHealth(5,v,660),late=enemyHealth(5,v,1080);
      ok(early<middle&&middle<late,'armor progression '+v.sheet);
+     const armored=5+v.hp*(v.tier===2?6:4);
+     ok(late===enemyHealth(armored,null,1080)*1.35,'late variant HP '+v.sheet);
    }
-   start();game.t=1080;game.cleared=3;game.spawn=0;game.restUntil=1085;
+   start();game.t=1080;game.stage=18;game.cleared=3;game.spawn=0;game.restUntil=1085;
+   game.shares[mid.sheet]=game.shares[high.sheet]=0;
+   const breach=spawn(0,180,'mob','breach');
+   ok(breach.big&&!breach.variant&&breach.hp===28*1.35,'heavy spawn HP');
    waves(1/60);ok(game.spawn===1,'preserve rest cadence');
    game.t=1140;game.spawn=0;waves(1/60);
    ok(game.boss.max===12200&&game.spawn===1/(2.1+3*.4),'final boss HP and reinforcements');
@@ -407,8 +416,8 @@ fs.mkdirSync('check',{recursive:true});
      g.mobs=[];g.t=wave.at;g.cleared=Math.floor(i/2);
      scheduledWaves();scheduledWaves();
      const m=g.elite;
-     ok(m&&g.mobs.filter(o=>o.kind==='elite').length===1&&m.max===wave.hp,'one elite per wave');
-     ok(m.hp===[145,295,500,800,1180,1540,1980,2520][i],'elite starting HP');
+     ok(m&&g.mobs.filter(o=>o.kind==='elite').length===1&&m.max===m.hp,'one elite per wave');
+     ok(m.hp===[145,295,515,858,1352,1829,2498,3276][i],'elite starting HP '+wave.at);
      ok(m.spec.art.image.complete&&distance(g,m)>120,'loaded elite and safe entry');
      for(const attack of m.spec.attacks){
        g.cans=[];g.bombs=[];

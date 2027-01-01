@@ -154,6 +154,19 @@ const fs=require('node:fs');
    await p.tap('#applyModes');
    await p.tap('#dispatch');
    assert.deepEqual(await p.evaluate(()=>[game.modes,game.coinBonus,game.speedFactor]),[[],0,1]);
+   await p.evaluate(()=>{
+     readCampaign({clears:[1,1,1,1,1],route:4,modes:[[],[],[],[],['hard','endless']]});
+     start();
+     const g=game;
+     g.cleared=3;g.t=1140;waves(1/60);
+     if(g.boss.max!==58646)throw Error('hard tower finale');
+     g.boss.hp=0;beatBoss();
+     for(const [i,spec] of g.bosses.entries()){
+       g.t=g.roundStart+spec.at;waves(1/60);
+       if(g.boss.max!==(i===3?87969:59438))throw Error('second lap tower boss '+i);
+       g.boss.hp=0;beatBoss();
+     }
+   });
    assert.deepEqual(errors,[]);
    console.log('Modes: district locks, persistence, layout, all 8 combinations, 2x clock, coins, odds and two endless rounds OK');
  }finally{await browser.close()}

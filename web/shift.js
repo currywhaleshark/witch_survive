@@ -335,7 +335,9 @@ function startBoss(spec){
  g.mobs=g.mobs.filter(m=>m.kind==='mob'&&!m.formation).slice(0,12);
  const radius=Math.min(215,H*.25);
  const boss=g.boss=spawn(bossEntryAngle(g,spec,radius),radius,'boss');
- const hp=Math.round((g.laps?g.bosses.at(-1).hp:spec.hp)*g.district.hp);
+ // Later endless laps share the final base HP, but only the finale gets the district bonus.
+ const final=g.bosses.at(-1),base=g.laps?final.hp:spec.hp;
+ const hp=Math.round(base*g.district.hp*(spec.at===final.at?g.district.finalBossScale:1));
  Object.assign(boss,{hp,max:hp,spec,cool:1.8,arrived:g.t,followIndex:0});
  g.deadline=g.endless?Infinity:Math.min(LIMIT,spec.at+90);
  g.banner=0;soundtrack.sync();sfx(['danger','sluice','boiler','vault'][g.cleared]||'danger');
