@@ -1,6 +1,8 @@
 # 마녀분소 야간당직 · 야시장
 
-[브라우저에서 바로 플레이](https://currywhaleshark.github.io/witch_survive/)
+[브라우저에서 바로 플레이](https://currywhaleshark.github.io/witch_survive/) · [오프라인 버전 다운로드 (ZIP)][offline]
+
+[offline]: https://currywhaleshark.github.io/witch_survive/night-shift.zip
 
 시작 화면에서 마녀의 얼굴을 누르고 **출동 준비**를 선택한다. 마녀 얼굴 아래에서 고유 무기 두 가지 중 하나를 고르고 원하는 구역으로 출동한다. 마녀마다 마지막 선택이 저장된다. 선택하지 않은 고유 무기는 이번 전투의 강화 후보에 나오지 않는다. 기본 규칙에서는 20분 안에 보스 넷을 쓰러뜨리면 성공이다. 클리어한 구역에서는 하드·무한·배속 모드를 조합할 수 있다. 레벨업과 짝꿍 선택 중에는 시간이 멈춘다.
 
@@ -341,8 +343,8 @@
 
 ## 실행
 
-- PC에서는 [단일 HTML 파일](night-shift.html)을 다운로드해 브라우저로 연다. WASD나 방향키로 이동하고 1·2·3으로 강화한다. Esc로 일시정지한다.
-- 폰에서 시험하려면 전체 저장소를 내려받고 Windows PC에서 `phone.cmd`를 실행한다. PC와 같은 네트워크에 연결한 폰으로 생성된 `phone.png`를 스캔한다. 실행 창에서 Ctrl+C로 서버를 종료할 수 있다. 방화벽이나 게스트 네트워크의 기기 격리 설정에 따라 접속이 제한될 수 있다.
+- PC에서는 [오프라인 버전][offline]의 압축을 풀고 `night-shift.html`을 브라우저로 연다. 별도 설치 없이 이 파일 하나로 플레이할 수 있다. WASD나 방향키로 이동하고 1·2·3으로 강화한다. Esc로 일시정지한다.
+- 폰에서 로컬 변경 사항을 시험하려면 Windows PC에 Node.js와 Python, Pillow를 설치하고 저장소 루트에서 `phone.cmd`를 실행한다. 첫 실행 시 `node_modules`가 없으면 `npm ci`로 의존성을 설치한다. 실행할 때마다 최신 소스로 게임을 빌드한다. PC와 같은 네트워크에 연결한 폰으로 생성된 `phone.png`를 스캔한다. 실행 창에서 Ctrl+C로 서버를 종료할 수 있다. 방화벽이나 게스트 네트워크의 기기 격리 설정에 따라 접속이 제한될 수 있다.
 - 서버는 이 PC의 사설 IPv4 주소에서 8787번 포트를 사용한다. 같은 /24 대역에서 임의로 생성된 경로를 아는 사람에게 게임 HTML 한 개를 제공한다. 로그인은 없다. 링크와 QR은 개인용으로 보관한다.
 
 ### 스킬 연습장
@@ -485,7 +487,7 @@
 
 `node tools/test-battle-ui.cjs`는 강화 선택부터 상자 진화, 클리어 보고서의 장비 교체와 되돌리기, 다음 구역 이동까지 확인한다. 화면 크기별 결과는 `check/battle-*.png`에 저장한다.
 
-`main`에 푸시하면 [GitHub Actions](https://github.com/currywhaleshark/witch_survive/actions/workflows/pages.yml)가 게임을 빌드하고 GitHub Pages에 배포한다. 웹에서는 이미지와 음원을 개별 파일로 제공한다. 기존 ChatGPT Sites와 GitHub Pages는 도메인이 달라 저장 데이터를 공유하지 않는다.
+`main`에 푸시하면 [GitHub Actions](https://github.com/currywhaleshark/witch_survive/actions/workflows/pages.yml)가 웹 버전과 [오프라인 버전][offline]을 함께 빌드해 GitHub Pages에 배포한다. 웹에서는 이미지와 음원을 개별 파일로 제공하고, 다운로드용 `night-shift.zip`에는 `night-shift.html` 한 파일만 담는다. 기존 ChatGPT Sites와 GitHub Pages는 도메인이 달라 저장 데이터를 공유하지 않는다.
 
 게임용 음원은 `web/audio/`에 있다. 구역별 전투곡은 `web/campaign.js`의 `music`에서 지정한다. 2~5구역 곡은 직접 합성한 소리와 TimGM6mb 악기를 사용한 오리지널 연주곡이다. `web/sound.js`는 구역 전투곡 중 현재 재생할 한 곡만 디코딩해 보관하고, 공통 보스곡 `boss.mp3`는 미리 준비한다.
 
@@ -497,7 +499,7 @@
 
 `node tools/test-storm.cjs`로 광속 유리날의 반사와 경로별 타격, 화면 크기 변경, 돋보기 덩굴 화형의 화상과 화염 지대 피해 집계를 확인한다.
 
-프로젝트 루트에서 `npm ci`로 Three.js와 esbuild를 설치한 뒤 `python tools/share.py`로 `web/market.bundle.js`와 오프라인 실행 파일 `night-shift.html`을 만든다. `phone.cmd`는 완성된 HTML을 제공하므로 소스를 수정했으면 먼저 다시 빌드한다.
+프로젝트 루트에서 `npm ci`로 Three.js와 esbuild를 설치한 뒤 `python tools/share.py`로 `web/market.bundle.js`와 오프라인 실행 파일 `night-shift.html`을 만든다. 두 파일 모두 Git 추적 대상에서 제외된다. 로컬에서 테스트할 때는 소스를 수정한 뒤 다시 빌드한다.
 
 배경은 `web/market/`의 Three.js 직교 카메라와 반사 셰이더로 그리고, 캐릭터와 위험 표시는 기존 전투 좌표를 쓰는 2D 캔버스에서 그린다. `node tools/test-layout.mjs`로 매대 배치와 우회 경로를 검사한다. `node tools/test-market.cjs`는 기본 장비, 강화 효과, 터치, 충돌, 저장, WebGL 대체 동작을 검사하고 `check/market-effects.png`에 네 마녀의 강화 장면을 모은다.
 

@@ -1,5 +1,7 @@
 # Local builds, test captures, and private play links
 /check/
+/_site/
+/night-shift.html
 /night-shift-site/
 /night-shift-*-test.html
 /skill-lab.html

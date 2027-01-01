@@ -31,6 +31,11 @@ jobs:
           mkdir -p _site
           cp web/index.html web/*.js web/*.css web/*.webp web/*.png web/*.jpg web/*.woff2 web/duty-license.txt _site/
           cp -r web/audio _site/
+      - name: Package the standalone game for download
+        run: |
+          test -s night-shift.html
+          python3 -m zipfile -c _site/night-shift.zip night-shift.html
+          unzip -t _site/night-shift.zip
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
