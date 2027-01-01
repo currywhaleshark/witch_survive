@@ -11,15 +11,16 @@ const fs=require('node:fs');
    const errors=[];
    p.on('pageerror',e=>errors.push(e.message));
    const snap=name=>p.screenshot({path:'check/mode-'+name+'.png'});
-   await p.goto(process.argv[2]||pathToFileURL('night-shift.html').href);
+   await p.goto(process.argv[2]||pathToFileURL('night-shift.html').href,{timeout:60000});
    const ready=async()=>{
      await p.waitForSelector('#start:enabled');
      await p.evaluate(async()=>{sound=false;await document.fonts.ready});
    };
    await ready();
    await p.evaluate(()=>{
-     readCampaign({clears:[1,0],modes:[['hard','hard','bogus'],['fast']]});
+     readCampaign({clears:[1,1,1,1,0],hardLevels:[0,1.2,'3',6,5],modes:[['hard','hard','bogus'],[],[],[],['fast']]});
      if(profile.campaign.modes.flat().join()!=='hard')throw Error('locked or malformed modes');
+     if(profile.campaign.hardLevels.some(n=>n!==1))throw Error('locked or malformed hard levels');
      readCampaign({clears:[1,0]});saveProfile();
    });
    await p.tap('#start');
@@ -44,7 +45,7 @@ const fs=require('node:fs');
        if(d.scrollWidth>d.clientWidth+1||d.scrollHeight>d.clientHeight+1)bad.push('scroll');
        for(const b of d.querySelectorAll('button')){
          const r=b.getBoundingClientRect();
-         if(r.height<44||!b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))bad.push(b.textContent);
+         if(r.width<44||r.height<44||!b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))bad.push(b.textContent);
        }
        return bad;
      });
@@ -57,7 +58,7 @@ const fs=require('node:fs');
    await p.tap('#chooseModes');await p.tap('[data-mode=fast]');
    await p.tap('#cancelModes');
    await p.tap('[data-route="1"]');await p.tap('[data-route="0"]');
-   assert.match(await p.textContent('.route p'),/하드 · 무한 · 배속/);
+   assert.match(await p.textContent('.route p'),/하드 1단계 · 무한 · 배속/);
    await snap('briefing');
    await p.reload();await ready();await p.tap('#start');await p.tap('#dispatch');
    await p.evaluate(()=>{
@@ -70,11 +71,16 @@ const fs=require('node:fs');
      const c=profile.campaign;
      c.clears.fill(1);
      for(let i=0;i<districts.length;i++){
-       let previous=0;
-       for(let count=0;count<=3;count++){
-         const weights=clearOdds(i,count);
-         ok(weights.reduce((a,b)=>a+b)===100&&weights.slice(0,districts[i].min).every(v=>!v),'guaranteed rank');
-         ok(weights[3]>previous,'rarity did not improve');previous=weights[3];
+       for(const other of [[],['fast'],['endless'],['fast','endless']]){
+         let previous=combatDistrict(i,other,0,5);
+         ok(previous.hp===districts[i].hp&&previous.coinBonus===20*other.length,'disabled hard level');
+         for(let level=1;level<=5;level++){
+           const d=combatDistrict(i,['hard',...other],0,level),weights=d.prizeOdds;
+           ok(d.hp>previous.hp&&d.damage>previous.damage&&d.rate>previous.rate,'increasing difficulty');
+           ok(weights.reduce((a,b)=>a+b)===100&&weights.slice(0,d.min).every(v=>!v),'guaranteed rank');
+           ok(weights[3]===2+4*(level+other.length)&&d.coinBonus===20*(level+other.length),'stacked rewards');
+           previous=d;
+         }
        }
      }
      ok(gearOdds.join()==='60,28,10,2','gacha unchanged');
@@ -167,7 +173,62 @@ const fs=require('node:fs');
        g.boss.hp=0;beatBoss();
      }
    });
+   await testHardLevels(p,snap,ready);
    assert.deepEqual(errors,[]);
-   console.log('Modes: district locks, persistence, layout, all 8 combinations, 2x clock, coins, odds and two endless rounds OK');
+   console.log('Modes: locks, 5 hard levels, per-district saves, layout, combinations, 2x clock, coins, odds and endless rounds OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+async function testHardLevels(p,snap,ready){
+ await p.evaluate(()=>{
+   home();
+   readCampaign({clears:[1,1,1,1,1],modes:[['hard']],route:4});
+   saveProfile();
+ });
+ await p.tap('#start');await p.tap('#chooseModes');
+ assert.ok(await p.isDisabled('#hardDown'));
+ for(let n=2;n<=5;n++){
+   await p.tap('#hardUp');
+   assert.equal(await p.textContent('#hardLevel'),String(n));
+   assert.equal(await p.textContent('#modeCoins'),'각인전 +'+n*20+'%');
+   assert.equal(await p.getAttribute('[data-mode=hard]','aria-pressed'),'true');
+ }
+ assert.ok(await p.isDisabled('#hardUp'));
+ assert.deepEqual(await p.locator('#modeOdds b').allTextContents(),['0%','0%','78%','22%']);
+ assert.equal(await p.textContent('#hardStats'),'적 체력 +120% · 피해 +65%\n일반 적 출현 빈도 +40%');
+ await snap('hard5');
+ await p.tap('[data-mode=hard]');
+ assert.equal(await p.textContent('#modeCoins'),'각인전 +0%');
+ assert.equal(await p.textContent('#hardLevel'),'5');
+ await p.tap('[data-mode=hard]');
+ for(const id of ['fast','endless'])await p.tap('[data-mode='+id+']');
+ assert.equal(await p.textContent('#modeCoins'),'각인전 +140%');
+ assert.deepEqual(await p.locator('#modeOdds b').allTextContents(),['0%','0%','70%','30%']);
+ await p.tap('#applyModes');
+ assert.deepEqual(await p.locator('.threat b').allTextContents(),['510%','267%','196%']);
+ assert.equal(await p.textContent('.reward .money'),'+360');
+ await snap('hard5-briefing');
+ await p.tap('#chooseModes');await p.tap('#hardDown');
+ assert.equal(await p.textContent('#hardLevel'),'4');
+ await p.tap('#cancelModes');
+ await p.reload();await ready();await p.tap('#start');
+ await p.tap('[data-route="0"]');
+ assert.equal(await p.textContent('.route p'),'하드 1단계');
+ await p.tap('[data-route="4"]');
+ assert.equal(await p.textContent('.route p'),'하드 5단계 · 무한 · 배속');
+ await p.tap('#dispatch');
+ await p.evaluate(()=>{
+   const g=game;
+   pause();
+   if(g.district.hardLevel!==5||g.coinBonus!==140||g.district.prizeOdds[3]!==30)throw Error('hard 5 dispatch');
+   const purse=profile.coins;
+   g.cleared=3;g.t=1140;waves(1/60);
+   if(g.boss.max!==Math.round(12200*2.32*2.2*1.48))throw Error('hard 5 tower finale');
+   g.boss.hp=0;beatBoss();
+   if(g.laps!==1||g.district.hp!==2.32*2.2*1.5||g.district.prizeOdds[3]!==30)throw Error('hard 5 next lap');
+   if(profile.coins-purse!==360||bankCoins(5)!==12)throw Error('hard 5 rewards');
+ });
+ assert.match(await p.textContent('.pauseDistrict'),/하드 5단계/);
+ await p.tap('[aria-controls=leaveDialog]');await p.tap('#confirmLeave');
+ assert.match(await p.textContent('.modeResult'),/하드 5단계 · 무한 · 배속 · 각인전 \+140% · 장비 1개/);
+}

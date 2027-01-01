@@ -389,7 +389,7 @@ function pause(){
  const district=ui(record,'div','pauseDistrict');
  districtScene(district,g);
  ui(district,'b','',g.district.name);
- if(g.modes.length)ui(district,'span','bossNote',modeNames(g.modes)+(g.endless?' · '+(g.laps+1)+'회차':''));
+ if(g.modes.length)ui(district,'span','bossNote',modeNames(g.modes,g.district.hardLevel)+(g.endless?' · '+(g.laps+1)+'회차':''));
  if(next){
    const secs=Math.ceil(Math.max(0,(g.boss?g.deadline:g.roundStart+next.at)-g.t));
    ui(district,'span','bossNote',next.name+' · '+(g.endless&&g.boss?'전투 중':timeText(secs)+(g.boss?' 남음':' 후 등장')));
@@ -494,7 +494,7 @@ function finish(won){
    ui($('heading'),'span',timedOut?'reason timeout':'reason',timedOut?'시간 초과':g.hp>0&&g.endless?'도전 종료':'체력 소진');
  }
  battleRecord(g);
- if(g.modes.length)ui($('summary'),'div','modeResult',modeNames(g.modes)+' · 각인전 +'+g.coinBonus+'%'+(g.endless?' · 장비 '+g.laps+'개':''));
+ if(g.modes.length)ui($('summary'),'div','modeResult',modeNames(g.modes,g.district.hardLevel)+' · 각인전 +'+g.coinBonus+'%'+(g.endless?' · 장비 '+g.laps+'개':''));
  const reward=ui($('summary'),'div','rewardTotal',friends[g.hero].name+' Lv.'+g.level);
  ui(reward,'span','money','+'+g.coins);
  ui(reward,'small','','보유 '+profile.coins);

@@ -15,10 +15,21 @@ const districts=[
 const gearLimit=5,gearCost=60,pieceCost=40;
 const gearOdds=[60,28,10,2],pieceOdds=[65,27,8];
 const challengeModes={hard:'하드',endless:'무한',fast:'배속'};
-const modeCoinPercent=20;
+const modeCoinPercent=20,hardLevelMax=5;
+function validHardLevel(level){
+ // Saves from before the level selector used today's level 1.
+ return Number.isInteger(level)&&level>=1&&level<=hardLevelMax?level:1;
+}
+function hardBoost(level){
+ if(!level)return {hp:0,damage:0,rate:0};
+ return {hp:40+20*(level-1),damage:25+10*(level-1),rate:20+5*(level-1)};
+}
 // Only district clears use these weights. A district's guaranteed rank
 // absorbs the probability of every lower tier, just as in a normal run.
-const clearWeights=[gearOdds,[45,32,17,6],[30,36,24,10],[15,40,31,14]];
+const clearWeights=[
+ gearOdds,[45,32,17,6],[30,36,24,10],[15,40,31,14],
+ [10,35,37,18],[6,30,42,22],[3,25,46,26],[1,19,50,30]
+];
 function clearOdds(route,count){
  const odds=clearWeights[count].slice(),min=districts[route].min;
  for(let i=0;i<min;i++){odds[min]+=odds[i];odds[i]=0}
@@ -28,10 +39,14 @@ function validModes(c,route,list=c.modes?.[route]){
  if(!c.clears[route]||!Array.isArray(list))return [];
  return Object.keys(challengeModes).filter(id=>list.includes(id));
 }
-function combatDistrict(route,modes,laps=0){
- const d=districts[route],hard=modes.includes('hard');
- return {...d,hp:d.hp*(hard?1.4:1)*(1+.5*laps),
-   damage:d.damage*(hard?1.25:1)*(1+.2*laps),rate:d.rate*(hard?1.2:1)};
+function combatDistrict(route,modes,laps=0,level=1){
+ const d=districts[route],hardLevel=modes.includes('hard')?validHardLevel(level):0;
+ const boost=hardBoost(hardLevel);
+ // Each hard level counts once, as does each other enabled mode.
+ const steps=modes.length+Math.max(0,hardLevel-1);
+ return {...d,hardLevel,coinBonus:steps*modeCoinPercent,prizeOdds:clearOdds(route,steps),
+   hp:d.hp*(1+boost.hp/100)*(1+.5*laps),
+   damage:d.damage*(1+boost.damage/100)*(1+.2*laps),rate:d.rate*(1+boost.rate/100)};
 }
 const pieceRanks=['그을음','불씨','청염'];
 const synthesisCount=5;
@@ -115,6 +130,7 @@ function readCampaign(raw){
  }
  c.route=Math.min(safe(raw?.route),unlocked());
  c.modes=districts.map((_,i)=>validModes(c,i,raw?.modes?.[i]));
+ c.hardLevels=districts.map((_,i)=>c.clears[i]?validHardLevel(raw?.hardLevels?.[i]):1);
  for(const id of Object.keys(namePieces))c.stock[id]=safe(raw?.stock?.[id]);
  // Older saves used "thread" for the returning scissors. Move the socket
  // with the weapon so a projectile-count fragment cannot be lost on load.
@@ -266,7 +282,7 @@ function clearDistrict(g){
  g.paidRound=g.laps;
  const c=profile.campaign,i=g.route,d=districts[i];
  c.clears[i]++;
- g.prize=giveGear(rollRank(clearOdds(i,g.modes.length)),g.hero);
+ g.prize=giveGear(rollRank(g.district.prizeOdds),g.hero);
  bankCoins(d.coins);
 }
 function patrolWave(g){

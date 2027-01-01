@@ -597,7 +597,7 @@ p b{color:var(--cyan)}
 .route .modePicker:disabled:after{content:"클리어 시 개방";display:block;font:600 .82em/1.4 sans-serif;color:#f4cb85}
 #modeRoute{font-size:clamp(12px,3.6cqw,16px);letter-spacing:.04em}
 #modeList{display:grid;gap:clamp(5px,1cqh,10px)}
-#modeList button{
+#modeList>.bookPage{
  display:grid;position:relative;grid-template-columns:auto 1fr auto;align-items:center;text-align:left;
  padding:clamp(10px,1.8cqh,20px) 3.4cqw;gap:2.7cqw;min-height:54px;
 }
@@ -609,15 +609,29 @@ p b{color:var(--cyan)}
 #modeList [data-mode=endless] svg{background:radial-gradient(#574f85,#252043)}
 #modeList b{font:700 clamp(17px,5.2cqw,25px) var(--serif)}
 #modeList small{display:block;margin-top:3px;font-size:clamp(12px,3.52cqw,16px);font-weight:600;line-height:1.45;letter-spacing:-.035em}
-#modeList button:after{
+#modeList>.bookPage:after{
  content:"";display:grid;place-items:center;width:clamp(22px,6.9cqw,33px);aspect-ratio:1;
  color:#153e32;font:900 clamp(17px,5cqw,23px)/1 sans-serif;
  border:1.5px solid #906838;border-radius:4px;background:#fffae380;box-shadow:inset 0 1px 3px #48271744;
 }
-#modeList [aria-pressed=true]{background:linear-gradient(115deg,#1f6256,#103d38);color:#ffefc9}
-#modeList [aria-pressed=true]:before{border-color:#e6b86e}
-#modeList [aria-pressed=true]:after{content:"✓";background:#ffdd93;border-color:#ffeab8;box-shadow:none}
-#modeList button:focus-visible{outline:0;box-shadow:inset 0 0 0 2px #ffc465}
+#modeList>.bookPage:is([aria-pressed=true],:has([aria-pressed=true])){background:linear-gradient(115deg,#1f6256,#103d38);color:#ffefc9}
+#modeList>.bookPage:is([aria-pressed=true],:has([aria-pressed=true])):before{border-color:#e6b86e}
+#modeList>.bookPage:is([aria-pressed=true],:has([aria-pressed=true])):after{content:"✓";background:#ffdd93;border-color:#ffeab8;box-shadow:none}
+#modeList>.bookPage:is(:focus-visible,:has(:focus-visible[data-mode])){outline:0;box-shadow:inset 0 0 0 2px #ffc465}
+/* Stretch the toggle across the card while keeping the arrows separate. */
+#hardCard [data-mode]{display:grid;place-items:center;min-width:44px;min-height:44px;margin-inline:-3px;padding:0;outline:0;transform:none}
+#hardCard [data-mode]:before{content:"";position:absolute;inset:0;z-index:1}
+#hardRow{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#hardSteps{
+ display:flex;align-items:center;justify-content:space-between;position:relative;z-index:2;
+ height:clamp(28px,7.7cqw,36px);padding-left:7px;border:1px solid #ae9059;border-radius:5px;
+ font-size:clamp(12px,3.4cqw,16px);font-weight:700;color:var(--gold);background:#082826;
+}
+#hardSteps button{width:44px;height:44px;padding:0;font:700 25px/1 Georgia;color:#ffda88}
+#hardSteps button:disabled{opacity:.32}
+#hardSteps button:focus-visible{outline-offset:-6px}
+#hardLevel{min-width:1ch;text-align:center;font:700 clamp(18px,5cqw,24px)/1 Georgia;color:#fff5d5}
+#hardStats{white-space:pre-line}
 #modeRewards{margin:1.9cqh 0;padding:1.5cqh 1.6cqw;border-block:1px solid #dcae6377;background:#081d2166}
 #modeRewards>div{display:flex;align-items:center;justify-content:space-between;font-size:clamp(13px,3.8cqw,18px)}
 #modeCoins{color:#ffdc88;gap:1cqw}
@@ -632,7 +646,7 @@ p b{color:var(--cyan)}
 #time.endlessClock{font-size:clamp(15px,4.65cqw,23px);letter-spacing:0}
 @media(max-height:640px){
  #modeDialog #modeTitle{font-size:21px;margin-bottom:9px}
- #modeList button{gap:2cqw;padding:9px 3cqw}
+ #modeList>.bookPage{gap:2cqw;padding:9px 3cqw}
  #modeList small{font-size:12px;letter-spacing:-.05em}
 }
 @media(max-height:510px) and (min-width:550px){
@@ -641,11 +655,12 @@ p b{color:var(--cyan)}
   gap:6px 12px;width:min(95vw,700px);padding:12px;
  }
  #modeDialog #modeTitle{grid-column:1/-1;margin:0}
- #modeList{grid-row:2/4}
- #modeList button{padding:6px 10px;gap:9px}
+ #modeList{grid-row:2/4;gap:4px}
+ #modeList>.bookPage{min-height:46px;padding:5px 10px;gap:9px}
+ #modeList #hardCard{padding-block:9px}
  #modeList svg{width:34px}
  #modeList b{font-size:16px}
- #modeList small{line-height:1.25}
+ #modeList small{line-height:1.2;margin-top:2px}
  #modeRewards{display:grid;align-content:center;margin:0}
  #modeRewards>div:first-child{flex-direction:column;gap:6px}
  #modeOdds{display:grid!important;grid-template-columns:1fr 1fr;row-gap:7px}
@@ -3486,10 +3501,23 @@ html[data-lab] body{
     <div id="modeRoute" class="orn"></div>
     <h2 id="modeTitle">출동 모드</h2>
     <div id="modeList" role="group" aria-label="출동 모드 복수 선택">
-      <button class="bookPage" data-mode="hard">
-        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 4l6 2 16 17-2 2L6 9zM19 25l6-6m-1 5 5 5M19 10l5-5 5-1-1 5-6 6M13 20l-8 9-2-2 8-9m-5 1 7 7"/></svg>
-        <span><b>하드</b><small>적 체력 +40% · 피해 +25%<br>일반 적 출현 빈도 +20%</small></span>
-      </button>
+      <div class="bookPage" id="hardCard">
+        <button data-mode="hard" aria-label="하드" aria-describedby="hardStats">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 4l6 2 16 17-2 2L6 9zM19 25l6-6m-1 5 5 5M19 10l5-5 5-1-1 5-6 6M13 20l-8 9-2-2 8-9m-5 1 7 7"/></svg>
+        </button>
+        <div>
+          <div id="hardRow">
+            <b>하드</b>
+            <div id="hardSteps" role="group" aria-label="하드 단계 선택">
+              단계
+              <button id="hardDown" aria-label="하드 단계 낮추기">‹</button>
+              <output id="hardLevel" aria-label="하드 단계"></output>
+              <button id="hardUp" aria-label="하드 단계 올리기">›</button>
+            </div>
+          </div>
+          <small id="hardStats"></small>
+        </div>
+      </div>
       <button class="bookPage" data-mode="endless">
         <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 16C12 10 10 9 7 9c-7 0-7 14 0 14 6 0 12-14 18-14 7 0 7 14 0 14-3 0-5-2-9-7Z"/><path d="m13 5 3-3 3 3-3 3zM13 27l3 3 3-3-3-3z"/></svg>
         <span><b>무한</b><small>시간 무제한 · 보스 4명마다 보상<br>회차마다 적이 강해집니다.</small></span>
@@ -11391,10 +11419,21 @@ const districts=[
 const gearLimit=5,gearCost=60,pieceCost=40;
 const gearOdds=[60,28,10,2],pieceOdds=[65,27,8];
 const challengeModes={hard:'하드',endless:'무한',fast:'배속'};
-const modeCoinPercent=20;
+const modeCoinPercent=20,hardLevelMax=5;
+function validHardLevel(level){
+ // Saves from before the level selector used today's level 1.
+ return Number.isInteger(level)&&level>=1&&level<=hardLevelMax?level:1;
+}
+function hardBoost(level){
+ if(!level)return {hp:0,damage:0,rate:0};
+ return {hp:40+20*(level-1),damage:25+10*(level-1),rate:20+5*(level-1)};
+}
 // Only district clears use these weights. A district's guaranteed rank
 // absorbs the probability of every lower tier, just as in a normal run.
-const clearWeights=[gearOdds,[45,32,17,6],[30,36,24,10],[15,40,31,14]];
+const clearWeights=[
+ gearOdds,[45,32,17,6],[30,36,24,10],[15,40,31,14],
+ [10,35,37,18],[6,30,42,22],[3,25,46,26],[1,19,50,30]
+];
 function clearOdds(route,count){
  const odds=clearWeights[count].slice(),min=districts[route].min;
  for(let i=0;i<min;i++){odds[min]+=odds[i];odds[i]=0}
@@ -11404,10 +11443,14 @@ function validModes(c,route,list=c.modes?.[route]){
  if(!c.clears[route]||!Array.isArray(list))return [];
  return Object.keys(challengeModes).filter(id=>list.includes(id));
 }
-function combatDistrict(route,modes,laps=0){
- const d=districts[route],hard=modes.includes('hard');
- return {...d,hp:d.hp*(hard?1.4:1)*(1+.5*laps),
-   damage:d.damage*(hard?1.25:1)*(1+.2*laps),rate:d.rate*(hard?1.2:1)};
+function combatDistrict(route,modes,laps=0,level=1){
+ const d=districts[route],hardLevel=modes.includes('hard')?validHardLevel(level):0;
+ const boost=hardBoost(hardLevel);
+ // Each hard level counts once, as does each other enabled mode.
+ const steps=modes.length+Math.max(0,hardLevel-1);
+ return {...d,hardLevel,coinBonus:steps*modeCoinPercent,prizeOdds:clearOdds(route,steps),
+   hp:d.hp*(1+boost.hp/100)*(1+.5*laps),
+   damage:d.damage*(1+boost.damage/100)*(1+.2*laps),rate:d.rate*(1+boost.rate/100)};
 }
 const pieceRanks=['그을음','불씨','청염'];
 const synthesisCount=5;
@@ -11491,6 +11534,7 @@ function readCampaign(raw){
  }
  c.route=Math.min(safe(raw?.route),unlocked());
  c.modes=districts.map((_,i)=>validModes(c,i,raw?.modes?.[i]));
+ c.hardLevels=districts.map((_,i)=>c.clears[i]?validHardLevel(raw?.hardLevels?.[i]):1);
  for(const id of Object.keys(namePieces))c.stock[id]=safe(raw?.stock?.[id]);
  // Older saves used "thread" for the returning scissors. Move the socket
  // with the weapon so a projectile-count fragment cannot be lost on load.
@@ -11642,7 +11686,7 @@ function clearDistrict(g){
  g.paidRound=g.laps;
  const c=profile.campaign,i=g.route,d=districts[i];
  c.clears[i]++;
- g.prize=giveGear(rollRank(clearOdds(i,g.modes.length)),g.hero);
+ g.prize=giveGear(rollRank(g.district.prizeOdds),g.hero);
  bankCoins(d.coins);
 }
 function patrolWave(g){
@@ -11818,26 +11862,37 @@ function starterPicker(desk){
  }
  return update;
 }
-function modeNames(modes){
- return modes.map(id=>challengeModes[id]).join(' · ');
+function modeNames(modes,hardLevel){
+ return modes.map(id=>id==='hard'?'하드 '+hardLevel+'단계':challengeModes[id]).join(' · ');
 }
 function chooseModes(route,update){
  const c=profile.campaign,dialog=$('modeDialog');
  if(!c.clears[route]||route>unlocked()||dialog.open)return;
  const draft=new Set(validModes(c,route));
- const buttons=[...$('modeList').children];
+ const buttons=$('modeList').querySelectorAll('[data-mode]');
+ let level=c.hardLevels[route];
  $('modeRoute').textContent=districts[route].name;
  function preview(){
+   const d=combatDistrict(route,[...draft],0,level),boost=hardBoost(level);
    for(const b of buttons)b.setAttribute('aria-pressed',draft.has(b.dataset.mode));
-   $('modeCoins').textContent='각인전 +'+draft.size*modeCoinPercent+'%';
+   $('hardLevel').value=level;
+   $('hardDown').disabled=level===1;
+   $('hardUp').disabled=level===hardLevelMax;
+   $('hardStats').textContent='적 체력 +'+boost.hp+'% · 피해 +'+boost.damage+'%\n일반 적 출현 빈도 +'+boost.rate+'%';
+   $('modeCoins').textContent='각인전 +'+d.coinBonus+'%';
    const list=$('modeOdds');
    list.replaceChildren();
-   clearOdds(route,draft.size).forEach((chance,i)=>{
+   d.prizeOdds.forEach((chance,i)=>{
      const entry=ui(list,'span','',equipRanks[i]);
      entry.style.color=rankColors[i];
      ui(entry,'b','',chance+'%');
    });
  }
+ function changeLevel(delta){
+   level+=delta;draft.add('hard');sfx('select');preview();
+ }
+ $('hardDown').onclick=()=>changeLevel(-1);
+ $('hardUp').onclick=()=>changeLevel(1);
  for(const b of buttons)b.onclick=()=>{
    const id=b.dataset.mode;
    if(draft.has(id))draft.delete(id);else draft.add(id);
@@ -11846,6 +11901,7 @@ function chooseModes(route,update){
  $('cancelModes').onclick=()=>dialog.close();
  $('applyModes').onclick=()=>{
    c.modes[route]=validModes(c,route,[...draft]);
+   c.hardLevels[route]=level;
    saveProfile();dialog.close();update();sfx('select');
  };
  preview();dialog.showModal();dialog.scrollTop=0;
@@ -11900,13 +11956,14 @@ function briefing(i=profile.campaign.route){
  // Keep the controls mounted so switching previews preserves focus and scroll position.
  function selectDistrict(index){
    i=index;
-   const active=validModes(c,i),d=combatDistrict(i,active);
+   const active=validModes(c,i),d=combatDistrict(i,active,0,c.hardLevels[i]);
+   const names=modeNames(active,d.hardLevel);
    modes.disabled=!c.clears[i]||i>open;
    modes.classList.toggle('modified',!!active.length);
    modes.textContent=modes.disabled?'모드 잠김':active.length?'모드 '+active.length+'/3':'모드 선택';
-   modes.title=modes.disabled?'이 구역을 클리어하면 모드가 열립니다':(modeNames(active)||'출동 모드 선택');
-   modes.setAttribute('aria-label',modes.disabled?modes.title:'모드 선택'+(active.length?', '+modeNames(active):''));
-   rules.textContent=active.length?modeNames(active):'제한 시간 '+LIMIT/60+'분　·　보스 '+bosses.length+'명';
+   modes.title=modes.disabled?'이 구역을 클리어하면 모드가 열립니다':(names||'출동 모드 선택');
+   modes.setAttribute('aria-label',modes.disabled?modes.title:'모드 선택'+(active.length?', '+names:''));
+   rules.textContent=active.length?names:'제한 시간 '+LIMIT/60+'분　·　보스 '+bosses.length+'명';
    for(const b of stages.children)b.setAttribute('aria-pressed',Number(b.dataset.route)===i);
    area.dataset.district=i;
    area.style.setProperty('--zone',d.tint);
@@ -11914,9 +11971,9 @@ function briefing(i=profile.campaign.route){
    name.textContent=d.name;
    [d.hp,d.damage,d.rate].forEach((value,k)=>values[k].textContent=Math.round(value*100)+'%');
    gear.textContent=equipRanks[d.min]+' 이상 장비 1개';
-   const payout=d.coins*(100+active.length*modeCoinPercent)/100;
+   const payout=d.coins*(100+d.coinBonus)/100;
    bonus.hidden=!payout&&!active.length;
-   bonus.textContent=payout?'+'+payout:'+'+active.length*modeCoinPercent+'%';
+   bonus.textContent=payout?'+'+payout:'+'+d.coinBonus+'%';
    bonus.setAttribute('aria-label','각인전 '+bonus.textContent);
    updateDispatch();
  }
@@ -12750,10 +12807,11 @@ function home(){game=null;switchTo('title');selectWitch(selected);$('wallet').te
 function runBonuses(){
  const gear=equipment(selected),kit=witches[selected];
  const maxHP=kit.health+profile.life*12+gear.outfit;
- const route=profile.campaign.route,modes=validModes(profile.campaign,route);
- return {route,district:combatDistrict(route,modes),bosses:districtBosses[route],reinforce:32,gear,mods:skillMods(profile.campaign.sockets),
+ const c=profile.campaign,route=c.route,modes=validModes(c,route);
+ const district=combatDistrict(route,modes,0,c.hardLevels[route]);
+ return {route,district,bosses:districtBosses[route],reinforce:32,gear,mods:skillMods(profile.campaign.sockets),
    modes,endless:modes.includes('endless'),speedFactor:modes.includes('fast')?2:1,
-   coinBonus:modes.length*modeCoinPercent,coinCarry:0,roundStart:0,laps:0,
+   coinBonus:district.coinBonus,coinCarry:0,roundStart:0,laps:0,
    hp:maxHP,maxHP,coins:0,boxes:0,cleared:0,power:1+profile.power*.10+gear.medium/100,
    guard:(kit.guard||0)+profile.guard*.05+gear.brooch/100,tempo:1/(1+gear.gloves/100),
    cooldown:1-profile.speed*.04,pull:(kit.pull||0)+profile.pull*12+gear.head,nextCoin:4,
@@ -12983,7 +13041,7 @@ function beatBoss(){
  if(box.final&&g.endless){
    clearDistrict(g);
    g.laps++;
-   g.district=combatDistrict(g.route,g.modes,g.laps);
+   g.district=combatDistrict(g.route,g.modes,g.laps,g.district.hardLevel);
    g.roundStart=g.t;g.districtTurns=0;g.lastPattern=null;
    g.cleared=g.houndIndex=g.ringIndex=g.eliteIndex=g.hordeIndex=0;
    announce('무한 '+(g.laps+1)+'회차 · '+equipRanks[g.prize.rank]+' 장비 획득');
@@ -14755,7 +14813,7 @@ function pause(){
  const district=ui(record,'div','pauseDistrict');
  districtScene(district,g);
  ui(district,'b','',g.district.name);
- if(g.modes.length)ui(district,'span','bossNote',modeNames(g.modes)+(g.endless?' · '+(g.laps+1)+'회차':''));
+ if(g.modes.length)ui(district,'span','bossNote',modeNames(g.modes,g.district.hardLevel)+(g.endless?' · '+(g.laps+1)+'회차':''));
  if(next){
    const secs=Math.ceil(Math.max(0,(g.boss?g.deadline:g.roundStart+next.at)-g.t));
    ui(district,'span','bossNote',next.name+' · '+(g.endless&&g.boss?'전투 중':timeText(secs)+(g.boss?' 남음':' 후 등장')));
@@ -14860,7 +14918,7 @@ function finish(won){
    ui($('heading'),'span',timedOut?'reason timeout':'reason',timedOut?'시간 초과':g.hp>0&&g.endless?'도전 종료':'체력 소진');
  }
  battleRecord(g);
- if(g.modes.length)ui($('summary'),'div','modeResult',modeNames(g.modes)+' · 각인전 +'+g.coinBonus+'%'+(g.endless?' · 장비 '+g.laps+'개':''));
+ if(g.modes.length)ui($('summary'),'div','modeResult',modeNames(g.modes,g.district.hardLevel)+' · 각인전 +'+g.coinBonus+'%'+(g.endless?' · 장비 '+g.laps+'개':''));
  const reward=ui($('summary'),'div','rewardTotal',friends[g.hero].name+' Lv.'+g.level);
  ui(reward,'span','money','+'+g.coins);
  ui(reward,'small','','보유 '+profile.coins);

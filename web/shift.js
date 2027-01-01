@@ -124,10 +124,11 @@ function home(){game=null;switchTo('title');selectWitch(selected);$('wallet').te
 function runBonuses(){
  const gear=equipment(selected),kit=witches[selected];
  const maxHP=kit.health+profile.life*12+gear.outfit;
- const route=profile.campaign.route,modes=validModes(profile.campaign,route);
- return {route,district:combatDistrict(route,modes),bosses:districtBosses[route],reinforce:32,gear,mods:skillMods(profile.campaign.sockets),
+ const c=profile.campaign,route=c.route,modes=validModes(c,route);
+ const district=combatDistrict(route,modes,0,c.hardLevels[route]);
+ return {route,district,bosses:districtBosses[route],reinforce:32,gear,mods:skillMods(profile.campaign.sockets),
    modes,endless:modes.includes('endless'),speedFactor:modes.includes('fast')?2:1,
-   coinBonus:modes.length*modeCoinPercent,coinCarry:0,roundStart:0,laps:0,
+   coinBonus:district.coinBonus,coinCarry:0,roundStart:0,laps:0,
    hp:maxHP,maxHP,coins:0,boxes:0,cleared:0,power:1+profile.power*.10+gear.medium/100,
    guard:(kit.guard||0)+profile.guard*.05+gear.brooch/100,tempo:1/(1+gear.gloves/100),
    cooldown:1-profile.speed*.04,pull:(kit.pull||0)+profile.pull*12+gear.head,nextCoin:4,
@@ -357,7 +358,7 @@ function beatBoss(){
  if(box.final&&g.endless){
    clearDistrict(g);
    g.laps++;
-   g.district=combatDistrict(g.route,g.modes,g.laps);
+   g.district=combatDistrict(g.route,g.modes,g.laps,g.district.hardLevel);
    g.roundStart=g.t;g.districtTurns=0;g.lastPattern=null;
    g.cleared=g.houndIndex=g.ringIndex=g.eliteIndex=g.hordeIndex=0;
    announce('무한 '+(g.laps+1)+'회차 · '+equipRanks[g.prize.rank]+' 장비 획득');

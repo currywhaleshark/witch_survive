@@ -154,26 +154,37 @@ function starterPicker(desk){
  }
  return update;
 }
-function modeNames(modes){
- return modes.map(id=>challengeModes[id]).join(' · ');
+function modeNames(modes,hardLevel){
+ return modes.map(id=>id==='hard'?'하드 '+hardLevel+'단계':challengeModes[id]).join(' · ');
 }
 function chooseModes(route,update){
  const c=profile.campaign,dialog=$('modeDialog');
  if(!c.clears[route]||route>unlocked()||dialog.open)return;
  const draft=new Set(validModes(c,route));
- const buttons=[...$('modeList').children];
+ const buttons=$('modeList').querySelectorAll('[data-mode]');
+ let level=c.hardLevels[route];
  $('modeRoute').textContent=districts[route].name;
  function preview(){
+   const d=combatDistrict(route,[...draft],0,level),boost=hardBoost(level);
    for(const b of buttons)b.setAttribute('aria-pressed',draft.has(b.dataset.mode));
-   $('modeCoins').textContent='각인전 +'+draft.size*modeCoinPercent+'%';
+   $('hardLevel').value=level;
+   $('hardDown').disabled=level===1;
+   $('hardUp').disabled=level===hardLevelMax;
+   $('hardStats').textContent='적 체력 +'+boost.hp+'% · 피해 +'+boost.damage+'%\n일반 적 출현 빈도 +'+boost.rate+'%';
+   $('modeCoins').textContent='각인전 +'+d.coinBonus+'%';
    const list=$('modeOdds');
    list.replaceChildren();
-   clearOdds(route,draft.size).forEach((chance,i)=>{
+   d.prizeOdds.forEach((chance,i)=>{
      const entry=ui(list,'span','',equipRanks[i]);
      entry.style.color=rankColors[i];
      ui(entry,'b','',chance+'%');
    });
  }
+ function changeLevel(delta){
+   level+=delta;draft.add('hard');sfx('select');preview();
+ }
+ $('hardDown').onclick=()=>changeLevel(-1);
+ $('hardUp').onclick=()=>changeLevel(1);
  for(const b of buttons)b.onclick=()=>{
    const id=b.dataset.mode;
    if(draft.has(id))draft.delete(id);else draft.add(id);
@@ -182,6 +193,7 @@ function chooseModes(route,update){
  $('cancelModes').onclick=()=>dialog.close();
  $('applyModes').onclick=()=>{
    c.modes[route]=validModes(c,route,[...draft]);
+   c.hardLevels[route]=level;
    saveProfile();dialog.close();update();sfx('select');
  };
  preview();dialog.showModal();dialog.scrollTop=0;
@@ -236,13 +248,14 @@ function briefing(i=profile.campaign.route){
  // Keep the controls mounted so switching previews preserves focus and scroll position.
  function selectDistrict(index){
    i=index;
-   const active=validModes(c,i),d=combatDistrict(i,active);
+   const active=validModes(c,i),d=combatDistrict(i,active,0,c.hardLevels[i]);
+   const names=modeNames(active,d.hardLevel);
    modes.disabled=!c.clears[i]||i>open;
    modes.classList.toggle('modified',!!active.length);
    modes.textContent=modes.disabled?'모드 잠김':active.length?'모드 '+active.length+'/3':'모드 선택';
-   modes.title=modes.disabled?'이 구역을 클리어하면 모드가 열립니다':(modeNames(active)||'출동 모드 선택');
-   modes.setAttribute('aria-label',modes.disabled?modes.title:'모드 선택'+(active.length?', '+modeNames(active):''));
-   rules.textContent=active.length?modeNames(active):'제한 시간 '+LIMIT/60+'분　·　보스 '+bosses.length+'명';
+   modes.title=modes.disabled?'이 구역을 클리어하면 모드가 열립니다':(names||'출동 모드 선택');
+   modes.setAttribute('aria-label',modes.disabled?modes.title:'모드 선택'+(active.length?', '+names:''));
+   rules.textContent=active.length?names:'제한 시간 '+LIMIT/60+'분　·　보스 '+bosses.length+'명';
    for(const b of stages.children)b.setAttribute('aria-pressed',Number(b.dataset.route)===i);
    area.dataset.district=i;
    area.style.setProperty('--zone',d.tint);
@@ -250,9 +263,9 @@ function briefing(i=profile.campaign.route){
    name.textContent=d.name;
    [d.hp,d.damage,d.rate].forEach((value,k)=>values[k].textContent=Math.round(value*100)+'%');
    gear.textContent=equipRanks[d.min]+' 이상 장비 1개';
-   const payout=d.coins*(100+active.length*modeCoinPercent)/100;
+   const payout=d.coins*(100+d.coinBonus)/100;
    bonus.hidden=!payout&&!active.length;
-   bonus.textContent=payout?'+'+payout:'+'+active.length*modeCoinPercent+'%';
+   bonus.textContent=payout?'+'+payout:'+'+d.coinBonus+'%';
    bonus.setAttribute('aria-label','각인전 '+bonus.textContent);
    updateDispatch();
  }
