@@ -20,7 +20,8 @@ const soundtrack=(()=>{
  const fixed=new Set(['level','evolve','danger','win','loss','select']);
  const defaults={music:46,fx:74,voice:68};
  const volume={...defaults};
- const cursors={night:0,boss:0};
+ const cursors={};
+ let districtSong=null;
  let variation=0,activity=0,previous=0,pickupStep=0,lastOther=-1;
  function smooth(node,target,seconds=.02){
    const now=ctx.currentTime;
@@ -84,7 +85,8 @@ const soundtrack=(()=>{
    const enabled=sound&&!document.hidden;
    const playing=state==='play'||state==='level';
    if(!enabled||!volume.voice||line&&line.screen!==state||pending&&pending.screen!==state)stopLine();
-   const next=enabled&&volume.music&&(playing||preview)?(game?.boss&&state!=='end'?'boss':'night'):null;
+   const district=game?.district??districts[profile.campaign.route];
+   const next=enabled&&volume.music&&(playing||preview)?(game?.boss&&state!=='end'?'boss':district.music):null;
    smooth(master,enabled?1.16:0,.009);
    smooth(music,volume.music*.01*(state==='level'?.36:1),.07);
    smooth(fx,!preview&&state==='pause'?0:volume.fx*.01,.012);
@@ -98,17 +100,24 @@ const soundtrack=(()=>{
      source.stop(now+(next?.86:.21));
      current=null;
    }
-   if(!next||!tracks[next])return;
+   if(!next)return;
+   // Keep just one district decoded on mobile. The boss loop stays ready for combat.
+   if(next!=='boss'&&next!==districtSong){
+     delete tracks[districtSong];
+     districtSong=next;
+     loadTrack(next,true);
+   }
+   if(!tracks[next])return;
    const source=ctx.createBufferSource(),gain=ctx.createGain();
    source.buffer=tracks[next];source.loop=true;
    gain.gain.value=0;source.connect(gain);gain.connect(music);
    source.onended=()=>{source.disconnect();gain.disconnect()};
-   const offset=cursors[next];
+   const offset=cursors[next]??0;
    source.start(now,offset);
    smooth(gain,1,.19);
    current={source,gain,name:next,start:now,offset};
  }
- async function loadTrack(name){
+ async function loadTrack(name,isDistrict=false){
    const file='audio/'+name+(separate.has(name)?'.wav':'.mp3');
    try{
      let bytes;
@@ -126,10 +135,15 @@ const soundtrack=(()=>{
          bytes=array.buffer;
        }
      }
-     tracks[name]=await ctx.decodeAudioData(bytes);
+     if(isDistrict&&name!==districtSong)return;
+     const buffer=await ctx.decodeAudioData(bytes);
+     if(isDistrict&&name!==districtSong)return;
+     tracks[name]=buffer;
      if(name==='voices')playPending();
-     if(name in cursors)sync();
+     if(isDistrict||name==='boss')sync();
    }catch{
+     if(isDistrict&&name!==districtSong)return;
+     if(isDistrict)districtSong=null;
      $('audioNotice').hidden=false;
    }
  }
@@ -150,7 +164,7 @@ const soundtrack=(()=>{
      if(ctx.state!=='running')ctx.resume().then(playPending).catch(()=>{});
      if(!started){
        started=true;
-       for(const name of ['original','voices','spells',...separate,'night','boss'])loadTrack(name);
+       for(const name of ['original','voices','spells',...separate,'boss'])loadTrack(name);
      }
      sync();
    }catch{$('audioNotice').hidden=false}

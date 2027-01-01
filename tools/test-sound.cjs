@@ -13,7 +13,7 @@ const fs=require('node:fs');
    const url=process.argv[2]||pathToFileURL('night-shift.html').href;
    page.on('request',req=>{if(req.url()!==url&&/^https?:/.test(req.url()))errors.push('online dependency')});
    await page.addInitScript(()=>{
-     window.audit={files:[],starts:[],active:new Set()};
+     window.audit={files:[],starts:[],active:new Set(),loops:[]};
      window.matchesCue=(event,key)=>soundCuts[key][2].some(([start])=>start===event.offset);
      window.matchesLine=(event,key)=>originalLines[key].some(([start])=>start===event.offset)&&event.pitch===1;
      const base=AudioContext.prototype;
@@ -37,7 +37,12 @@ const fs=require('node:fs');
      };
      const start=AudioBufferSourceNode.prototype.start;
      AudioBufferSourceNode.prototype.start=function(...args){
-       if(!this.loop){
+       if(this.loop){
+         // Three tracks have the same length. Compare decoded samples without retaining the buffers.
+         const pcm=this.buffer.getChannelData(0);
+         const signature=Array.from({length:32},(_,i)=>Math.round(pcm[1234+i*4013]*1e5)).join(',');
+         audit.loops.push({signature,offset:args[1],duration:this.buffer.duration});
+       }else{
          audit.active.add(this);
          this.addEventListener('ended',()=>audit.active.delete(this));
        }
@@ -56,7 +61,7 @@ const fs=require('node:fs');
    assert.deepEqual(await page.evaluate(()=>[$('musicVolume').value,$('fxVolume').value]),['46','74']);
    await page.tap('#start');
    await page.waitForFunction(()=>audit.starts.some(e=>matchesLine(e,'kang')));
-   await page.waitForFunction(()=>audit.files.length===8&&peak()>.001);
+   await page.waitForFunction(()=>audit.files.length===7&&peak()>.001);
    await page.tap('#dispatch');
    await page.evaluate(()=>{game.need=1e6;game.immune=1e6});
    await page.waitForFunction(()=>audit.files.length===8&&audit.ctx.state==='running'&&peak()>.001,null,{timeout:15000});
@@ -216,7 +221,45 @@ const fs=require('node:fs');
    assert.deepEqual(originals,[104,54]);
    await page.waitForTimeout(150);
    assert.equal(await page.evaluate(()=>[...audit.active].filter(s=>Math.abs(s.buffer.duration-148.01)<.05).length),1);
+   // Dispatch from the real briefing. Load only the selected district, then
+   // check that the shared boss track gives way to the same song and cursor.
+   const songs=await page.evaluate(()=>districts.map(d=>d.music));
+   assert.deepEqual(songs,['night','underpass','harbor','foundry','clocktower']);
+   const played=new Set([await page.evaluate(()=>audit.loops.at(-1).signature)]);
+   const decoded=await page.evaluate(()=>audit.files.length);
+   let boss;
+   for(let route=1;route<songs.length;route++){
+     const before=await page.evaluate(()=>{
+       home();profile.campaign.clears.fill(1);
+       return audit.loops.length;
+     });
+     await page.tap('#start');
+     await page.tap('[data-route="'+route+'"]');
+     await page.tap('#dispatch');
+     await page.waitForFunction(n=>audit.loops.length>n,before);
+     const field=await page.evaluate(()=>{
+       game.need=game.immune=1e6;
+       return audit.loops.at(-1);
+     });
+     assert.equal(field.offset,0);
+     assert.ok(Math.abs(field.duration-(route===3?115.2:120))<.08);
+     assert.ok(!played.has(field.signature),songs[route]);
+     played.add(field.signature);
+     await page.waitForTimeout(220);
+     const [fight,back]=await page.evaluate(()=>{
+       startBoss(game.bosses[0]);
+       game.boss.hp=0;beatBoss();
+       return audit.loops.slice(-2);
+     });
+     assert.ok(Math.abs(fight.duration-44)<.08);
+     boss??=fight.signature;
+     assert.equal(fight.signature,boss);
+     assert.ok(back.signature===field.signature&&back.offset>0);
+     assert.equal(await page.evaluate(()=>audit.files.length),decoded+route);
+   }
+   assert.equal(played.size,5);
+   assert.ok(await page.locator('#audioNotice').isHidden());
    assert.deepEqual(errors,[]);
-   console.log('Offline music, crits, XP streaks and overlap, pause, boss transitions, touch, mute, independent levels, persistence OK',sizes,mix.rate,mix.max);
+   console.log('Five district loops, shared boss, resume, crits, XP streaks, pause, touch, mute, levels and persistence OK',sizes,mix.rate,mix.max);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
