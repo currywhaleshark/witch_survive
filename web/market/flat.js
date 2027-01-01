@@ -1,5 +1,5 @@
-import { BLOCK, ROW, HALF_W, HALF_H,roofOpacity } from './layout.mjs';
-import { places,paintDistrict } from './districts.js';
+import { BLOCK, HALF_W, HALF_H,roofOpacity } from './layout.mjs';
+import { groundTile,places,paintDistrict } from './districts.js';
 import { paintStone } from './paving.js';
 import { shops } from './stalls.js';
 import { cacheBitmap, glow, palette, stroke } from './magic.js';
@@ -33,18 +33,19 @@ function wash(c,x,y,w,h,color){
 export function paintRoad(c,route=0){
   const rand=seeded(3756);
   c.canvas.route=route;
-  c.scale(2,2);
+  const {width:w,height:h}=groundTile(route);
+  c.scale(c.canvas.width/w,c.canvas.height/h);
   if(route)paintDistrict(c,rand,route);
   else paintStone(c,rand);
   // Soft blue pools and broken slivers of sky on the wet stone.
   for(let i=0;i<35;i++){
-    const x=rand()*BLOCK,y=rand()*ROW*2;
-    for(const dx of [0,x<BLOCK/2?BLOCK:-BLOCK])for(const dy of [0,y<ROW?ROW*2:-ROW*2]){
+    const x=rand()*w,y=rand()*h;
+    for(const dx of [0,x<w/2?w:-w])for(const dy of [0,y<h/2?h:-h]){
       glow(c,x+dx,y+dy,87,route?ink(places[route].lamp):'#2968ab',route ? .063 : .13,.66);
     }
   }
   for(let i=0;i<1800;i++){
-    const x=rand()*BLOCK,y=rand()*ROW*2;
+    const x=rand()*w,y=rand()*h;
     c.fillStyle=i%3?'#80d3f419':'#050b2033';
     c.fillRect(x,y,rand()**3*10+.4,rand()*.9+.25);
   }
@@ -161,15 +162,16 @@ function strand(c){
 export function flatStreet(c,g,stone,w,h,ox,oy,scenery){
   // Same paving origin and shop footprints as the orthographic camera.
   const left=-ox,top=-oy;
-  const x0=Math.floor(left/BLOCK+.5)*BLOCK-BLOCK/2;
-  const y0=Math.floor((top+ROW/2)/(ROW*2))*ROW*2-ROW/2;
   const route=g.district?.art??g.route??0,ready=scenery?.complete&&scenery.naturalHeight;
+  const tile=groundTile(route);
+  const x0=Math.floor(left/tile.width+.5)*tile.width-tile.width/2;
+  const y0=Math.floor((top-tile.top)/tile.height)*tile.height+tile.top;
   if(stone.route!==route){
-    const tile=stone.getContext('2d');
-    tile.save();paintRoad(tile,route);tile.restore();
+    const ctx=stone.getContext('2d');
+    ctx.save();paintRoad(ctx,route);ctx.restore();
   }
-  for(let x=x0;x<left+w;x+=BLOCK)for(let y=y0;y<top+h;y+=ROW*2)
-    c.drawImage(stone,x,y,BLOCK+.5,ROW*2+.5);
+  for(let x=x0;x<left+w;x+=tile.width)for(let y=y0;y<top+h;y+=tile.height)
+    c.drawImage(stone,x,y,tile.width+.5,tile.height+.5);
   for(const shop of g.shops){
     if(Math.abs(shop.x+ox-w/2)>w/2+126||Math.abs(shop.y+oy-h/2)>h/2+165)continue;
     c.save();c.translate(shop.x,shop.y);c.rotate(-shop.angle);
@@ -182,11 +184,11 @@ export function flatStreet(c,g,stone,w,h,ox,oy,scenery){
     }else stamp(c,shop.id,0,0,180,216,shopfront);
     c.restore();
   }
-  for(let y=y0+70;!g.district?.bounds&&y<top+h+86;y+=2*ROW){
+  for(let y=y0+tile.lamps;!g.district?.bounds&&y<top+h+86;y+=tile.height){
     const fade=Math.min(1,(Math.abs(y-g.y-12)-30)/58);
     if(fade<=0)continue;
     c.save();c.globalAlpha=fade;
-    for(let x=x0+BLOCK/2;x<left+w+182;x+=BLOCK){
+    for(let x=Math.floor(left/BLOCK+.5)*BLOCK;x<left+w+182;x+=BLOCK){
       if(ready)c.drawImage(scenery,0,440,728,300,x-182,y-90,364,150);
       else stamp(c,'lights',x,y,364,176,strand);
     }

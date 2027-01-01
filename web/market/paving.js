@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {BLOCK,ROW} from './layout.mjs';
-import {paintDistrict} from './districts.js';
+import {groundTile,paintDistrict} from './districts.js';
 
 // Seeded separately from gameplay. The RGB map holds stone, seams and brass
 // inlays. A second, tileable grain map breaks the reflected signs into puddles.
@@ -16,7 +16,8 @@ export function paving(route=0){
   const canvas=document.createElement('canvas');
   canvas.width=BLOCK*3;canvas.height=ROW*6;
   const c=canvas.getContext('2d');
-  c.scale(3,3);
+  const {width,height}=groundTile(route);
+  c.scale(canvas.width/width,canvas.height/height);
   if(route)paintDistrict(c,random,route);
   else paintStone(c,random);
   const noise=document.createElement('canvas');
@@ -104,11 +105,12 @@ uniform vec3 flashes[4];
 uniform vec3 aura, lampTint, warm, cool;
 uniform float rain;
 uniform vec3 windows[6];
-const vec2 block = vec2(${BLOCK}.0, ${ROW}.0);
+uniform vec4 pavingTile; // width, height, top, lamp offset
+const float blockWidth = ${BLOCK}.0;
 void main(){
   vec2 p = center + (st-.5)*size*vec2(1.,-1.);
-  vec2 street = p/block+.5;
-  vec3 tile = texture2D(stone,vec2(street.x,street.y*.5)).rgb;
+  vec2 ground = p-vec2(0.,pavingTile.z);
+  vec3 tile = texture2D(stone,ground/pavingTile.xy+vec2(.5,0.)).rgb;
   vec3 wide = texture2D(grain,p/6800.).rgb;
   vec3 wet = texture2D(grain,p/2030.).rgb;
   vec3 grit = texture2D(grain,p*vec2(.0023,.009)).rgb;
@@ -122,8 +124,8 @@ void main(){
   vec3 col = tile*(.87+.18*wet.b+.25*grit.g-.24*pool);
   col += vec3(.025,.09,.18)*sheen*wide.b;
   // The free-standing strings of lights and the sparse stalls have separate anchors.
-  vec2 lamp=vec2(abs(fract(street.x)-.5)*block.x-129.,
-                 mod(p.y-70.+1.5*block.y,2.*block.y)-block.y);
+  vec2 lamp=vec2(abs(fract(p.x/blockWidth+.5)-.5)*blockWidth-129.,
+                 mod(ground.y-pavingTile.w+.5*pavingTile.y,pavingTile.y)-.5*pavingTile.y);
   col+=lampTint*exp(-dot(lamp,lamp)*.000245)*sheen*.66;
   for(int i=0;i<6;i++){
     if(windows[i].z==0.)break;

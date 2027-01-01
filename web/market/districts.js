@@ -15,8 +15,15 @@ export const places=[
   {lamp:0xffb45a,lights:[0xffbf5e,0xa79dec],signs:['시계 공방','중앙 환전소','황동 상회','옛 등불']}
 ];
 
-const tau=Math.PI*2, w=BLOCK,h=ROW*2;
+// Keep the shelters and their collision footprints on the combat grid. The
+// park fits a full court between shelter rows, with lamps on the grass verge.
+const streetTile={width:BLOCK,height:ROW*2,top:-ROW/2,lamps:70};
+const parkTile={width:BLOCK*4,height:ROW*4,top:0,lamps:0};
+export function groundTile(route){return route===5?parkTile:streetTile}
+
+const tau=Math.PI*2;
 export function paintDistrict(c,rand,route){
+  const {width:w,height:h}=groundTile(route);
   function rect(x,y,a,b,color){c.fillStyle=color;c.fillRect(x,y,a,b)}
   function line(x,y,u,v,color,s=1){
     c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=color;c.lineWidth=s;c.stroke();
@@ -43,26 +50,53 @@ export function paintDistrict(c,rand,route){
   c.save();
   rect(0,0,w,h,'#0b1220');
   if(route===5){
-    // The throwing lane runs the length of the basketball court.
     rect(0,0,w,h,'#183c36');
-    for(let i=0;i<4700;i++){
+    for(let i=0;i<19000;i++){
       const x=rand()*w,y=rand()*h;
-      line(x,y,x+rand()*3-2,y-3,rand()<.5?'#68904b66':'#123634',1.5);
+      if(Math.abs(x-w/2)<432&&Math.abs(y-h/2)<237)continue;
+      line(x,y,x+rand()*5-3,y-4,rand()<.5?'#68904b66':'#123634',1.6);
     }
-    const chalk='#fbebbc96';
-    for(const [inset,width,tint] of [[0,39,'#6b3731'],[0,1,'#edb78c9e'],[-16,1,'#f4aa8188'],[16,1,'#f4aa8188']]){
-      c.beginPath();c.roundRect(40+inset,47+inset,284-2*inset,422-2*inset,92-inset);
+    c.save();c.translate(w/2,h/2);
+    // Two 42-unit running lanes. Concentric bends keep the width constant.
+    const straight=428;
+    for(const [r,width,tint] of [[0,94,'#6b3731'],[0,2,'#edb78c9e'],[-42,2,'#f4aa81ab'],[42,2,'#f4aa81ab']]){
+      const a=620+r,b=straight+r;
+      c.beginPath();c.roundRect(-a,-b,2*a,2*b,356+r);
       c.strokeStyle=tint;c.lineWidth=width;c.stroke();
     }
-    rect(90,104,184,308,'#265552');
-    c.strokeStyle=chalk;c.lineWidth=1.5;c.strokeRect(94,108,176,300);
-    line(94,258,270,258,chalk,1.5);ring(182,258,25,chalk,1.6);
-    for(const sign of [-1,1]){
-      c.save();c.translate(182,258-sign*150);c.scale(1,sign);
-      rect(-27,0,54,65,'#873e35bb');c.strokeRect(-27,0,54,65);
-      ring(0,65,23,chalk);line(-16,12,16,12,chalk,3);ring(0,18,5,'#f29a4c',2);
-      c.beginPath();c.arc(0,19,79,0,Math.PI);c.stroke();c.restore();
+    // Painted lane numbers and stagger marks make the straights legible
+    // even when neither bend fits on a phone screen.
+    c.save();c.fillStyle='#ffe4b990';c.font='bold 26px sans-serif';
+    c.textAlign='center';c.textBaseline='middle';
+    for(const side of [-1,1]){
+      const y=side*straight,x=side*76;
+      line(x,y-42,x,y+42,'#f8dcafa6',3);
+      for(const lane of [-1,1]){
+        const cy=y+side*lane*21;
+        c.fillText(lane===1?'2':'1',x+side*21,cy);
+        const mark=x-side*(lane===1?154:108);
+        line(mark,cy-20,mark,cy+20,'#f5dcb373',2);
+      }
     }
+    c.restore();
+    const chalk='#fbebbc96';
+    // A 28 × 15 m court at 30 world units per metre.
+    rect(-432,-237,864,474,'#265552');
+    rect(-420,-225,840,450,'#1f4949');
+    c.strokeStyle=chalk;c.lineWidth=2.4;c.strokeRect(-420,-225,840,450);
+    line(0,-225,0,225,chalk,2.4);
+    c.beginPath();c.arc(0,0,54,0,tau);c.fillStyle='#873e35aa';c.fill();c.stroke();
+    for(const sign of [-1,1]){
+      c.save();c.rotate(sign*Math.PI/2);c.translate(0,-420);
+      rect(-73.5,0,147,174,'#873e35bb');c.strokeRect(-73.5,0,147,174);
+      ring(0,174,54,chalk,2.4);
+      c.beginPath();c.moveTo(-198,0);
+      c.arc(0,47,202.5,Math.acos(-198/202.5),Math.acos(198/202.5),true);
+      c.lineTo(198,0);c.stroke();
+      line(-27,36,27,36,chalk,4);ring(0,47,8,'#efaa60',3);
+      c.restore();
+    }
+    c.restore();
   }else if(route===6||route===9){
     const canal=route===6;
     for(let j=0;j<24;j++)for(let i=-1;i<8;i++){
@@ -222,6 +256,7 @@ export function paintDistrict(c,rand,route){
       c.fillStyle=i%3?'#e292c876':'#f2acd797';c.beginPath();c.ellipse(0,0,1.4,3.2,0,0,tau);c.fill();c.restore();
     }
   }
-  for(let i=0;i<5200;i++)rect(rand()*w,rand()*h,rand()*2.3+.3,rand()*.7+.2,i%3?'#d1ded71c':'#08081854');
+  const specks=route===5?18000:5200;
+  for(let i=0;i<specks;i++)rect(rand()*w,rand()*h,rand()*2.3+.3,rand()*.7+.2,i%3?'#d1ded71c':'#08081854');
   c.restore();
 }

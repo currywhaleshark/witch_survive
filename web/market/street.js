@@ -1,8 +1,8 @@
 import * as T from 'three';
 import { SIN,COS,lettering } from './stalls.js';
-import { places } from './districts.js';
+import { groundTile,places } from './districts.js';
 import { fixtures } from './landmarks.js';
-import { BLOCK,ROW,roofOpacity } from './layout.mjs';
+import { BLOCK,roofOpacity } from './layout.mjs';
 import { palette } from './magic.js';
 import { paving,wetStone } from './paving.js';
 
@@ -37,6 +37,7 @@ export function createStreet(canvas,context,light=false){
   const {stone,grain}=paving();
   const uniforms={
     stone:{value:stone},grain:{value:grain},reflection:{value:mirror.texture},
+    pavingTile:{value:new T.Vector4()},
     size:{value:new T.Vector2()},center:{value:new T.Vector2()},hero:{value:new T.Vector2()},
     beam:{value:new T.Vector2()},time:{value:0},power:{value:0},
     aura:{value:new T.Color()},
@@ -105,6 +106,8 @@ export function createStreet(canvas,context,light=false){
     releaseProps();
     if(route!==undefined||next)refreshMaps(next);
     route=next;
+    const {width,height,top,lamps}=groundTile(route);
+    uniforms.pavingTile.value.set(width,height,top,lamps);
     const {lamp,lights:[warm,cool]}=places[route];
     uniforms.lampTint.value.setHex(lamp,T.LinearSRGBColorSpace);
     uniforms.warm.value.setHex(warm,T.LinearSRGBColorSpace);
@@ -194,12 +197,12 @@ export function createStreet(canvas,context,light=false){
       if(lit<6)u.windows.value[lit++].set(shop.x,shop.y+35,shop.id===0?-1:1);
     }
     while(lit<6)u.windows.value[lit++].z=0;
-    for(let row=Math.floor((-oy-180)/ROW);!g.district?.bounds&&row<=(h-oy+180)/ROW;row++){
-      if(row%2===0)continue;
-      const y=(row+.5)*ROW-cy;
+    const {top,height,lamps}=groundTile(route);
+    const y0=Math.floor((-oy-top)/height)*height+top;
+    for(let y=y0+lamps;!g.district?.bounds&&y<h-oy+180;y+=height){
       for(let col=Math.floor((-ox-200)/BLOCK);col<=(w-ox+130)/BLOCK;col++){
         const x=(col+.5)*BLOCK-cx;
-        place(4,x+BLOCK/2,y+70);
+        place(4,x+BLOCK/2,y-cy);
       }
     }
     for(const model of pool)for(let i=model.used;i<model.objects.length;i++)model.objects[i].visible=false;
