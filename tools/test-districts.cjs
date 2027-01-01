@@ -18,7 +18,7 @@ const {pathToFileURL}=require('node:url');
     });
     await p.goto(process.argv[2]||pathToFileURL('night-shift.html').href,{timeout:60000});
     await p.waitForSelector('#start:enabled');
-    for(const i of [0,1,2,3,4,0]){
+    for(const i of [0,1,4,5,9,0]){
       const result=await p.evaluate(async i=>{
         sound=false;profile.dispatched=true;profile.campaign.clears.fill(1);profile.campaign.route=i;
         home();selectWitch('gear');start();state='capture';
@@ -33,7 +33,7 @@ const {pathToFileURL}=require('node:url');
         patrolWave(g);ok(g.mobs.length===10,'early patrol');
         g.t=32;patrolWave(g);
         const patrol=g.mobs.slice(10);
-        ok(patrol.length===(i?i+1:0),'patrol count');
+        ok(patrol.length===(i?d.art+1:0),'patrol count');
         if(i){
           ok(patrol[0].foe&&$('wave').textContent.includes(patrol[0].foe.name),'arrival');
           ok(patrol.every((m,j)=>m.kind===d.squad[j]),'patrol slots');
@@ -53,7 +53,7 @@ const {pathToFileURL}=require('node:url');
           if(market.active!==active)market.set3D(active);
           draw();
           if(!active&&game.route){await game.scenery.decode();draw()}
-          return market.active===active&&(active||street.route===game.route);
+          return market.active===active&&(active||street.route===game.district.art);
         },mode==='3d');
         assert.ok(ready,result+' '+mode);
         await p.locator('#frame').screenshot({path:'check/districts/'+mode+'-'+i+'.png'});
@@ -107,7 +107,7 @@ const {pathToFileURL}=require('node:url');
     }
     // Exercise the actual wave scheduler and movement through the first patrol.
     // Keep the witch alive and defer the upgrade modal during the simulation.
-    for(let i=1;i<=4;i++){
+    for(let i=1;i<=9;i++){
       const seen=await p.evaluate(i=>{
         profile.campaign.route=i;home();start();
         const g=game,visitors=new Set();
@@ -121,7 +121,7 @@ const {pathToFileURL}=require('node:url');
           }
         }
         state='capture';draw();
-        return [g.patrolSeen,visitors.has(localFoes[g.district.local].name),
+        return [g.patrolSeen,!g.district.local||visitors.has(localFoes[g.district.local].name),
           ...g.district.squad.filter(k=>localFoes[k]).map(k=>visitors.has(localFoes[k].name))];
       },i);
       assert.ok(seen.every(Boolean),'live patrol '+i);

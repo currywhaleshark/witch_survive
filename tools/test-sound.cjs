@@ -228,7 +228,8 @@ const fs=require('node:fs');
    assert.equal(await page.evaluate(()=>[...audit.active].filter(s=>Math.abs(s.buffer.duration-148.01)<.05).length),1);
    // Dispatch from the real briefing. Load only the selected district, then
    // check that the shared boss track gives way to the same song and cursor.
-   const songs=await page.evaluate(()=>districts.map(d=>d.music));
+   const routes=[0,1,4,5,9];
+   const songs=await page.evaluate(routes=>routes.map(i=>districts[i].music),routes);
    assert.deepEqual(songs,['night','underpass','harbor','foundry','clocktower']);
    const played=new Set([await page.evaluate(()=>audit.loops.at(-1).signature)]);
    const decoded=await page.evaluate(()=>audit.files.length);
@@ -239,7 +240,7 @@ const fs=require('node:fs');
        return audit.loops.length;
      });
      await page.tap('#start');
-     await page.tap('[data-route="'+route+'"]');
+     await page.tap('[data-route="'+routes[route]+'"]');
      await page.tap('#dispatch');
      await page.waitForFunction(n=>audit.loops.length>n,before);
      const field=await page.evaluate(()=>{

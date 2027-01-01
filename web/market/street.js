@@ -109,7 +109,7 @@ export function createStreet(canvas,context,light=false){
     uniforms.lampTint.value.setHex(lamp,T.LinearSRGBColorSpace);
     uniforms.warm.value.setHex(warm,T.LinearSRGBColorSpace);
     uniforms.cool.value.setHex(cool,T.LinearSRGBColorSpace);
-    uniforms.rain.value=route<3?1:0;
+    uniforms.rain.value=route<3||route===9?1:0;
     pool=fixtures(route).map(({geo,halos},i)=>({geo,glow:lights(halos),objects:[],used:0,mats:materials[+(i===4)]}));
     reflectedX=undefined;
   }
@@ -135,7 +135,7 @@ export function createStreet(canvas,context,light=false){
   }
   let reflectedX,reflectedY,reflectedRoute;
   function render(g,w,h,ox,oy,scale,ally=1){
-    selectDistrict(g.route||0);
+    selectDistrict(g.district?.art??g.route??0);
     const u=uniforms, cx=w/2-ox, cy=h/2-oy;
     const dpr=Math.min(light?1:1.6,scale),reflectionScale=light?.45:.64;
     if(u.size.value.x!==w||u.size.value.y!==h||canvas.width!==Math.round(w*dpr)){
@@ -194,7 +194,7 @@ export function createStreet(canvas,context,light=false){
       if(lit<6)u.windows.value[lit++].set(shop.x,shop.y+35,shop.id===0?-1:1);
     }
     while(lit<6)u.windows.value[lit++].z=0;
-    for(let row=Math.floor((-oy-180)/ROW);row<=(h-oy+180)/ROW;row++){
+    for(let row=Math.floor((-oy-180)/ROW);!g.district?.bounds&&row<=(h-oy+180)/ROW;row++){
       if(row%2===0)continue;
       const y=(row+.5)*ROW-cy;
       for(let col=Math.floor((-ox-200)/BLOCK);col<=(w-ox+130)/BLOCK;col++){

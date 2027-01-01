@@ -163,7 +163,7 @@ export function flatStreet(c,g,stone,w,h,ox,oy,scenery){
   const left=-ox,top=-oy;
   const x0=Math.floor(left/BLOCK+.5)*BLOCK-BLOCK/2;
   const y0=Math.floor((top+ROW/2)/(ROW*2))*ROW*2-ROW/2;
-  const route=g.route||0,ready=scenery?.complete&&scenery.naturalHeight;
+  const route=g.district?.art??g.route??0,ready=scenery?.complete&&scenery.naturalHeight;
   if(stone.route!==route){
     const tile=stone.getContext('2d');
     tile.save();paintRoad(tile,route);tile.restore();
@@ -182,7 +182,7 @@ export function flatStreet(c,g,stone,w,h,ox,oy,scenery){
     }else stamp(c,shop.id,0,0,180,216,shopfront);
     c.restore();
   }
-  for(let y=y0+70;y<top+h+86;y+=2*ROW){
+  for(let y=y0+70;!g.district?.bounds&&y<top+h+86;y+=2*ROW){
     const fade=Math.min(1,(Math.abs(y-g.y-12)-30)/58);
     if(fade<=0)continue;
     c.save();c.globalAlpha=fade;

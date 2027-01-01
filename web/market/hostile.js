@@ -9,7 +9,7 @@ const districtSeal=['summon','summon','surf','crater','time'];
 
 export function nearThreat(g){
   const near=p=>Math.abs(p.x-g.x)<190&&Math.abs(p.y-g.y)<220;
-  return !!(g.breach||g.boss?.follow||g.boss?.strikes?.length||g.vent&&near(g.vent)||g.bombs.some(near)||g.cartBlasts.some(near)||g.cans.some(near)||
+  return !!(g.breach||g.boss?.follow||g.boss?.cast||g.boss?.strikes?.length||g.vent&&near(g.vent)||g.bombs.some(near)||g.cartBlasts.some(near)||g.cans.some(near)||
     g.mobs.some(m=>m.wind>0||m.dash>0));
 }
 
@@ -34,19 +34,21 @@ function strikeOutline(c,p,len){
 function strikeMarks(c,g,floor,reduced){
   const b=g.boss;
   if(!b?.strikes?.length)return;
-  const color=b.spec.glow;
   for(const p of b.strikes){
-    const age=g.t-p.at,f=clamp(1+age/b.total),active=p.fired;
+    const color=p.blue?'#68eaff':p.water?'#6dffe8':p.web?'#efffff':b.spec.glow;
+    const age=g.t-p.at,f=clamp(1+age/(p.wind||b.total)),active=p.fired;
     const left=clamp((p.until-g.t)/(p.until-p.at));
     if(!left)continue;
     const line=active&&p.end,flash=clamp(1-age/.2);
-    const len=p.end?Math.hypot(p.end.x-p.x,p.end.y-p.y):0;
+    const end=p.tip||p.end;
+    const len=end?Math.hypot(end.x-p.x,end.y-p.y):0;
     c.save();c.translate(p.x,p.y);
     if(p.end)c.rotate(Math.atan2(p.end.y-p.y,p.end.x-p.x));
     c.globalAlpha*=active?(line?1:left):f===0?.36:1;
     strikeOutline(c,p,len);
     if(floor){
-      c.fillStyle=line?'#ac0b29c9':active?color+'9c':'#dd16333f';c.fill('evenodd');
+      const lane=p.blue?'#1564cbe0':p.water?'#00789adb':p.web?'#a02058b0':'#ac0b29c9';
+      c.fillStyle=line?lane:active?color+'9c':'#dd16333f';c.fill('evenodd');
       c.clip('evenodd');
       if(p.end){
         // Advect a broken seam of plasma through the actual strike lane.
@@ -54,12 +56,12 @@ function strikeMarks(c,g,floor,reduced){
         const phase=(t*185)%118;
         for(let x=-phase;x<len+118;x+=118){
           fx(c,'slash',x,0,188,p.r*(active?5:3.8),0,active?.98:.31);
-          if(active)fx(c,'flame',x+p.r*.52,0,p.r*1.6,p.r*3.6,Math.PI/2,.74);
+          if(active&&!p.blue&&!p.water&&!p.web&&!p.travel)fx(c,'flame',x+p.r*.52,0,p.r*1.6,p.r*3.6,Math.PI/2,.74);
         }
       }else{
         const spin=reduced?0:age*(active?1.55:.56);
-        fx(c,districtSeal[g.route],0,0,p.r*2.05,p.r*2.05,spin,active?.92:.5);
-        if(active&&!p.inner)fxBurst(c,g.route===2?'shatter':g.route===4?'cut':'blast',0,0,p.r,1-left,reduced);
+        fx(c,districtSeal[g.district.art]||'summon',0,0,p.r*2.05,p.r*2.05,spin,active?.92:.5);
+        if(active&&!p.inner)fxBurst(c,g.district.art===2?'shatter':g.district.art===4?'cut':'blast',0,0,p.r,1-left,reduced);
       }
       if(!active){
         c.fillStyle='#fa3c2759';
@@ -73,6 +75,12 @@ function strikeMarks(c,g,floor,reduced){
     if(p.end){
       if(active){
         // Keep both edges visible until the hitbox expires. The bright core drains.
+        if(p.web){
+          for(let i=0;i+24<len;i+=24){
+            stroke(c,i,-p.r,i+24,p.r,'#fcfaff',1.6);
+            stroke(c,i,p.r,i+24,-p.r,'#fcfaff',1.6);
+          }
+        }
         stroke(c,0,0,len*left,0,color,5+3*flash);
         stroke(c,0,0,len*left,0,'#fffada',2+2*flash);
         if(!reduced)for(let i=0;i<len;i+=34){
@@ -80,6 +88,11 @@ function strikeMarks(c,g,floor,reduced){
           glint(c,i-u*11,p.r*Math.sin(i)*u,4+flash*7,1-u);
         }
       }else{
+        if(p.snipe){
+          // Thin tracking laser, then a bright fixed core for the last 750 ms.
+          const locked=age>=-.75;
+          stroke(c,0,0,len,0,locked?'#fff8ab':'#ff6356',locked?4:1.4);
+        }
         for(const side of [-1,1]){
           const y=side*(p.r-3);
           stroke(c,0,y,len*f,y,'#fff0b0',2.2);
@@ -92,7 +105,7 @@ function strikeMarks(c,g,floor,reduced){
     }else if(active){
       const r=(p.inner+p.r)/2;
       if(p.inner){disc(c,r,null,color,6);disc(c,r,null,'#fff7cc',1.8)}
-      else fxBurst(c,g.route===2?'shatter':g.route===4?'cut':'blast',0,0,p.r*.82,1-left,reduced);
+      else fxBurst(c,g.district.art===2?'shatter':g.district.art===4?'cut':'blast',0,0,p.r*.82,1-left,reduced);
       if(!reduced)for(let i=0;i<12;i++){
         c.rotate(TAU/12);glint(c,r+age*65,0,6,.9);
       }

@@ -19,7 +19,7 @@ function attackDamage(power){return power*game.power*(1+passiveRate('power'))}
 function criticalChance(){return passiveRate('crit')+game.gear.ring/100}
 function movementScale(){
  const slowed=game.t<game.slowUntil||warpRemaining(game)>0;
- return (1+(game.kit.speed||0)+passiveRate('speed')+game.gear.shoes/100)*(slowed?.7:1);
+ return (1+(game.kit.speed||0)+passiveRate('speed')+game.gear.shoes/100)*(slowed?.7:game.district.art===9&&inClockShadow(game)?.82:1);
 }
 // Each pair of ranks guarantees one extra hit. Roll only at the fractional limit.
 function canPierce(extra){

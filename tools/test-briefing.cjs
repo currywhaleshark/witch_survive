@@ -13,7 +13,7 @@ const {pathToFileURL}=require('node:url');
   await p.waitForSelector('#start:enabled');
   await p.evaluate(async()=>{
    sound=false;await document.fonts.ready;
-   profile.coins=123456;profile.campaign.clears=[3,1,0,0,0];saveProfile();
+   profile.coins=123456;profile.campaign.clears.splice(0,2,3,1);saveProfile();
   });
   await p.tap('#start');
   await p.focus('[data-route="1"]');
@@ -22,16 +22,16 @@ const {pathToFileURL}=require('node:url');
   assert.match(await p.textContent('.route small'),/클리어 1회/);
   await p.tap('[data-route="3"]');
   assert.ok(await p.isDisabled('#dispatch'));
-  assert.equal(await p.textContent('#dispatch'),'방파제 어시장 클리어 필요');
+  assert.equal(await p.textContent('#dispatch'),'둔치공원 클리어 필요');
   await p.tap('.crew [data-witch=thread]');
   assert.ok(await p.isDisabled('#dispatch'));
   await p.tap('[data-route="0"]');
   assert.match(await p.textContent('#speech'),/민지 학생/);
   assert.ok(await p.isHidden('.reward .money'));
-  await p.tap('[data-route="4"]');
+  await p.tap('[data-route="9"]');
   await p.tap('.crew [data-witch=glass]');
   assert.match(await p.textContent('#speech'),/지은 학생/);
-  assert.equal(await p.textContent('.reward .money'),'+150');
+  assert.equal(await p.textContent('.reward .money'),'+250');
 
   const sizes=[[320,568],[360,640],[390,844],[430,932],[568,320],[640,360],[667,375],[844,390],
    [1280,720],[1366,768],[1280,900],[1920,1080]];
@@ -69,6 +69,7 @@ const {pathToFileURL}=require('node:url');
     }
     document.querySelector('.crew [data-witch=glass]').click();
     for(const el of document.querySelectorAll('#office button')){
+     if(el.matches('[data-route]'))el.scrollIntoView({block:'nearest',inline:'center'});
      const {x,y,width,height}=el.getBoundingClientRect();
      if(width<43.9||height<43.9||!el.contains(document.elementFromPoint(x+width/2,y+height/2)))bad.push(el.id||el.textContent);
     }
@@ -86,6 +87,6 @@ const {pathToFileURL}=require('node:url');
   await p.tap('#start');
   assert.equal(await p.getAttribute('.stageRail [aria-pressed=true]','data-route'),'2');
   assert.deepEqual(errors,[]);
-  console.log('Briefing: 5 districts, 8 weapons, '+sizes.length+' sizes, recipes, dialogue, focus, locks, rewards, landscape dispatch and saved route OK');
+  console.log('Briefing: 10 districts, 8 weapons, '+sizes.length+' sizes, recipes, dialogue, focus, locks, rewards, landscape dispatch and saved route OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

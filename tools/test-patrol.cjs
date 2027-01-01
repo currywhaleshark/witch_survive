@@ -17,7 +17,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
    window.check=(ok,msg)=>{if(!ok)throw Error(msg)};
    window.near=(a,b)=>Math.abs(a-b)<1e-6;
    window.fixture=()=>{
-    profile.campaign.route=4;home();selectWitch('gear');start();state='capture';
+    profile.campaign.route=9;home();selectWitch('gear');start();state='capture';
     const g=game;
     g.mobs=[];g.shops=[];g.t=35;g.power=1;g.gear.ring=0;
     g.fire=g.spawn=g.nextLevel=g.immune=100;

@@ -21,7 +21,7 @@ const {pathToFileURL}=require('node:url');
    await document.fonts.ready;
    window.check=(v,msg)=>{if(!v)throw Error(msg)};
    window.sortie=(route,hero='gear')=>{
-     profile.campaign.route=route;home();selectWitch(hero);start();
+     profile.campaign.route=districts.findIndex(d=>d.art===route);home();selectWitch(hero);start();
      const g=game;
      check(!g.districtEvent&&$('districtNotice').hidden,'clean start');
      g.mobs=[];g.spawn=g.fire=1e5;g.guard=0;

@@ -204,7 +204,7 @@ function briefing(i=profile.campaign.route){
  stages.setAttribute('role','group');stages.setAttribute('aria-label','출동 구역');
  districts.forEach((route,k)=>{
    const status=k>open?'잠김':c.clears[k]?'완료':'출동 가능';
-   const b=press(stages,k>open?'locked':c.clears[k]?'done':'available','0'+(k+1),()=>selectDistrict(k));
+   const b=press(stages,k>open?'locked':c.clears[k]?'done':'available',routeNumber(k),()=>selectDistrict(k));
    b.dataset.route=k;
    b.setAttribute('aria-label','제'+(k+1)+'구역 '+route.name+', '+status);
    ui(b,'small','',status);
@@ -257,10 +257,14 @@ function briefing(i=profile.campaign.route){
    modes.setAttribute('aria-label',modes.disabled?modes.title:'모드 선택'+(active.length?', '+names:''));
    rules.textContent=active.length?names:'제한 시간 '+LIMIT/60+'분　·　보스 '+bosses.length+'명';
    for(const b of stages.children)b.setAttribute('aria-pressed',Number(b.dataset.route)===i);
+   const chosen=stages.children[i];
+   if(stages.scrollWidth>stages.clientWidth){
+     stages.scrollLeft+=chosen.getBoundingClientRect().left-stages.getBoundingClientRect().left-(stages.clientWidth-chosen.offsetWidth)/2;
+   }
    area.dataset.district=i;
    setArtwork(area,'district-view',d.view);
    area.style.setProperty('--zone',d.tint);
-   record.textContent='제'+(i+1)+'구역'+(c.clears[i]?'　·　클리어 '+c.clears[i]+'회':'');
+   record.textContent='제'+(i+1)+'구역'+(d.bounds?(Number.isFinite(d.bounds.x)?' · 제한 구역':' · 좌우 무한'):'')+(c.clears[i]?'　·　클리어 '+c.clears[i]+'회':'');
    name.textContent=d.name;
    [d.hp,d.damage,d.rate].forEach((value,k)=>values[k].textContent=Math.round(value*100)+'%');
    gear.textContent=equipRanks[d.min]+' 이상 장비 1개';

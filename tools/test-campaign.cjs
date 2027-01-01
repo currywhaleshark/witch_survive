@@ -71,10 +71,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{pathToFileURL}
    state='end';
   });
   await p.setViewportSize({width:390,height:844});
-  for(let i=0;i<5;i++){
+  for(let i=0;i<10;i++){
    if(!i)await p.evaluate(()=>briefing());
    await tap('[data-route="'+i+'"]');
-   if(i===4)await snap('tower');
+   if(i===9)await snap('tower');
    await tap('#dispatch');
    await p.evaluate(i=>{
      const ok=(v,m)=>{if(!v)throw Error(m)};
@@ -97,10 +97,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{pathToFileURL}
      clearDistrict(g);ok(c.clears[i]===1&&c.bag.length===n+1,'no duplicate');
    },i);
    if(i===0)await snap('clear');
-   if(i<4)await tap('#options button:first-child');
+   if(i<9)await tap('#options button:first-child');
   }
-  await reload();assert.deepEqual(await p.evaluate(()=>[unlocked(),profile.campaign.route,profile.campaign.bag.length]),[4,4,10]);
+  await reload();assert.deepEqual(await p.evaluate(()=>[unlocked(),profile.campaign.route,profile.campaign.bag.length]),[9,9,15]);
   assert.deepEqual(errors,[]);
-  console.log('Legacy save, both draws, locks, independent gear, feeding, promotion, sockets, evolution, five districts, repeat guard and persistence OK');
+  console.log('Legacy save, both draws, locks, independent gear, feeding, promotion, sockets, evolution, ten districts, repeat guard and persistence OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,17 +1,29 @@
 'use strict';
 // A district is a complete 20-minute shift. g.stage is still the minute within it.
+// Art numbers are stable even when the campaign order changes.
 const districts=[
- {name:'분소 앞 야시장',music:'night',view:'district1.webp',reinforcements:['brute'],hp:1,finalBossScale:1,damage:1,rate:1,min:0,coins:0,tint:'#ffce88',
+ {name:'분소 앞 야시장',art:0,music:'night',view:'district1.webp',reinforcements:['brute'],hp:1,finalBossScale:1,damage:1,rate:1,min:0,coins:0,tint:'#ffce88',
   brief:'{이름} 학생, 빨간 원부터 피하세요. 정예가 떨어뜨린 상자는 어디 안 갑니다.'},
- {name:'굴다리 시장',music:'underpass',view:'district2.webp',reinforcements:['brute','wraith'],scenery:'scenery2.webp',hp:1.22,finalBossScale:1,damage:1.12,rate:1.10,min:1,coins:35,tint:'#88e7b8',local:'cart',squad:['caller','chalk'],
+ {name:'굴다리 시장',art:1,music:'underpass',view:'district2.webp',reinforcements:['brute','wraith'],scenery:'scenery2.webp',hp:1.22,finalBossScale:1,damage:1.12,rate:1.10,min:1,coins:35,tint:'#88e7b8',local:'cart',squad:['caller','chalk'],
   event:'train',brief:'선로가 빛나면 선로 밖으로 피하세요. 나중엔 열차가 두 방향에서 옵니다.'},
- {name:'방파제 어시장',music:'harbor',view:'district3.webp',reinforcements:['wraith','mimic'],scenery:'scenery3.webp',hp:1.50,finalBossScale:1.27,damage:1.26,rate:1.20,min:1,coins:65,tint:'#7ec9ff',local:'gull',squad:['buoy','caller','vendor'],
+ {name:'둔치공원',art:5,music:'night',view:'park.webp',reinforcements:['brute'],scenery:'parkprops.webp',hp:1.50,finalBossScale:1.12,damage:1.26,rate:1.20,min:1,coins:55,tint:'#bfea83',squad:['rim','chalk'],
+  brief:'림 투척수가 농구대의 림을 던져요! 바닥에 주황색 원이 뜨면 코트 반대쪽으로 뛰세요.'},
+ {name:'지하대수로',art:6,music:'underpass',view:'canal.webp',reinforcements:['wraith'],scenery:'canalprops.webp',hp:1.82,finalBossScale:1.18,damage:1.39,rate:1.25,min:1,coins:80,tint:'#77f3da',squad:['impeller','vendor'],
+  bounds:{x:Infinity,y:236},brief:'좌우로 이어진 수로예요. 펌프 임펠러가 빨아들이면 다리를 건너 거리를 벌리세요.'},
+ {name:'방파제 어시장',art:2,music:'harbor',view:'district3.webp',reinforcements:['wraith','mimic'],scenery:'scenery3.webp',hp:2.32,finalBossScale:1.27,damage:1.62,rate:1.40,min:1,coins:105,tint:'#7ec9ff',local:'gull',squad:['buoy','caller','vendor'],
   event:'tide',brief:'소용돌이에 적을 모아 보세요. 물이 빠지면 별과 각인전이 따라올 거예요.'},
- {name:'공단 밤거리',music:'foundry',view:'district4.webp',reinforcements:['brute','mimic'],scenery:'scenery4.webp',hp:1.86,finalBossScale:1.40,damage:1.42,rate:1.30,min:2,coins:100,tint:'#ff9558',local:'slag',squad:['welder','fuse','buoy','chalk'],
+ {name:'공단 밤거리',art:3,music:'foundry',view:'district4.webp',reinforcements:['brute','mimic'],scenery:'scenery4.webp',hp:2.68,finalBossScale:1.31,damage:1.74,rate:1.48,min:2,coins:130,tint:'#ff9558',local:'slag',squad:['welder','fuse','buoy','chalk'],
   event:'furnace',brief:'용광로가 달아오르면 파란 밸브를 밟으세요. 늦겠다 싶으면 붉은 원 밖으로요!'},
- {name:'시계탑 광장',music:'clocktower',view:'district5.webp',reinforcements:['brute','wraith','mimic'],scenery:'scenery5.webp',hp:2.32,finalBossScale:1.48,damage:1.62,rate:1.40,min:2,coins:150,tint:'#c69aff',local:'winder',squad:['warper','welder','caller','buoy','fuse'],
+ {name:'폐선박 야적장',art:7,music:'harbor',view:'yard.webp',reinforcements:['brute','mimic'],scenery:'yardprops.webp',hp:3.04,finalBossScale:1.34,damage:1.86,rate:1.55,min:2,coins:155,tint:'#ffe383',local:'gull',squad:['drum','welder','chalk'],
+  brief:'드럼통 투척수는 선체 너머로도 던져요. 큰 원이 보이면 크레인 레일을 따라 빠져나가세요.'},
+ {name:'불타는 화물선',art:8,music:'foundry',view:'deck.webp',reinforcements:['brute','mimic'],hp:3.26,finalBossScale:1.35,damage:1.95,rate:1.58,min:2,coins:180,tint:'#ff9e67',local:'slag',squad:['chain','fuse','vendor'],
+  bounds:{x:340,y:260},brief:'갑판엔 난간이 있어요. 닻 사슬꾼이 겨누면 옆으로 피하고 불길에 갇히지 마세요.'},
+ {name:'위굴 내곽 구시가지',art:9,music:'clocktower',view:'town.webp',reinforcements:['brute','wraith'],scenery:'townprops.webp',hp:3.72,finalBossScale:1.40,damage:2.08,rate:1.66,min:2,coins:210,tint:'#ffce93',local:'winder',squad:['banner','caller','vendor','chalk'],
+  brief:'현수막 유령이 주변 적을 보호해요. 시곗바늘 그림자를 밟으면 느려지니 조심하세요.'},
+ {name:'시계탑 광장',art:4,music:'clocktower',view:'district5.webp',reinforcements:['brute','wraith','mimic'],scenery:'scenery5.webp',hp:4.2,finalBossScale:1.48,damage:2.22,rate:1.75,min:2,coins:250,tint:'#c69aff',local:'winder',squad:['warper','welder','caller','buoy','fuse'],
   event:'dial',brief:'종이 울리면 시계판 안의 적과 탄환이 멈춰요. {이름} 학생, 그때 반격하세요.'}
 ];
+function routeNumber(i){return String(i+1).padStart(2,'0')}
 const gearLimit=5,gearCost=60,pieceCost=40;
 const gearOdds=[60,28,10,2],pieceOdds=[65,27,8];
 const challengeModes={hard:'하드',endless:'무한',fast:'배속'};
@@ -117,20 +129,32 @@ function slotPiece(skill,id){
  saveProfile();return true;
 }
 function unlocked(){
- const first=profile.campaign.clears.findIndex(n=>!n);
- return first<0?districts.length-1:Math.min(first,districts.length-1);
+ const c=profile.campaign;
+ let i=c.openFromLegacy;
+ while(i<districts.length-1&&c.clears[i])i++;
+ return i;
 }
 function readCampaign(raw){
  const safe=n=>Number.isSafeInteger(n)&&n>0?n:0;
- const c=profile.campaign={clears:districts.map((_,i)=>safe(raw?.clears?.[i])),route:0,
+ // Preserve access to the old destinations without fabricating new clears.
+ const oldRoutes=[0,1,4,5,9];
+ const legacy=!raw?.routeVersion&&raw?.clears?.length===oldRoutes.length;
+ const previous=i=>legacy?oldRoutes.indexOf(i):i;
+ let openFromLegacy=Math.min(safe(raw?.openFromLegacy),districts.length-1);
+ if(legacy){
+   let i=0;
+   while(i<oldRoutes.length-1&&safe(raw.clears[i]))i++;
+   openFromLegacy=oldRoutes[i];
+ }
+ const c=profile.campaign={routeVersion:2,openFromLegacy,clears:districts.map((_,i)=>safe(raw?.clears?.[previous(i)])),route:0,
    stock:{},sockets:{},starters:{},bag:[],next:1,weaponVersion:2};
  for(const hero of Object.keys(witches)){
    const choice=raw?.starters?.[hero];
    c.starters[hero]=starterPair(hero).includes(choice)?choice:hero;
  }
- c.route=Math.min(safe(raw?.route),unlocked());
- c.modes=districts.map((_,i)=>validModes(c,i,raw?.modes?.[i]));
- c.hardLevels=districts.map((_,i)=>c.clears[i]?validHardLevel(raw?.hardLevels?.[i]):1);
+ c.route=Math.min(legacy?oldRoutes[safe(raw.route)]??0:safe(raw?.route),unlocked());
+ c.modes=districts.map((_,i)=>validModes(c,i,raw?.modes?.[previous(i)]));
+ c.hardLevels=districts.map((_,i)=>c.clears[i]?validHardLevel(raw?.hardLevels?.[previous(i)]):1);
  for(const id of Object.keys(namePieces))c.stock[id]=safe(raw?.stock?.[id]);
  // Older saves used "thread" for the returning scissors. Move the socket
  // with the weapon so a projectile-count fragment cannot be lost on load.
@@ -298,6 +322,7 @@ function patrolWave(g){
  }
  for(const [i,kind] of d.squad.entries()){
    if(g.mobs.length>=limit)break;
+   if(regionalSkills[kind]&&g.specialists.filter(m=>m.kind===kind&&m.hp>0).length>=2)continue;
    edgeSpawn(kind,turn+TAU*i/d.squad.length);
  }
 }

@@ -29,9 +29,19 @@ export function updateLayout(g,w,h){
   g.layoutCol=col;g.layoutRow=row;g.layoutRange=range;
   const shops=g.shops=[],x=col*BLOCK,y=row*ROW;
   const reachX=range+BLOCK/2+100,reachY=range+ROW/2+100;
+  if(g.district?.bounds){
+    shops.bounds=g.district.bounds;
+    // Fixed deck has no counters. In the conduit the gaps between pools
+    // are bridges, wide enough even for a pursuing boss to cross.
+    if(!Number.isFinite(shops.bounds.x)){
+      for(let i=Math.floor((x-reachX)/218);i<=(x+reachX)/218;i++)
+        shops.push({x:(i+.5)*218,y:0,id:i&3,c:1,s:0,angle:0});
+    }
+    return;
+  }
   for(let i=Math.floor((x-reachX)/BLOCK);i<=Math.floor((x+reachX)/BLOCK);i++){
     for(let j=Math.floor((y-reachY)/BAND);j<=Math.ceil((y+reachY)/BAND);j++){
-      for(const s of plot(i,j,g.route||0))if(Math.abs(s.y-y)<=reachY)shops.push(s);
+      for(const s of plot(i,j,g.district?.art??g.route??0))if(Math.abs(s.y-y)<=reachY)shops.push(s);
     }
   }
 }
@@ -40,6 +50,11 @@ export function updateLayout(g,w,h){
 // along the contact normal, preserving tangential movement at walls and corners.
 export function resolve(shops,o,r=o.r){
   let hit=false;
+  if(shops.bounds){
+    const x=clamp(o.x,shops.bounds.x-r),y=clamp(o.y,shops.bounds.y-r);
+    hit=x!==o.x||y!==o.y;
+    o.x=x;o.y=y;
+  }
   for(const b of shops){
     const dx=o.x-b.x,dy=o.y-b.y;
     if(Math.abs(dx)>64+r||Math.abs(dy)>64+r)continue;
@@ -83,6 +98,11 @@ export function clearLength(shops,o,angle,length,r){
   if(length<=0)return 0;
   const dx=Math.cos(angle)*length,dy=Math.sin(angle)*length;
   let end=1;
+  if(shops.bounds){
+    if(dx)end=Math.min(end,(Math.sign(dx)*(shops.bounds.x-r)-o.x)/dx);
+    if(dy)end=Math.min(end,(Math.sign(dy)*(shops.bounds.y-r)-o.y)/dy);
+    end=Math.max(0,end);
+  }
   for(const b of shops){
     const ox=o.x-b.x,oy=o.y-b.y;
     const x=b.c*ox-b.s*oy,y=b.s*ox+b.c*oy,du=b.c*dx-b.s*dy,dv=b.s*dx+b.c*dy;

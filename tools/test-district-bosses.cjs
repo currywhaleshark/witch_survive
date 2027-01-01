@@ -16,12 +16,12 @@ const {pathToFileURL}=require('node:url');
    profile.campaign.clears.fill(1);
    window.check=(ok,msg)=>{if(!ok)throw Error(msg)};
    const all=districtBosses.flat();
-   check(districtBosses.length===districts.length&&all.length===20,'district count');
-   for(const key of ['name','sheet'])check(new Set(all.map(s=>s[key])).size===20,key);
-   check(new Set(all.slice(4).map(s=>s.attacks[0])).size===16,'signature attacks');
+   check(districtBosses.length===districts.length&&all.length===40,'district count');
+   for(const key of ['name','sheet'])check(new Set(all.map(s=>s[key])).size===40,key);
+   check(new Set(districtBosses.slice(1).flat().map(s=>s.attacks[0])).size===36,'signature attacks');
    return document.fonts.ready;
   });
-  for(const route of [1,2,3,4,0]){
+  for(const route of [1,4,5,9,0]){
    await p.evaluate(async route=>{
     home();profile.campaign.route=route;selectWitch('gear');start();state='capture';
     const g=game;
@@ -42,7 +42,7 @@ const {pathToFileURL}=require('node:url');
      await g.bossArt.image.decode();
      g.t=s.at;waves(1/60);refresh();draw();
      const b=g.boss;
-     const expected=i===3?[12200,14884,23241,31769,41890][g.route]:Math.round(s.hp*g.district.hp);
+     const expected=i===3?Math.round(12200*g.district.hp*g.district.finalBossScale):Math.round(s.hp*g.district.hp);
      check(b?.spec===s&&b.hp===expected&&b.max===expected,'spawn '+s.name);
      check($('bossName').textContent===s.name&&$('bossPortrait').contains(g.bossArt.portrait),'vitals');
      check(g.deadline===s.at+(i===3?60:90),'deadline');
@@ -122,6 +122,6 @@ const {pathToFileURL}=require('node:url');
    }
   }
   assert.deepEqual(errors,[]);
-  console.log('20 district bosses, 16 signature attacks, lingering lines, safe zones, enrage, rewards and cleanup OK');
+  console.log('40 boss specs, 36 unique regional signatures, original district strikes, lingering lines, safe zones, enrage, rewards and cleanup OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

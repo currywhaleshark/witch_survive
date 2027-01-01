@@ -40,6 +40,11 @@ const SPECIALS={
 // Local creatures replace ordinary bodies. Specialists occupy patrol slots.
 // Both use the existing contact, telegraph, projectile and drop rules.
 const localFoes={
+ rim:{name:'림 투척수',sheet:'rim.webp',size:65,lift:21,stats:[10,16,52]},
+ drum:{name:'드럼통 투척수',sheet:'drum.webp',size:66,lift:21,stats:[14,17,45]},
+ chain:{name:'닻 사슬꾼',sheet:'chain.webp',size:78,lift:20,stats:[19,20,52]},
+ impeller:{name:'펌프 임펠러',sheet:'impeller.webp',size:69,lift:15,stats:[15,19,52]},
+ banner:{name:'현수막 유령',sheet:'banner.webp',size:68,lift:24,stats:[11,15,54]},
  brute:{name:'철문 아귀',sheet:'brute.webp',size:112,lift:15,stats:[17,22,29]},
  rag:{name:'넝마귀',sheet:'rag.webp',size:49,lift:7,stats:[1,10,54]},
  wraith:{name:'수로 망령',sheet:'wraith.webp',size:78,lift:21,stats:[7,14,58]},
@@ -187,7 +192,7 @@ function partners(){
 }
 function initialEncounter(){
  return {stage:0,team:[],speaker:0,nextHpLine:0,nextComment:0,drops:[],fields:[],cans:[],bombs:[],threads:[],rings:[],nextBreach:15,
-   districtEvent:null,lastPattern:null,districtTurns:0,specialists:[],warps:[],
+   districtEvent:null,lastPattern:null,districtTurns:0,specialists:[],warps:[],lobs:[],
   comboSkill:null,comboNext:0,comboPeriod:0,comboCasts:[],
   velocity:0,turn:0,houndIndex:0,ringIndex:0,eliteIndex:0,elite:null,encirclement:null,
   hordeIndex:0,horde:null,cartBlasts:[],
@@ -231,11 +236,26 @@ function spawn(a,r,kind='mob',role=''){
  if(foe===localFoes.wraith)m.shiftIn=2.4+rand()*.8;
  if(foe===localFoes.mimic){m.anchored=true;m.lid=0;m.lock=angle(m,g);m.cool=0}
  market?.resolve(g.shops,m);
+ // A wall can be right behind the witch. Never clamp an edge arrival on top of her.
+ if(g.district.bounds&&r>=140&&distance(m,g)<120&&role!=='ring'){
+   m.x=g.x+(Math.cos(a)<0?-1:1)*Math.min(r,230);m.y=g.y+Math.sin(a)*80;
+   if(Math.abs(m.x)>g.district.bounds.x-m.r)m.x=2*g.x-m.x;
+   market?.resolve(g.shops,m);
+ }
  if(patrolSkills[kind])g.specialists.push(m);
  g.mobs.push(m);return m;
 }
 function edgeSpawn(kind,a=rand()*TAU,role=''){
- return spawn(a,Math.min((W*.5+36)/Math.abs(Math.cos(a)),(H*.54+36)/Math.abs(Math.sin(a))),kind,role);
+ const g=game;
+ if(g.district.bounds){
+   // Spawn along the two approaches, or at an unoccupied rail on the deck.
+   const b=g.district.bounds;
+   if(!Number.isFinite(b.x))a=Math.atan2(Math.sin(a)*.68,Math.cos(a)<0?-1:1);
+   else if(Math.abs(g.x+Math.cos(a)*160)>b.x||Math.abs(g.y+Math.sin(a)*160)>b.y)a+=PI;
+ }
+ const m=spawn(a,Math.min((W*.5+36)/Math.abs(Math.cos(a)),(H*.54+36)/Math.abs(Math.sin(a))),kind,role);
+ if(g.district.bounds&&Math.abs(m.x-g.x)<W/2&&Math.abs(m.y-g.y)<H*.54)m.arriving=.65;
+ return m;
 }
 function intercept(side){
  const g=game,wind=.8,run=150,lead=wind+run/HOUND_SPEED;
@@ -244,6 +264,10 @@ function intercept(side){
  const reach=g.velocity*lead*(half?Math.sin(half)/half:1);
  const x=g.x+reach*Math.cos(heading),y=g.y+reach*Math.sin(heading);
  const lock=heading+side*PI/2;
+ if(g.district.bounds){
+   const b=g.district.bounds;
+   if(Math.abs(x-run*Math.cos(lock))>b.x-16||Math.abs(y-run*Math.sin(lock))>b.y-16)return;
+ }
  const m=spawn(0,0,'hound');
  Object.assign(m,{x:x-run*Math.cos(lock),y:y-run*Math.sin(lock),lock,
    attack:'rush',wind,total:wind,length:run*2,aimX:x,aimY:y});
@@ -262,7 +286,10 @@ function startRing(){
  for(let i=0;i<12;i++){
    const a=g.face+i*TAU/12,dx=Math.cos(a),dy=Math.sin(a);
    let score=Math.abs(Math.sin(a-g.face))*28;
-   if(market&&market.clearLength(g.shops,g,a,215,market.PLAYER_R)<215)score-=10000;
+   if(market){
+     const length=market.clearLength(g.shops,g,a,215,market.PLAYER_R);
+     if(length<215)score-=10000+(215-length)*10;
+   }
    for(const p of obstacles){
      const x=p.x-g.x,y=p.y-g.y,t=Math.max(0,Math.min(215,x*dx+y*dy));
      const d=hypot(x-t*dx,y-t*dy);
@@ -278,7 +305,12 @@ function startRing(){
    const dx=Math.cos(a),dy=Math.sin(a),margin=62;
    const edge=Math.min((W/2+margin)/Math.abs(dx),(H*(dy<0?.46:.54)+margin)/Math.abs(dy));
    const m=spawn(a,edge,'mob','ring');
-   m.formation=ring;m.entry=edge;m.inward=a+PI;
+   if(g.district.bounds&&distance(m,g)<RING_RADIUS){
+     g.mobs.pop();continue;
+   }
+   m.formation=ring;
+   m.entry=g.district.bounds?distance(m,g):edge;
+   m.inward=g.district.bounds?angle(m,g):a+PI;
  }
  g.nextBreach=Math.max(g.nextBreach,ring.end);
  sfx('warn');
@@ -299,6 +331,7 @@ function hordeWave(g,elapsed){
    const spec=HORDE_WAVES[g.hordeIndex++],at=g.roundStart+spec.at;
    if(g.t>=at||g.encirclement||g.bossWarning)continue;
    g.horde={at,side:rand()<.5?-1:1,count:g.laps?HORDE_WAVES.at(-1).count:spec.count};
+   if(Number.isFinite(g.district.bounds?.x))g.horde.side=g.x<0?1:-1;
    sfx('warn');
  }
  const wave=g.horde;
@@ -315,6 +348,12 @@ function hordeWave(g,elapsed){
    const dx=wave.side*(W/2+65+column*33+rand()*9);
    const dy=(i%rows-(height-1)/2)*42+(column%2?10:-10)+rand()*10-5;
    const m=spawn(Math.atan2(dy,dx),hypot(dx,dy),'mob',i%3===2?'':'rag');
+   if(g.district.bounds){
+     if(Number.isFinite(g.district.bounds.x))m.x=wave.side*(g.district.bounds.x-m.r);
+     m.y=dy;
+     market?.resolve(g.shops,m);
+     m.arriving=.4+column*.25;
+   }
    m.speed+=42;
  }
  if(count>0)sfx('wave');
@@ -458,12 +497,14 @@ function hurt(amount,source=game){
 function enemyStep(m,dt){
  const g=game,k=m.kind,boss=k==='boss',elite=k==='elite',d=distance(g,m),a=angle(m,g);
  m.flash-=dt;m.slow-=dt;
- if(d>Math.max(H*.9,580)&&!boss&&!elite){m.hp=0;return}
+ if(d>Math.max(H*.9,580)&&!boss&&!elite&&!m.bank){m.hp=0;return}
  if(m.foe===localFoes.wraith&&!stoppedByClock(g,m))stepWraith(m,dt);
  if(m.wound){tickWound(g,m);if(m.hp<=0)return}
  if(m.poison>0){m.poison-=dt;m.dot-=dt;if(m.dot<=0){m.dot=.6;hit(m,1,g.hero,m.poisonSource);if(m.hp<=0)return}}
  if(stoppedByClock(g,m))return;
+ if(m.arriving>0){m.arriving-=dt;return}
  m.recover-=dt;
+ if(m.bank)return stepSeam(g,m,dt);
  if(m.foe===localFoes.mimic)return stepMimic(g,m,dt,d,a);
  if((k==='caller'||k==='welder')&&d<240&&m.wind<=0&&m.recover<=0)tryPatrolSupport(g,m);
  let speed=m.speed*(m.slow>0?.48:m.comboSlowUntil>g.t?.7:1)*(m.hasteUntil>g.t?1.3:1),dir=a;
@@ -483,17 +524,19 @@ function enemyStep(m,dt){
      aimAtPlayer(m,g,a,d);
      market?.limitRush(g.shops,m);
    }
+   if(m.attack==='snipe'&&m.wind>.75)aimThroughCover(g,m);
    m.wind-=dt;speed=0;
    if(m.wind<=0){
      if(m.attack==='rush'){
        m.dash=m.length/rushSpeed;
        if(m.length>0)sfx(boss?'bossRush':k==='hound'?'hound':'dash');
      }
+     else if(regionalSkills[k])releaseRegionalCast(g,m,regionalSkills[k]);
      else firePattern(m);
-     m.cool=boss?1.45-.12*g.cleared:elite?2.4:k==='chalk'?3.6:k==='vendor'?2.6:4;
-     m.recover=.24;
+     m.cool=regionalSkills[k]?.cooldown??(boss?1.45-.12*g.cleared:elite?2.4:k==='chalk'?3.6:k==='vendor'?2.6:4);
+     m.recover=Math.max(m.recover,.24);
    }
- }else if(m.recover>0)speed=0;
+ }else if(m.cast||m.recover>0)speed=0;
  else if(m.formation){
    dir=m.inward;
    const elapsed=g.t-m.formation.start;
@@ -509,11 +552,17 @@ function enemyStep(m,dt){
    preparePattern(m);speed=0;
  }else if(m.foe===localFoes.winder){
    dir+=Math.sin(g.t*4+m.phase)*.52;
+ }else if(regionalSkills[k]){
+   const skill=regionalSkills[k];
+   m.cool-=dt;
+   if(d<=skill.reach&&m.cool<=0){
+     startRegionalCast(g,m,a,d,skill);speed=0;
+   }else if(d<skill.reach*.76)speed=0;
  }else if(k!=='mob'&&k!=='hound'){
    m.cool-=dt;
    // Only volleys advance the ray angle. Give the slower ground cast extra reach.
    const warp=k==='warper'&&m.attack!=='warp';
-   const range=warp?patrolSkills.warper.reach:boss||elite?205:k==='chalk'?192:185;
+   const range=m.stationary?Infinity:warp?patrolSkills.warper.reach:boss||elite?205:k==='chalk'?192:185;
    if((boss||elite)&&d>225)speed=Math.min(256,110+(d-225)*1.7);
    if(m.follow?.type==='sweep')speed=0;
    else if(d<range&&m.cool<=0){
@@ -521,13 +570,13 @@ function enemyStep(m,dt){
      else if(m.spec)m.attack=m.spec.attacks[m.cycle++%m.spec.attacks.length];
      else m.attack=m.variant?m.variant.sheet.split('.')[0]:k==='chalk'?'rush':k==='fuse'?'fuse':'can';
      aimAtPlayer(m,g,a,d);
-     m.wind=m.total=warp?1:m.attack==='rush'?(boss?1.15:.89):boss?.92:.65;
+     m.wind=m.total=m.attack==='snipe'?1.45:m.attack==='lampBeam'?1.22:warp?1:m.attack==='rush'?(boss?1.15:.89):boss?.92:.65;
      preparePattern(m);
      speed=0;
    }else if(k!=='chalk'&&d<(boss?110:145))speed=0;
  }
  if(m.boundUntil>g.t&&!boss&&!m.dash)speed=0;
- let step=speed*dt;
+ let step=m.stationary?0:speed*dt;
  if(market&&step>0){
    if(charging){
      step=Math.min(step,m.remaining);
@@ -541,7 +590,7 @@ function enemyStep(m,dt){
  }
  m.x+=Math.cos(dir)*step;m.y+=Math.sin(dir)*step;
  if(market)market.resolve(g.shops,m);
- if(!m.phased&&!(m.touchDelay>0)&&distance(g,m)<m.r+8&&g.immune<=0&&!stoppedByClock(g,m)){
+ if(!m.cast&&!(m.touchAfter>g.t)&&!m.phased&&!(m.touchDelay>0)&&distance(g,m)<m.r+8&&g.immune<=0&&!stoppedByClock(g,m)){
    const damage=enemyAttack(m);
    let amount=m.dash>0?damage.rush:m.big?ENEMY_DAMAGE.heavy:damage.contact;
    if(g.primary==='cutter'&&!g.evolved.cutter&&k==='mob'&&!charging)amount*=.65;
@@ -554,8 +603,10 @@ function enemyStep(m,dt){
 }
 function hazards(dt){
  const g=game;
+ if(g.specialists.length||g.lobs.length)stepRegional(g,dt);
  if(g.cartBlasts.length)stepCartBlasts(g);
  if(g.warps.length||g.districtEvent?.kind==='dial')stepTimeWarps(g);
+ if(g.boss?.hp>0)advanceRegionalBoss(g,g.boss,dt);
  if(g.boss?.hp>0&&g.boss.strikes?.length)resolveBossStrikes(g,g.boss);
  if(g.boss?.hp>0&&g.boss.follow)advanceBossFollowup(g,g.boss);
  if(g.t<g.bleedUntil&&g.t>=g.bleedTick){takeDamage(g,ENEMY_DAMAGE.bleed,true);g.bleedTick=g.t+.6}
@@ -752,6 +803,7 @@ function danger(g){
    if(g.vent)circle(g.vent.x,g.vent.y,STEAM.radius,'#ee441c65','#ff6638',2);
    if(g.breach)circle(g.breach.x,g.breach.y,STEAM.blast,'#ff3c3438','#ff7269',2);
  }
+ if(g.boss)drawRegionalBoss(g,g.boss);
  const b=g.boss||g.elite;
  if(b&&b.hp>0){
    const x=Math.max(-W/2+20,Math.min(W/2-20,b.x-g.x)),y=Math.max(-H*.46+140,Math.min(H*.54-40,b.y-g.y));
@@ -766,12 +818,15 @@ function drawEnemy(m,g){
  if(boss&&m!==g.boss)return; // The defeated boss can remain in the list until the next tick.
  const v=m.variant;
  const size=m.foe?.size||(regular?m.r*2.8:boss?m.spec.size:elite?115:m.kind==='hound'?84:m.kind==='chalk'?76:m.kind==='fuse'?88:77)*(v?.scale||1);
- if(m.phased){
+ if(m.arriving>0){
+   circle(m.x,m.y,m.r+4,'#ff692733','#ffbe84',2);
+   ctx.globalAlpha=.42;
+ }else if(m.phased){
    circle(m.x,m.y+3,m.r+2,null,'#71eeffad',1.5);
    circle(m.x,m.y+3,(m.r+2)*(1-m.shiftIn/WRAITH.phase),null,'#b0ffff',1);
  }else shadow(m,m.r);
  if(m.foe===localFoes.mimic)circle(m.x,m.y+4,m.r,null,mimicArmored(m)?'#9ad8ff':'#ff8259',2);
- if(!m.phased&&(g.specialists.length||m.hasteUntil>g.t))drawPatrolBuffs(g,m);
+ if(!m.phased&&(g.specialists.length||m.hasteUntil>g.t||m.shelterUntil>g.t))drawPatrolBuffs(g,m);
  if(boss&&g.t-m.arrived<BOSS_ENTRANCE)market?.bossEntrance(ctx,m,(g.t-m.arrived)/BOSS_ENTRANCE,market.reduceMotion);
  if(elite)market?.eliteSeal(ctx,m,market.reduceMotion?0:g.t);
  if(m.formation)circle(m.x,m.y,m.r+2,'#ffad4f25','#ffad4f',1.5);
@@ -784,12 +839,13 @@ function drawEnemy(m,g){
  const sweep=m.follow?.type==='sweep'?m.follow:null;
  const frozen=clockAt(g,m);
  const frameTime=frozen?frozen.trigger:g.t;
- const frame=m.foe===localFoes.mimic&&m.wind<=0&&m.recover<=0?Math.round(m.lid*7):
+ const frame=(m.cast&&g.t>=m.cast.at)||m.openUntil>g.t?9:m.foe===localFoes.mimic&&m.wind<=0&&m.recover<=0?Math.round(m.lid*7):
    sweep?(sweep.active?9:8):posed&&m.wind>0?8:posed&&(m.dash>0||m.recover>0)?9:Math.floor(m.phase+frameTime*(m.fast?16:10))%8;
- const facing=sweep?sweep.angle:m.wind>0||m.dash>0||m.anchored?m.lock:angle(m,m.formation||frozen||g);
- const lift=m.foe===localFoes.gull&&m.dash>0?5:m.foe?m.foe.lift:regular?4:m.kind==='hound'?8:size*.23;
+ const facing=sweep?sweep.angle:m.wind>0||m.dash>0||m.anchored||m.cast?m.lock:angle(m,m.formation||frozen||g);
+ const groundLift=m.foe===localFoes.gull&&m.dash>0?5:m.foe?m.foe.lift:regular?4:m.kind==='hound'?8:size*.23;
+ const lift=groundLift+(m.airHeight&&!market?.reduceMotion?m.airHeight:0);
  const art=elite?m.spec.art:v||m.foe;
- const sheet=boss?g.bossArt.image:art?g.foeImages[art.sheet]:img[m.kind];
+ const sheet=boss?g.bossArt.image:m.bank?g.bossArt?.seam:art?g.foeImages[art.sheet]:img[m.kind];
  // Keep a visible, animated body even when a regional sheet is late or unavailable.
  if(sheet?.complete&&sheet.naturalHeight)sprite(sheet,frame,m,size,facing,-lift);
  else sprite(img[m.kind]||img.vendor,frame%8,m,size,facing,-lift);

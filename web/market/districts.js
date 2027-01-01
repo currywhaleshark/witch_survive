@@ -7,7 +7,12 @@ export const places=[
   {lamp:0x3ff2a5,lights:[0x36e9ad,0x9bd25a],signs:['굴다리 상회','공구 수리','첫차 매점','야간 창고']},
   {lamp:0x719ffb,lights:[0x20acff,0xff985a],signs:['새벽 수산','동해 냉동','항구 식당','어판장']},
   {lamp:0xff5a16,lights:[0xff430a,0xff881f],signs:['제1 용광로','주물 공장','동력실','압연 공장']},
-  {lamp:0xc781ff,lights:[0xe994f2,0xffbe66],signs:['천문대','은하 시계점','별빛 회관','달맞이 정원']}
+  {lamp:0xc781ff,lights:[0xe994f2,0xffbe66],signs:['천문대','은하 시계점','별빛 회관','달맞이 정원']},
+  {lamp:0xffcc71,lights:[0x97de8e,0xffc054],signs:['둔치공원','음수대','농구장','쉼터']},
+  {lamp:0x48dece,lights:[0x50d7ca,0x7cb8ff],signs:['암거','취수장','배수문','펌프실']},
+  {lamp:0xffc04c,lights:[0xffa848,0xff6a41],signs:['해체 01','위험','해체 03','인양']},
+  {lamp:0xff6325,lights:[0xfb7526,0xf6271c],signs:['선교','화물실','기관실','갑판']},
+  {lamp:0xffb45a,lights:[0xffbf5e,0xa79dec],signs:['시계 공방','중앙 환전소','황동 상회','옛 등불']}
 ];
 
 const tau=Math.PI*2, w=BLOCK,h=ROW*2;
@@ -37,7 +42,71 @@ export function paintDistrict(c,rand,route){
   }
   c.save();
   rect(0,0,w,h,'#0b1220');
-  if(route===1){
+  if(route===5){
+    // The throwing lane runs the length of the basketball court.
+    rect(0,0,w,h,'#183c36');
+    for(let i=0;i<4700;i++){
+      const x=rand()*w,y=rand()*h;
+      line(x,y,x+rand()*3-2,y-3,rand()<.5?'#68904b66':'#123634',1.5);
+    }
+    const chalk='#fbebbc96';
+    for(const [inset,width,tint] of [[0,39,'#6b3731'],[0,1,'#edb78c9e'],[-16,1,'#f4aa8188'],[16,1,'#f4aa8188']]){
+      c.beginPath();c.roundRect(40+inset,47+inset,284-2*inset,422-2*inset,92-inset);
+      c.strokeStyle=tint;c.lineWidth=width;c.stroke();
+    }
+    rect(90,104,184,308,'#265552');
+    c.strokeStyle=chalk;c.lineWidth=1.5;c.strokeRect(94,108,176,300);
+    line(94,258,270,258,chalk,1.5);ring(182,258,25,chalk,1.6);
+    for(const sign of [-1,1]){
+      c.save();c.translate(182,258-sign*150);c.scale(1,sign);
+      rect(-27,0,54,65,'#873e35bb');c.strokeRect(-27,0,54,65);
+      ring(0,65,23,chalk);line(-16,12,16,12,chalk,3);ring(0,18,5,'#f29a4c',2);
+      c.beginPath();c.arc(0,19,79,0,Math.PI);c.stroke();c.restore();
+    }
+  }else if(route===6||route===9){
+    const canal=route===6;
+    for(let j=0;j<24;j++)for(let i=-1;i<8;i++){
+      const x=(i+j%2*.5)*w/8,y=j*h/24;
+      panel(x,y,w/8,h/24,canal?['#17363f','#193744','#1d4149']:['#3b3946','#30323f','#343645']);
+      if(rand()<.5)line(x+10,y+4,x+18,y+5,'#abaeb522');
+    }
+    for(const x of [32,332]){
+      rect(x-9,0,18,h,canal?'#0e232d':'#282735');
+      for(let y=0;y<h;y+=6)rect(x-7,y,14,3,canal?'#365e62':'#775944');
+      for(const dx of [-10,10])rect(x+dx,0,1,h,canal?'#55b5a4':'#ba9144');
+    }
+    if(!canal){
+      for(let x=0;x<w;x+=52)for(let y=0;y<h;y+=86){
+        c.save();c.translate(x,y);c.rotate(tau/8);rect(-2,-2,4,4,'#a48b6388');c.restore();
+      }
+      for(const y of [104,412]){
+        line(0,y,w,y,'#84664a',2);line(0,y+4,w,y+4,'#aa8253');
+      }
+    }
+  }else if(route===7||route===8){
+    const deck=route===8;
+    for(let i=0;i<4;i++)for(let j=0;j<8;j++){
+      const x=i*91,y=j*h/8;
+      panel(x,y,91,h/8,deck?['#53302c','#47292a','#502d26']:['#3c3c43','#393b40','#333a42']);
+      bolts(x,y,91,h/8);
+      for(let k=0;k<9;k++)rect(x+rand()*78,y+rand()*62,rand()*15,1,'#b55e3145');
+    }
+    for(const x of [65,299]){
+      if(!deck){
+        rect(x-10,0,20,h,'#1f2530');
+        for(let y=0;y<h;y+=12)rect(x-12,y,24,5,'#664d41');
+        rect(x-3,0,6,h,'#787b80');rect(x-3,0,1,h,'#b3bbb5');
+      }else{
+        rect(x,0,3,h,'#dda3517a');
+        for(let y=0;y<h;y+=129)stripe(x-12,y,21,7);
+      }
+    }
+    for(const y of [80,338]){
+      panel(123,y,118,68,[deck?'#381d20':'#262937']);
+      stripe(125,y+3,106,7);stripe(125,y+58,106,7);
+      for(let i=0;i<12;i++)rect(131+i*9,y+13,4,41,deck?'#8d4730':'#4d5056');
+    }
+  }else if(route===1){
     // Worn concrete expansion joints, broken lane paint and fluorescent drains.
     for(let i=0;i<4;i++)for(let j=0;j<5;j++){
       const x=i*91,y=j*h/5;

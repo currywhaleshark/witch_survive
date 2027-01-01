@@ -194,7 +194,7 @@ function start(){
  market?.updateLayout(game,W,H);
  if(skillLab){skillLab.prepare(game);refresh();draw();return}
  for(let i=0;i<10;i++)spawn(i*TAU/10,88+rand()*96);
- drawSlots($('slots'));showTeam();refresh();draw();sfx('route'+game.route);
+ drawSlots($('slots'));showTeam();refresh();draw();sfx('route'+Math.min(4,game.district.art));
 }
 $('start').onclick=()=>briefing();
 const statusIcons=[...$('statusBar').children];
@@ -488,7 +488,7 @@ function finish(won){
  g.won=won;
  if(g.kills>best){best=g.kills;try{localStorage.setItem(BEST_KEY,best)}catch{}}
  trackBest();
- modal('end','0'+(g.route+1)+'　'+g.district.name,g.endless?'무한 도전 종료':won?'민원 처리 완료':'야근 확정');
+ modal('end',routeNumber(g.route)+'　'+g.district.name,g.endless?'무한 도전 종료':won?'민원 처리 완료':'야근 확정');
  $('overlay').classList.add('report',won?'cleared':'overtime');
  if(won)districtScene($('heading'),g);
  else{
@@ -590,7 +590,8 @@ function weaponSource(id){
 function hit(m,power,style=game.hero,source=weaponSource(game.primary),impact=true){
  if(!canHit(m))return;
  const chance=criticalChance(),critical=chance>0&&rand()<chance;
- const damage=attackDamage(power)*(critical?2:1)*(m.exposedUntil>game.t?1.2:1)*(armoredByBuoy(game,m)?.65:1)*(mimicArmored(m)?.1:1);
+ const weak=m.openUntil>game.t?1.6:m.loose?1+.2*m.loose:1;
+ const damage=attackDamage(power)*weak*(critical?2:1)*(m.exposedUntil>game.t?1.2:1)*(m.shelterUntil>game.t?.6:armoredByBuoy(game,m)?.65:1)*(mimicArmored(m)?.1:1);
  const totals=game.damageBySkill;
  totals.set(source,(totals.get(source)||0)+Math.min(m.hp,damage));
  m.hp-=damage;m.flash=.075;
@@ -603,6 +604,10 @@ function hit(m,power,style=game.hero,source=weaponSource(game.primary),impact=tr
 }
 function defeatEnemy(m){
  if(skillLab){game.kills++;burst(m,'#ffc26c',7);return}
+ if(m.bank&&game.boss?.split){
+   game.boss.loose++;
+   announce('파수꾼 솔기 해제 · 받는 피해 +'+(20*game.boss.loose)+'%');
+ }
  if(m.foe===localFoes.cart)game.cartBlasts.push({x:m.x,y:m.y,at:game.t+CART_BLAST.delay});
  game.kills++;loot(m);burst(m,'#ffc26c',7);
  game.stars.push({x:m.x,y:m.y,value:m.big?3:m.kind==='mob'?1:2,age:0});
@@ -749,14 +754,15 @@ function combatStep(g,dt){
  else waves(dt);
  if(state!=='play')return;
  if(g.districtEvent)stepDistrictEvent(g,dt);
+ if(g.district.art===8)stepDeckFire(g);
  for(let i=0;i<g.mobs.length;i++){
    const m=g.mobs[i];
    if(m.hp<=0)continue;
    enemyStep(m,dt);
-   if(m.dash>0||m.wind>0||!canHit(m)||m.formation||stoppedByClock(g,m))continue;
+   if(m.arriving>0||m.dash>0||m.wind>0||!canHit(m)||m.formation||stoppedByClock(g,m))continue;
    for(let j=0;j<i;j++){
      const o=g.mobs[j],x=m.x-o.x,y=m.y-o.y,r=(m.r+o.r)*.78;
-     if(Math.abs(x)>r||Math.abs(y)>r||o.dash>0||o.wind>0)continue;
+     if(Math.abs(x)>r||Math.abs(y)>r||o.dash>0||o.wind>0||o.arriving>0)continue;
      const len=hypot(x,y)||.01;
      if(len<r&&canHit(o)&&!stoppedByClock(g,o)){
        const push=(r-len)*.23/len;
@@ -802,7 +808,7 @@ const street=document.createElement('canvas');
 street.width=market?market.BLOCK*2:1024;
 street.height=market?market.ROW*4:1024;
 function makeStreet(c){
- if(market)return market.paintRoad(c,game?.route||0);
+ if(market)return market.paintRoad(c,game?.district.art||0);
  c.fillStyle='#23384b';c.fillRect(0,0,1024,1024);
  c.globalAlpha=.13;c.drawImage(img.street,0,0,1024,1024);c.globalAlpha=1;
  for(let y=0;y<1024;y+=64)for(let x=0;x<1024;x+=128){
@@ -980,6 +986,7 @@ function draw(){
    for(let x=Math.floor(-ox/512)*512;x<W-ox;x+=512)
      for(let y=Math.floor(-oy/512)*512;y<H-oy;y+=512)ctx.drawImage(street,x,y,512.1,512.1);
  }
+ drawDistrictGround(g,ox,oy);
  const event=g.districtEvent;
  const dangerNear=market?.nearThreat(g)||event?.kind==='train'||event?.kind==='furnace'&&!event.active||
    g.warps.some(p=>Math.abs(p.x-g.x)<W/2+patrolSkills.warper.radius&&Math.abs(p.y-g.y)<H*.54+patrolSkills.warper.radius);
@@ -1026,6 +1033,7 @@ function draw(){
    if(ally&&g.tailor)market.drawTailor(ctx,g.tailor,market.reduceMotion,ally*(dangerNear?.64:1));
    if(battleFX.damage)market.drawDamage(ctx,g,market.reduceMotion,ox,oy,W,dangerNear);
    market.drawWindups(ctx,g,market.reduceMotion);
+   if(g.lobs.length)drawLobs(g);
  }else drawBasicEffects(g,ally);
  // The weapon uses world coordinates independently of the witch's sprite scale.
  const gunInFront=g.firearm&&g.firearm.y>g.y+9;

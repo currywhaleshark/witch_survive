@@ -2,6 +2,7 @@
 // Patrol specialists keep their ordinary ranged attacks. The shield is a live
 // aura, the warper alternates attacks, and only the two instant skills need timers.
 const patrolSkills={
+ ...regionalSkills,
  caller:{name:'비상 호출',color:'#79ffb8',radius:140,cooldown:10,duration:4},
  buoy:{name:'따개비 갑옷',color:'#7ee6ff',radius:112},
  welder:{name:'긴급 수리',color:'#ffc161',radius:160,cooldown:10},
@@ -73,6 +74,7 @@ function drawPatrolFloor(g){
  ctx.save();
  ctx.lineCap='round';
  for(const m of g.specialists){
+   if(regionalSkills[m.kind]){drawRegionalFloor(g,m);continue}
    const {radius:r,color}=patrolSkills[m.kind];
    if(m.kind==='buoy'){
      circle(m.x,m.y,r,'#238ac323',color+'8c',1.5);
@@ -115,7 +117,12 @@ function drawTimeWarp(x,y,progress,active){
  ctx.restore();
 }
 function drawPatrolBuffs(g,m){
- if(armoredByBuoy(g,m)){
+ if(m.shelterUntil>g.t){
+   ctx.save();ctx.translate(m.x,m.y-m.r*.55);
+   ctx.beginPath();ctx.ellipse(0,0,m.r+4,m.r+8,0,0,TAU);
+   ctx.fillStyle='#8586ff33';ctx.fill();ctx.strokeStyle='#b7c7ff';ctx.lineWidth=1.7;ctx.stroke();
+   ctx.translate(m.r,-m.r);drawArmorSymbol('#d9dfff');ctx.restore();
+ }else if(armoredByBuoy(g,m)){
    ctx.beginPath();ctx.ellipse(m.x,m.y+4,m.r+3,m.r*.53,0,0,TAU);
    ctx.strokeStyle='#78e6ff';ctx.lineWidth=2;ctx.stroke();
  }
@@ -151,7 +158,15 @@ function drawPatrolSigns(g){
    if(stoppedByClock(g,m))continue; // The pause symbol occupies the same space.
    ctx.save();ctx.translate(m.x,m.y-m.foe.size*.56-9);
    circle(0,0,9,'#141427',color,1.6);
-   if(m.kind==='caller'){
+   if(m.kind==='chain')drawAnchor(0,0,color);
+   else if(m.kind==='rim')circle(0,0,5,null,color,2.4);
+   else if(m.kind==='drum'){
+     ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.strokeRect(-4,-5,8,10);
+     for(const h of [-2,2])segment(-5,h,5,h,color,1.6);
+   }else if(m.kind==='impeller'){
+     for(let i=0;i<4;i++){ctx.rotate(PI/2);segment(0,0,5,3,color,2)}
+   }else if(m.kind==='banner')drawArmorSymbol(color);
+   else if(m.kind==='caller'){
      for(const y of [-4,1]){
        segment(-4,y+3,0,y,color,2);segment(4,y+3,0,y,color,2);
      }

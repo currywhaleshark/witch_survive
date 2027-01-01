@@ -116,6 +116,6 @@ const {pathToFileURL}=require('node:url');
    await p.screenshot({path:'check/move-'+type+'.png'});
   }
   assert.deepEqual(errors,[]);
-  console.log('20 full rotations, 7 follow-ups, telegraphs, steering, reflection, splitting, wave timing, summons, sweep collision and cleanup OK');
+  console.log('40 full rotations, 7 follow-ups, telegraphs, steering, reflection, splitting, wave timing, summons, sweep collision and cleanup OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

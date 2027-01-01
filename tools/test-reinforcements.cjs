@@ -33,7 +33,7 @@ const {pathToFileURL}=require('node:url');
    };
    const add=(role,x,y=0)=>spawn(Math.atan2(y,x),Math.hypot(x,y),'mob',role);
    const {brute,rag,wraith,mimic,cart}=localFoes;
-   for(let route=0;route<5;route++){
+   for(let route=0;route<districts.length;route++){
     const g=reset(route);
     const has=foe=>!!g.foeImages[foe.sheet];
     check(![brute,rag,wraith,mimic].some(has),'no early downloads');
@@ -84,7 +84,7 @@ const {pathToFileURL}=require('node:url');
     hit(add('cart',20),99);startBoss(g.bosses[0]);check(!g.cartBlasts.length,'boss cleanup');
    }
    {
-    const g=reset(2),w=add('wraith',35),behind=add('brute',75);
+    const g=reset(4),w=add('wraith',35),behind=add('brute',75);
     w.speed=0;w.shiftIn=.01;enemyStep(w,.02);
     check(w.phased&&nearest(g,100)===behind,'ghost is skipped by targeting');
     hit(w,99);seed(w,0,'test');displace(w,0,30);
@@ -104,7 +104,7 @@ const {pathToFileURL}=require('node:url');
     check(g.hp<hp,'contact after grace');
    }
    {
-    const g=reset(2),box=add('mimic',160);
+    const g=reset(4),box=add('mimic',160);
     hit(box,10);check(near(box.max-box.hp,1),'closed armor');
     displace(box,0,40);pullToTide(g,{x:100,y:0,r:70},.1,false);
     enemyStep(box,.1);check(box.x===160&&box.lid===0&&!box.wind,'anchored and asleep');

@@ -165,11 +165,11 @@ const fs=require('node:fs');
      start();
      const g=game;
      g.cleared=3;g.t=1140;waves(1/60);
-     if(g.boss.max!==58646)throw Error('hard tower finale');
+     if(g.boss.max!==Math.round(12200*4.2*1.4*1.48))throw Error('hard tower finale');
      g.boss.hp=0;beatBoss();
      for(const [i,spec] of g.bosses.entries()){
        g.t=g.roundStart+spec.at;waves(1/60);
-       if(g.boss.max!==(i===3?87969:59438))throw Error('second lap tower boss '+i);
+       if(g.boss.max!==Math.round(12200*4.2*1.4*1.5*(i===3?1.48:1)))throw Error('second lap tower boss '+i);
        g.boss.hp=0;beatBoss();
      }
    });
@@ -205,8 +205,8 @@ async function testHardLevels(p,snap,ready){
  assert.equal(await p.textContent('#modeCoins'),'각인전 +140%');
  assert.deepEqual(await p.locator('#modeOdds b').allTextContents(),['0%','0%','70%','30%']);
  await p.tap('#applyModes');
- assert.deepEqual(await p.locator('.threat b').allTextContents(),['510%','267%','196%']);
- assert.equal(await p.textContent('.reward .money'),'+360');
+ assert.deepEqual(await p.locator('.threat b').allTextContents(),['924%','366%','245%']);
+ assert.equal(await p.textContent('.reward .money'),'+600');
  await snap('hard5-briefing');
  await p.tap('#chooseModes');await p.tap('#hardDown');
  assert.equal(await p.textContent('#hardLevel'),'4');
@@ -214,7 +214,7 @@ async function testHardLevels(p,snap,ready){
  await p.reload();await ready();await p.tap('#start');
  await p.tap('[data-route="0"]');
  assert.equal(await p.textContent('.route p'),'하드 1단계');
- await p.tap('[data-route="4"]');
+ await p.tap('[data-route="9"]');
  assert.equal(await p.textContent('.route p'),'하드 5단계 · 무한 · 배속');
  await p.tap('#dispatch');
  await p.evaluate(()=>{
@@ -223,10 +223,10 @@ async function testHardLevels(p,snap,ready){
    if(g.district.hardLevel!==5||g.coinBonus!==140||g.district.prizeOdds[3]!==30)throw Error('hard 5 dispatch');
    const purse=profile.coins;
    g.cleared=3;g.t=1140;waves(1/60);
-   if(g.boss.max!==Math.round(12200*2.32*2.2*1.48))throw Error('hard 5 tower finale');
+   if(g.boss.max!==Math.round(12200*4.2*2.2*1.48))throw Error('hard 5 tower finale');
    g.boss.hp=0;beatBoss();
-   if(g.laps!==1||g.district.hp!==2.32*2.2*1.5||g.district.prizeOdds[3]!==30)throw Error('hard 5 next lap');
-   if(profile.coins-purse!==360||bankCoins(5)!==12)throw Error('hard 5 rewards');
+   if(g.laps!==1||g.district.hp!==4.2*2.2*1.5||g.district.prizeOdds[3]!==30)throw Error('hard 5 next lap');
+   if(profile.coins-purse!==600||bankCoins(5)!==12)throw Error('hard 5 rewards');
  });
  assert.match(await p.textContent('.pauseDistrict'),/하드 5단계/);
  await p.tap('[aria-controls=leaveDialog]');await p.tap('#confirmLeave');

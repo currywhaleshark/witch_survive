@@ -513,10 +513,10 @@ export function magic(c,g,reduced){
   }
 }
 
-const motes=['#ff993a','#7bffbc','#84cfff','#ff6823','#ffaccf'];
+const motes=['#ff993a','#7bffbc','#84cfff','#ff6823','#ffaccf','#baff91','#68e4e1','#ffb560','#ff7e42','#ffcf92'];
 export function air(c,g,w,h,ox,oy){
   c.save();
-  const t=g.t,route=g.route||0,forge=route===3,blossom=route===4;
+  const t=g.t,route=g.district?.art??g.route??0,forge=route===3||route===8,blossom=route===4;
   const rate=blossom ? .15 : forge ? .35 : .26;
   // Only use the game clock. Pausing freezes the weather without touching RNG.
   for(let i=0;i<(blossom?24:46);i++){

@@ -371,3 +371,154 @@ function drawClockFace(p,progress){
  circle(0,0,7,'#553b74',brass,3);
  ctx.restore();
 }
+
+// The old town repeats a pair of stopped hands. Collision and paint share
+// their world positions, so leaving the shadow immediately restores speed.
+const OLD_HANDS=[[47/60,147],[(4+47/60)/12,97]].map(([turn,length])=>({
+ x:Math.sin(turn*2*Math.PI)*length,y:-Math.cos(turn*2*Math.PI)*length
+}));
+function townClock(g){
+ return {x:Math.round((g.x-65)/480)*480+65,y:Math.round((g.y-110)/520)*520+110};
+}
+function inClockShadow(g){
+ const o=townClock(g);
+ return OLD_HANDS.some(h=>onAttackLine(g,o,{x:o.x+h.x,y:o.y+h.y},10));
+}
+function drawTownShadows(g){
+ const o=townClock(g);
+ ctx.save();ctx.lineCap='round';
+ for(let i=-Math.ceil(W/960);i<=Math.ceil(W/960);i++)for(let j=-Math.ceil(H/1040);j<=Math.ceil(H/1040);j++){
+   const x=o.x+i*480,y=o.y+j*520;
+   if(Math.abs(x-g.x)>W*.5+165||Math.abs(y-g.y)>H*.54+165)continue;
+   circle(x,y,151,null,'#ad87634f',2);
+   ctx.save();ctx.translate(x,y);
+   for(let n=0;n<12;n++){ctx.rotate(PI/6);segment(0,-150,0,-142,'#dbad766b',2)}
+   for(const h of OLD_HANDS){
+     segment(0,0,h.x,h.y,'#b6aeff7a',22);segment(0,0,h.x,h.y,'#100d27da',20);
+     segment(0,0,h.x,h.y,'#575078',1);
+     circle(h.x*.78,h.y*.78,5,'#1c1733','#a794c3',1.5);
+   }
+   circle(0,0,13,'#100e20','#bd9969',2);circle(0,0,5,'#a5835d');ctx.restore();
+ }
+ if(inClockShadow(g))circle(g.x,g.y,20,null,'#c2b4ff',2);
+ ctx.restore();
+}
+
+// One burning edge at a time. The inner lane stays clear even in the last act.
+function stepDeckFire(g){
+ if(g.boss||g.bossWarning||g.victory){g.deckFire=null;return}
+ if(g.deckFire&&g.t>=g.deckFire.end)g.deckFire=null;
+ if(!g.deckFire&&g.t>=(g.nextFlame??23)&&!g.encirclement&&g.t>=g.restUntil){
+   const turn=g.flameTurn??0,tier=Math.min(3,Math.floor((g.t-g.roundStart)/300));
+   const vertical=turn%2===1,sign=turn%4<2?-1:1;
+   const edge=vertical?g.district.bounds.x:g.district.bounds.y;
+   g.deckFire={vertical,sign,edge,depth:70+15*tier,at:g.t+2.6,end:g.t+6.6};
+   g.nextFlame=g.t+23-tier*2;g.flameTurn=turn+1;sfx('hiss');
+ }
+ const p=g.deckFire;
+ if(!p||g.t<p.at)return;
+ if(p.sign*(p.vertical?g.x:g.y)>p.edge-p.depth)hurt(12,g);
+}
+function drawDeckFire(g,b){
+ const p=g.deckFire;
+ if(!p)return;
+ const live=g.t>=p.at,w=p.vertical?b.y:b.x;
+ ctx.save();
+ if(p.vertical)ctx.rotate(-PI/2);
+ ctx.scale(1,p.sign);
+ const y=p.edge-p.depth;
+ const grad=ctx.createLinearGradient(0,y,0,p.edge);
+ grad.addColorStop(0,live?'#e538215e':'#ff363322');grad.addColorStop(1,live?'#de3103ed':'#ff5e284f');
+ ctx.fillStyle=grad;ctx.fillRect(-w,y,2*w,p.depth);
+ if(!live)ctx.setLineDash([9,5]);
+ segment(-w,y,w,y,live?'#ffdf70':'#ff7042',3);ctx.setLineDash([]);
+ if(!live){
+   const line=y+p.depth*(p.at-g.t)/2.6;
+   segment(-w,line,w,line,'#ffd48f',2);
+ }
+ for(let x=10-w;x<w;x+=20){
+   if(live)drawFlame(x,p.edge-7,p.depth*.7,g.t+x);
+   else{segment(x-5,y+14,x,y+6,'#ffda93',2);segment(x+5,y+14,x,y+6,'#ffda93',2)}
+ }
+ ctx.restore();
+}
+function drawFlame(x,y,h,t){
+ const phase=market?.reduceMotion?x:t*6,sway=Math.sin(phase);
+ const height=h*(.86+.14*Math.sin(phase*1.45)),w=h*.26;
+ function tongue(u,v,a,r,bend,color){
+   ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(u-r,v);
+   ctx.bezierCurveTo(u-r*1.7,v-a*.52,u+r*.16,v-a*.45,u+bend,v-a);
+   ctx.bezierCurveTo(u+r*1.9,v-a*.42,u+r*.82,v-a*.3,u+r,v);
+   ctx.quadraticCurveTo(u,v+r*.33,u-r,v);ctx.fill();
+ }
+ tongue(x,y,height,w,sway*w,'#ff521ada');
+ tongue(x-w,y,height*.6,w*.65,-w*.5,'#ff8821de');
+ tongue(x+w,y,height*.72,w*.66,sway*w*.65,'#ff8929df');
+ tongue(x,y,height*.63,w*.78,sway*w*.6,'#ffcb55');
+ tongue(x,y,height*.32,w*.45,0,'#fff7cb');
+ circle(x+Math.cos(phase)*w,y-height*.86,h*.035,'#ffdc85');
+}
+function drawDistrictGround(g,ox,oy){
+ if(g.district.art===9){drawTownShadows(g);return}
+ const b=g.district.bounds;
+ if(!b)return;
+ const deck=Number.isFinite(b.x),left=-ox-2,top=-oy-2,right=left+W+4,bottom=top+H+4;
+ const w=deck?b.x:Math.max(Math.abs(left),Math.abs(right));
+ const t=market?.reduceMotion?0:g.t;
+ ctx.save();
+ // Clip the surrounding water and stonework to the outside of the play area.
+ ctx.beginPath();ctx.rect(left,top,W+4,H+4);ctx.rect(-w,-b.y,2*w,2*b.y);
+ ctx.clip('evenodd');
+ ctx.fillStyle=deck?'#0a192b':'#0c1b25';ctx.fillRect(left,top,W+4,H+4);
+ if(deck){
+   for(let y=Math.floor(top/14)*14;y<bottom;y+=14)for(let x=Math.floor(left/90)*90;x<right;x+=90){
+     const u=x+23*Math.sin(y*6.3+t*.43);
+     segment(u,y,u+28+13*Math.cos(y),y-2,y%42?'#376f842e':'#54859d45',2);
+   }
+   // Raised bridge with warm portholes, aft wake and a double rail.
+   ctx.fillStyle='#422b33';ctx.fillRect(-135,-b.y-89,270,89);
+   for(let x=-109;x<=109;x+=31){
+     ctx.fillStyle='#f4a352';ctx.fillRect(x,-b.y-65,20,17);
+     ctx.fillStyle='#8c4430';ctx.fillRect(x,-b.y-51,20,3);
+   }
+   segment(-139,-b.y-87,139,-b.y-87,'#b16444',5);
+   for(const sign of [-1,1]){
+     const x=sign*b.x;
+     segment(x,-b.y,x,b.y,'#382832',26);segment(x,-b.y,x,b.y,'#e6a865',5);
+     for(let y=-b.y;y<b.y;y+=44)segment(x,y,x+11*sign,y,'#b17149',5);
+   }
+ }
+ const begin=Math.floor(Math.max(-w,left)/48)*48,end=Math.min(w,right);
+ for(const sign of [-1,1]){
+   ctx.save();ctx.scale(1,sign);
+   ctx.translate(0,b.y);
+   if(!deck){
+     for(let y=0;y<144;y+=18){
+       for(let x=begin-24;x<end;x+=48){
+         ctx.fillStyle=y%36?'#283341':'#303847';ctx.fillRect(x+y%36,1+y,46,16);
+       }
+     }
+     for(let x=begin-192;x<end+110;x+=48){
+       if(x%192)continue;
+       circle(x,73,49,'#101e29','#46505c',9);
+       ctx.fillStyle='#072a37';ctx.fillRect(x-45,72,90,70);
+       for(let j=-3;j<=3;j++)segment(x+j*11,51,x+j*11,129,'#364954',4);
+       circle(x+64,44,8,'#133f46','#b18742',3);circle(x+64,44,5,'#87ffee');
+       for(let i=0;i<6;i++)segment(x-22+7*Math.sin(t+i),88+i*9,x+26,87+i*9,'#32829677',2);
+     }
+   }
+   segment(-w,7,w,7,deck?'#4b2d28':'#2c5763',16);
+   segment(-w,0,w,0,deck?'#ffc476':'#81c5bc',3);
+   segment(-w,14,w,14,deck?'#a36540':'#528987',2);
+   for(let x=begin;x<=end;x+=48){
+     segment(x,0,x,15,deck?'#d3925c':'#56757b',4);
+     if(deck&&x%144===0){
+       ctx.save();ctx.translate(x,sign<0?17:43);ctx.scale(1,sign);
+       drawFlame(0,0,34,x+t);ctx.restore();
+     }
+   }
+   ctx.restore();
+ }
+ ctx.restore();
+ if(deck)drawDeckFire(g,b);
+}

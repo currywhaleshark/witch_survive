@@ -7,8 +7,8 @@ const tau=2*Math.PI,ink=0x17192b,brass=0xb88246,gold=0xf2c170,ivory=0xffefbe;
 function landmark(route,id){
   const b=batch(),{box,face,band,glow,roofLayer}=b;
   const accent=places[route].lamp,odd=id%2;
-  const base=[0,0x365051,0x554237,0x48353b,0x554363][route];
-  const trim=[0,0x77a6a2,0xb69972,0xa46039,0xc7975d][route];
+  const base=[0,0x365051,0x554237,0x48353b,0x554363,0x3d665a,0x28525a,0x75443e,0x49251c,0x43374a][route];
+  const trim=[0,0x77a6a2,0xb69972,0xa46039,0xc7975d,0xa77546,0x507b77,0xd08e42,0xfe823e,0xc49256][route];
   const metal=0x273142;
   function sign(x,y,z,width,h){
     const l=x-width/2,r=x+width/2;
@@ -46,7 +46,54 @@ function landmark(route,id){
   }
   box(0,0,0,108,74,6,ink);
   for(let i=-1;i<=1;i++)box(0,i*23,6,104,22,2,base);
-  if(route===1){
+  if(route===5){
+    // Timber park shelters and benches.
+    for(const x of [-42,42])for(const y of [-23,23]){
+      box(x,y,8,6,6,43,trim);band(x,y,9,6,4,6,ink);
+    }
+    for(let i=-2;i<=2;i++)box(0,i*6,11,86,5,4,0x996638);
+    roofLayer(1);
+    for(let i=0;i<10;i++){
+      box(0,0,51+i*2,114-i*7,78-i*6,2,i%2?0x295650:0x437568);
+    }
+    sign(0,35,41,57,13);beacon(-44,28,22,4,accent);
+  }else if(route===6){
+    // Sunken water channel with lamps at the bridge ends.
+    box(0,0,8,104,72,1,0x064356);
+    for(const s of [-1,1]){
+      box(0,s*34,8,105,4,4,trim);
+      box(s*51,0,8,4,69,5,trim);
+      for(const side of [-1,1])beacon(s*48,side*31,11,4,accent);
+    }
+    for(let i=-3;i<=3;i++)box(Math.sin(i+id)*19,i*7,9,15+i*2,1,1,0x348597);
+  }else if(route===7){
+    // Rusted hull ribs and an overhead lifting beam.
+    for(const s of [-1,1]){
+      for(let j=0;j<5;j++)box(0,s*(20+j*3),8+j*5,93,5,6,j%2?0x8a4833:0x4d3837);
+      box(0,s*32,33,96,6,2,trim);
+    }
+    for(let i=-3;i<=3;i++){
+      box(i*14,0,8,4,44,6,metal);
+      for(const s of [-1,1])box(i*14,s*23,8,4,5,22,metal);
+    }
+    for(const x of [-48,48])box(x,0,8,8,58,odd?29:74,odd?base:0xcd8532);
+    if(!odd){
+      roofLayer(1);box(0,0,80,120,15,10,0xe09d38);box(11,0,43,2,2,38,ink);
+      box(11,0,41,7,7,8,trim);sign(-15,9,79,52,12);
+    }
+    beacon(44,26,32,4,accent);
+  }else if(route===9){
+    box(0,-4,7,100,63,53,odd?0x604244:base);
+    for(let j=-2;j<=2;j++){
+      const x=j*19;
+      box(x,28,12,16,2,31,ink);box(x,30,15,12,1,25,odd?0xffb560:0xf1ce8c);
+      box(x,31,14,2,1,28,base);box(x,31,29,13,1,2,base);
+    }
+    roofLayer(1);
+    for(let i=0;i<13;i++)box(0,-4,58+i*2,110,71-i*5,2,i%2?0x343148:0x49445c);
+    for(let i=-5;i<=5;i++)box(i*9,31,44,9,18,5,i%2?0xe3bb8b:0x882f3e);
+    sign(0,35,51,63,14);beacon(-47,33,35,4,accent);
+  }else if(route===1){
     // Striped bearing piers, corrugated shutters and a green tube light.
     box(0,-7,8,96,49,55,0x1a3031);
     for(let j=0;j<10;j++){
@@ -206,7 +253,7 @@ function overhead(route){
     box(x,0,0,10,9,8,ink);
     box(x,0,8,4,4,76,ink);
     for(const z of [9,58,78])band(x,0,z,4,4,3,brass,8);
-    if(route===4){
+    if(route===4||route===9){
       for(const side of [-1,1]){
         box(x,0,83,32,2,2,brass);
         band(x+side*13,0,64,4,6,15,ivory,6);
@@ -247,6 +294,7 @@ function overhead(route){
 }
 
 export function fixtures(route){
+  if(route===8)return []; // An unobstructed deck has only the perimeter rails.
   return route?[0,1,2,3].map(id=>landmark(route,id)).concat(overhead(route)):
     [0,1,2,3].map(kiosk).concat(garland());
 }

@@ -103,7 +103,7 @@ function selectWitch(id){
  $('weaponRibbon').replaceChildren(skillIcon(weapon,null));
  selectRosterHero();
  const route=profile.campaign.route;
- $('assignment').textContent='0'+(route+1)+'　'+districts[route].name;
+ $('assignment').textContent=routeNumber(route)+'　'+districts[route].name;
 }
 function witchState(){
  const primary=chosenWeapon(selected);
