@@ -1,4 +1,5 @@
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+img,canvas,svg{-webkit-user-drag:none}
 [hidden]{display:none!important}
 :root{--gold:#ffe1a3;--cyan:#80eee2;--line:#bb9763;--ink:#0b1627;color-scheme:dark}
 body{margin:0;overflow:hidden;background:radial-gradient(ellipse,#193046,#060b16 80%);font:16px "Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#fff7dd;overscroll-behavior:none}

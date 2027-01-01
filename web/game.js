@@ -315,7 +315,8 @@ function onBattlePress(b,fn){
    const r=b.getBoundingClientRect();
    if(!b.disabled&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)fn();
  };
- b.onclick=e=>{if(e.detail===0)fn()};
+ // Leave keyboard and assistive activation available. Some touch clicks also have detail 0.
+ b.onclick=e=>{if(e.detail===0&&!e.pointerType&&!e.sourceCapabilities?.firesTouchEvents)fn()};
 }
 function resume(){wakeAudio();switchTo('play')}
 function districtScene(parent,g){
@@ -501,6 +502,19 @@ function finish(won){
  if(won)button('장비 공방',()=>workbench(g.prize),'forgeLink');
  button('영구 각인',shop,'card forgeLink');button('마녀 선택',home,'secondary');
  sfx(won?'win':'loss');
+}
+// A touch belongs to the field until release, even when a level-up clears stick.
+// Keep Pointer Events for movement, but suppress the browser's retargeted mouse click.
+for(const type of ['touchstart','touchend']){
+ field.addEventListener(type,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+}
+for(const type of ['selectstart','dragstart','contextmenu']){
+ document.addEventListener(type,e=>{
+   const target=e.target instanceof Element?e.target:e.target.parentElement;
+   if(!target?.closest('#frame,#labPanel')||target.closest('input,select,textarea'))return;
+   if(type==='contextmenu'&&e.pointerType==='mouse'&&!e.sourceCapabilities?.firesTouchEvents)return;
+   e.preventDefault();
+ });
 }
 field.onpointerdown=e=>{
  if(state!=='play'||stick||e.button!==0)return;
